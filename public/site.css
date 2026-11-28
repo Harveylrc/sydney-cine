@@ -1,0 +1,184 @@
+/* sydney-cine v3: shared tokens, font and base rules (DECISIONS 2026-11-28 v3 (2)).
+   Every colour and font value used by the v3 pages lives in :root below. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9,
+    U+20AB;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Font */
+  --font: "Inter", system-ui, sans-serif;
+  --weight: 400;
+
+  /* Colours */
+  --ink: #181d16;
+  --ink-62: rgba(24, 29, 22, 0.62); /* secondary text */
+  --line: rgba(24, 29, 22, 0.13); /* dividers, header rule */
+  --outline: rgba(24, 29, 22, 0.08); /* borders */
+  --surface: #f5f5f4;
+  --white: #ffffff;
+  --blue: #3f8ef7; /* selected only */
+  --yellow: #f8d748; /* cinema dots, status dot, favicon */
+
+  /* Shadows */
+  --shadow-rest: 0 1px 2px rgba(24, 29, 22, 0.06);
+  --shadow-float: 0 16px 40px rgba(24, 29, 22, 0.14);
+
+  /* Sizes */
+  --size-nav: 26px;
+  --size-box-title: 20px;
+  --size-body: 17px; /* film title, About copy */
+  --size-control: 15px; /* controls, sessions, menu options */
+  --size-small: 14px; /* details, labels, counts */
+  --size-tag: 12px;
+  --track-tight: -0.03em; /* nav, box titles */
+  --track-small: -0.01em; /* small text */
+
+  /* Corners */
+  --radius-control: 10px; /* every button and input; times box */
+  --radius-box: 12px; /* film box, menus */
+  --radius-card: 18px; /* floating cards */
+  --radius-poster: 6px;
+
+  /* Layout */
+  --gutter: 20px; /* phone; 32px on desktop */
+  --nav-gap: 24px; /* phone; 28px on desktop */
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 32px;
+    --nav-gap: 28px;
+  }
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* No visible scroll bars anywhere; scrolling still works. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-weight: var(--weight);
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* One weight everywhere: hierarchy by size and colour, never bold. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th,
+button,
+input,
+select,
+textarea {
+  font-weight: var(--weight);
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ink);
+}
+
+/* Keyboard focus: 2px blue ring set 2px off the control (v3 (9j)). */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Page backgrounds */
+body.page-white {
+  background: var(--white);
+}
+body.page-surface {
+  background: var(--surface);
+}
+
+/* Shared header (frames phone-showings / desktop-showings) */
+.site-header {
+  margin: 0 var(--gutter);
+  padding-top: 28px;
+  border-bottom: 2px solid var(--line);
+}
+.site-nav {
+  display: flex;
+  gap: var(--nav-gap);
+  align-items: baseline;
+}
+.site-nav a {
+  font-size: var(--size-nav);
+  line-height: 1.2;
+  letter-spacing: var(--track-tight);
+  text-decoration: none;
+  color: var(--ink-62);
+  padding-bottom: 6px;
+  margin-bottom: -2px; /* the underline sits on the rule */
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover {
+  color: var(--ink);
+}
+.site-nav a[aria-current="page"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}

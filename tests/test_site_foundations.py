@@ -1,0 +1,89 @@
+"""B43: v3 foundations. Tokens live only in site.css :root; three preview pages share the header."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+PUBLIC = Path(__file__).resolve().parent.parent / "public"
+CSS = (PUBLIC / "site.css").read_text()
+PAGES = {
+    "about": ("page-white", "Sydney Cinema Guide"),
+    "showings": ("page-surface", "Showings · Sydney Cinema Guide"),
+    "map": ("page-surface", "Map · Sydney Cinema Guide"),
+}
+
+COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
+FONT_DECL = re.compile(r"font-family\s*:\s*([^;]+);")
+
+
+def _root_block(css: str) -> str:
+    m = re.search(r":root\s*\{(.*?)\n\}", css, re.S)
+    assert m, "site.css has no :root block"
+    return m.group(1)
+
+
+def _outside_root(css: str) -> str:
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r":root\s*\{.*?\n\}", "", css, count=1, flags=re.S)
+    # @font-face names the family; that is the font's definition, not a use.
+    css = re.sub(r"@font-face\s*\{.*?\}", "", css, flags=re.S)
+    return css
+
+
+def test_tokens_defined():
+    root = _root_block(CSS)
+    for name, value in {
+        "--ink": "#181d16",
+        "--ink-62": "rgba(24, 29, 22, 0.62)",
+        "--line": "rgba(24, 29, 22, 0.13)",
+        "--outline": "rgba(24, 29, 22, 0.08)",
+        "--surface": "#f5f5f4",
+        "--white": "#ffffff",
+        "--blue": "#3f8ef7",
+        "--yellow": "#f8d748",
+    }.items():
+        assert re.search(rf"{name}:\s*{re.escape(value)};", root, re.I), name
+
+
+def test_no_colour_or_font_outside_variables():
+    rest = _outside_root(CSS)
+    assert not COLOUR.findall(rest)
+    for value in FONT_DECL.findall(rest):
+        assert value.strip().startswith("var(") or value.strip() == "inherit", value
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_has_no_inline_colour_or_font(page):
+    html = (PUBLIC / page / "index.html").read_text()
+    assert not COLOUR.findall(html)
+    assert "font-family" not in html
+    assert "style=" not in html and "<style" not in html
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_header_and_meta(page):
+    body_class, title = PAGES[page]
+    html = (PUBLIC / page / "index.html").read_text()
+    assert '<meta name="robots" content="noindex">' in html
+    assert f"<title>{title}</title>" in html
+    assert f'<body class="{body_class}">' in html
+    assert '<link rel="stylesheet" href="/site.css">' in html
+    links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', html)
+    assert [(h, t) for h, _, t in links] == [
+        ("/about/", "About"),
+        ("/showings/", "Showings"),
+        ("/map/", "Map"),
+    ]
+    current = [h for h, attrs, _ in links if 'aria-current="page"' in attrs]
+    assert current == [f"/{page}/"]
+
+
+def test_fonts_present():
+    fonts = PUBLIC / "fonts"
+    for subset in ("latin", "latin-ext", "vietnamese"):
+        f = fonts / f"inter-400-{subset}.woff2"
+        assert f.read_bytes()[:4] == b"wOF2", f
+        assert f"/fonts/inter-400-{subset}.woff2" in CSS
+    assert "SIL Open Font License" in (fonts / "LICENSE.txt").read_text()
+    assert CSS.count("font-display: swap") == 3
