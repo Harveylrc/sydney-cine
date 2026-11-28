@@ -448,28 +448,25 @@
   const plannedAheadOnly = () => PLANNED_AHEAD.has(form.elements.type.value);
   const isPartial = (day) =>
     !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
-  // The note also goes under the box title when any day in the view is partial or
-  // has no sessions yet.
-  function viewIsPartial(v) {
-    if (plannedAheadOnly()) return false;
+  // The view's days not fully published yet: partial, or with no sessions at all.
+  function unpublishedDays(v) {
+    if (plannedAheadOnly()) return [];
     const last = v === "all" ? addDays(firstDay, HORIZON_DAYS - 1) : weekEnd;
+    const found = [];
     for (let d = firstDay; d <= last; d = addDays(d, 1)) {
-      if (!data.days || !data.days[d] || data.days[d].partial) return true;
+      if (!data.days || !data.days[d] || data.days[d].partial) found.push(d);
     }
-    return false;
+    return found;
   }
 
   // note:start
-  // The Wednesday note under the box title (B59; DECISIONS v3 (10f)). "All showings"
-  // shows it whenever a day in the view is unpublished. "Next 7 days" shows it only
-  // on Monday, Tuesday and Wednesday, Sydney time (`today` in data.json is Sydney's
-  // date): from Thursday the coming week is already published.
-  function showListNote(v, today, partial) {
-    if (!partial) return false;
-    if (v === "all") return true;
-    const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
-    return weekday >= 1 && weekday <= 3;
+  // The Wednesday note under the box title follows the same rule as the dot on a
+  // day's name (Harvey, 2026-11-28; below): it shows when any day of the view that
+  // is not fully published would carry the dot.
+  function showListNote(unpublished, today) {
+    return unpublished.some((day) => showDayNote(day, today));
   }
+
   // The same sentence inside the times box, and the dot on the day's name, under a
   // day not fully published (Harvey, 2026-11-28). Cinemas publish a Thursday-to-
   // Wednesday week on the Wednesday before it. So: every such day while today is
@@ -615,7 +612,7 @@
 
     boxTitle.textContent = VIEW_TITLES[view];
     listings.replaceChildren(boxTitle);
-    if (showListNote(view, firstDay, viewIsPartial(view))) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
+    if (showListNote(unpublishedDays(view), firstDay)) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
     pager = null;
     if (count) {
       pager = pagedList(listings, orderFilms(films, f.sort));

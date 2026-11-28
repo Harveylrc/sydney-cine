@@ -26,23 +26,42 @@ WEEK = {
 }
 
 
+def window(today, days):
+    start = date.fromisoformat(today)
+    return [(start + timedelta(days=n)).isoformat() for n in range(days)]
+
+
 def shown(view, today, partial=True):
+    """The note under the title when every day of the view is unpublished (or none)."""
     html = PAGE.read_text()
     block = html[html.index("// note:start") : html.index("// note:end")]
-    args = json.dumps([view, today, partial])
+    unpublished = window(today, 7 if view == "week" else 14) if partial else []
+    args = json.dumps([unpublished, today])
     script = block + f"\nconsole.log(JSON.stringify(showListNote(...{args})));"
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
 @pytest.mark.parametrize("day", WEEK)
-def test_next_7_days_only_monday_to_wednesday(day):
-    assert shown("week", WEEK[day]) is (day in ("Monday", "Tuesday", "Wednesday"))
+def test_next_7_days_follows_the_dot_rule(day):
+    # Mon-Wed: yes. Thursday: the next unpublished Thursday is 7 days on, outside the
+    # view. Friday to Sunday: next week's Thursday falls inside the next 7 days.
+    assert shown("week", WEEK[day]) is (day != "Thursday")
 
 
 @pytest.mark.parametrize("day", WEEK)
 def test_all_showings_every_day(day):
     assert shown("all", WEEK[day]) is True
+
+
+def test_next_7_days_not_for_days_already_out():
+    # Saturday 28 Nov: only Mon 30 to Wed 2 unpublished -> they are out (last Wednesday).
+    html = PAGE.read_text()
+    block = html[html.index("// note:start") : html.index("// note:end")]
+    args = json.dumps([["2026-11-30", "2026-12-01", "2026-12-02"], "2026-11-28"])
+    script = block + f"\nconsole.log(JSON.stringify(showListNote(...{args})));"
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) is False
 
 
 @pytest.mark.parametrize("view", ["week", "all"])
