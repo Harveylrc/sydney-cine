@@ -1,4 +1,4 @@
-"""The page's sort order (public/index.html, between the sort:start and sort:end
+"""The Showings page's sort order (public/showings/index.html, between the sort:start and sort:end
 markers), run in node so it is tested where it lives."""
 
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-PAGE = Path(__file__).parent.parent / "public" / "index.html"
+PAGE = Path(__file__).parent.parent / "public" / "showings" / "index.html"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 
