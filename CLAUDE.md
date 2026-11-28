@@ -10,10 +10,10 @@ not in SPEC.md, do not build it.
   plain `requests` for JSON sources; SQLite as the store.
 - Nightly GitHub Actions job runs the scrapers and TMDB enrichment, writes
   `public/data.json`, and deploys `public/` to GitHub Pages.
-- Frontend (v3, DECISIONS 2026-11-28): three static pages, `public/index.html`
-  (About), `public/showings/index.html` and `public/map/index.html`, sharing
-  `public/site.css`. Vanilla JS that loads `data.json` and filters client-side.
-  No framework, no build step.
+- Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
+  three views (About, Showings, Map) and `public/site.css`. Vanilla JS that loads
+  `data.json` and filters client-side. No framework, no build step. (Until tasks
+  B62 and B56 the views still live as separate preview pages.)
 - The Map page uses the MapLibre library and one map file (PMTiles), both kept
   in the repo (`public/vendor/`, `public/map/`). Fonts are in `public/fonts/`.
   Nothing is loaded from an outside service except TMDB poster images.
