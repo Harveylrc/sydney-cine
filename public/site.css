@@ -1075,3 +1075,194 @@ body.map-page {
 .map-suburb.left {
   flex-direction: row-reverse;
 }
+
+/* Cinema dots (B54): an 11px yellow dot in a 28px button; the selected one gets
+   a 2px blue ring and sits above the others. Labels stay underneath. */
+.map-label {
+  z-index: 0;
+}
+.cinema-dot {
+  z-index: 1;
+  border-radius: 50%; /* a round focus ring */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.cinema-dot span {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.cinema-dot[aria-pressed="true"] {
+  z-index: 2;
+}
+.cinema-dot[aria-pressed="true"] span {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--blue);
+}
+
+/* The card (frames phone-map / desktop-map): floats at the bottom on phones,
+   on the right on desktop; above everything on the map. */
+.cinema-card {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: var(--box-pad);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-rest);
+}
+.cinema-card[hidden] {
+  display: none;
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-head > div {
+  min-width: 0;
+}
+.cinema-card h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  font-weight: var(--weight);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.card-area,
+.card-label,
+.card-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 20px;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.card-close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.card-close:hover {
+  color: var(--ink);
+}
+.card-close svg {
+  width: 20px;
+  height: 20px;
+}
+.card-label {
+  flex: none;
+  margin-top: 12px;
+}
+.card-note {
+  margin-top: 12px;
+}
+.card-films {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.card-films a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+}
+.card-films a:hover .card-film {
+  text-decoration: underline;
+}
+.card-film {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-count {
+  flex: none;
+  font-size: var(--size-small);
+  color: var(--ink-62);
+}
+.card-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+  box-shadow: var(--shadow-rest);
+}
+.card-link svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 900px) {
+  .cinema-card {
+    left: auto;
+    top: 95px; /* just under the header */
+    bottom: 28px;
+    width: 380px;
+  }
+  .card-label {
+    margin: 16px 0 0;
+  }
+  .card-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-films {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .card-films,
+  .card-note {
+    margin-bottom: 16px;
+  }
+  .card-link {
+    margin-top: auto; /* the button sits at the card's foot */
+  }
+}
