@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-512.png?v=5" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=5">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=d7641391">
+<link rel="stylesheet" href="/site.css?v=da7b3616">
 </head>
 <body class="page-surface">
 <header class="site-header">
@@ -21,11 +21,25 @@
 </header>
 
 <main class="showings">
-  <!-- Drawn only: View and Sort menus are B46, the Filters panel B47. -->
+  <!-- Only one of View, Filters and Sort is open at a time (B46, B47). -->
   <div class="controls">
-    <button type="button" class="control" id="view-button">View<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div class="menu-wrap">
+      <button type="button" class="control" id="view-button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">View<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu" id="view-menu" role="menu" aria-label="View" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="week" aria-checked="true"><span>Next 7 days</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><span>All showings</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      </div>
+    </div>
     <button type="button" class="control" id="filters-button">Filters<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
-    <button type="button" class="control" id="sort-button">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div class="menu-wrap">
+      <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><span>Our picks</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><span>Popular</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><span>A–Z</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><span>Release date</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      </div>
+    </div>
   </div>
 
   <section class="film-box" id="listings" aria-labelledby="films-title">
@@ -63,7 +77,7 @@
   // B47). Empty means "any".
   const filters = { film: "", director: "", cinema: "", type: "", day: "", from: null, to: null };
   const selectedRegions = new Set();
-  let sortField = "picks"; // the Sort menu that sets it is B46
+  let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
     return {
       film: fold(filters.film.trim()),
@@ -98,36 +112,30 @@
   // rank:end
   // sort:start — tests/test_sort.py runs this block in node.
   const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "en", { sensitivity: "base" });
-  // Sort (B25, B35; DECISIONS 2026-11-01 v2.1.1 (5)): each field starts in its own
-  // direction and Reverse flips it, Our picks included (lowest score first). Popular
-  // is the film's sessions in the view, as its row counts them (after filters); ties
-  // go to the film at more cinemas, then with more TMDB votes (B40; DECISIONS
-  // 2026-11-16), and Reverse flips all three. Films with no year (Release date) stay
-  // last either way; remaining ties go A–Z in both directions.
+  // Sort (B25, B35, B46; DECISIONS v3 (3)): one direction per field.
+  // Our picks: highest score first. Popular: the film's sessions in the view, as its
+  // row counts them (after filters), most first; ties go to the film at more cinemas,
+  // then with more TMDB votes (B40). Release date: newest first, films with no year
+  // last. Remaining ties go A–Z.
   const SORT_KEYS = {
-    picks: { values: (o) => [o.score], desc: true },
-    popular: {
-      values: (o) => [o.showings.length, new Set(o.showings.map((s) => s.venue)).size, o.film.vote_count || 0],
-      desc: true,
-    },
-    year: { values: (o) => [o.film.year], desc: true },
+    picks: (o) => [o.score],
+    popular: (o) => [o.showings.length, new Set(o.showings.map((s) => s.venue)).size, o.film.vote_count || 0],
+    year: (o) => [o.film.year],
   };
-  function comparer(sort, reversed) {
-    if (sort === "az") return reversed ? (a, b) => byTitle(b, a) : byTitle;
+  function comparer(sort) {
+    if (sort === "az") return byTitle;
     const key = SORT_KEYS[sort] || SORT_KEYS.picks;
-    const sign = (key.desc ? -1 : 1) * (reversed ? -1 : 1);
     return (a, b) => {
-      const xs = key.values(a), ys = key.values(b);
+      const xs = key(a), ys = key(b);
       for (let i = 0; i < xs.length; i++) {
         const x = xs[i], y = ys[i];
         if (x == null || y == null) return (x == null) - (y == null) || byTitle(a, b);
-        if (x !== y) return sign * (x - y);
+        if (x !== y) return y - x;
       }
       return byTitle(a, b);
     };
   }
   // sort:end
-  const reversed = false; // the reverse control goes in B46
 
   // Ranks on all of a film's sessions in the view, whatever the filters (Harvey, B9b, B24).
   function orderFilms(films, sort) {
@@ -136,7 +144,7 @@
         const film = filmsById.get(id);
         return { film, showings, score: rankScore(film, unfiltered.get(view).get(id), thisYear) };
       })
-      .sort(comparer(sort, reversed));
+      .sort(comparer(sort));
   }
 
   // A cinema's full name picks that cinema only; part of a name, any it is part of.
@@ -369,13 +377,6 @@
   }
   window.addEventListener("hashchange", () => data && openFromHash());
 
-  // Esc closes the open row and puts the keyboard back on it.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || !openRow) return;
-    const { button } = openRow;
-    openRow.close();
-    button.focus();
-  });
 
   // Pagination (B26, B33; DECISIONS 2026-11-01 v2.1.1 (3)): `perPage` films at a time,
   // after sort and filters. Each view keeps its own page. 5/10/20 (default 10) is one
@@ -470,8 +471,88 @@
 
   function setView(next) {
     view = next;
-    render(true);
+    render(); // a change of view goes back to page 1
   }
+
+  // Popups: the View and Sort menus (B46) and the Filters panel (B47). Only one is
+  // open at a time; Esc or a tap outside closes it and the keyboard goes back to its
+  // button. `openPopup` is { wrap, close(focusButton) } of the one that is open.
+  let openPopup = null;
+  function closePopup(focusButton = false) {
+    if (openPopup) openPopup.close(focusButton);
+  }
+  document.addEventListener("click", (e) => {
+    if (openPopup && !openPopup.wrap.contains(e.target)) closePopup();
+  });
+  // Esc closes the open popup first, otherwise the open row (B45).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (openPopup) {
+      e.preventDefault();
+      closePopup(true);
+    } else if (openRow) {
+      const { button } = openRow;
+      openRow.close();
+      button.focus();
+    }
+  });
+
+  // A menu of radio items: ↑ ↓ Home End move, Enter or Space chooses, Tab closes;
+  // the chosen item is blue with a tick; choosing closes the menu.
+  function menu(button, list, current, choose) {
+    const items = [...list.querySelectorAll('[role="menuitemradio"]')];
+    const wrap = button.parentElement;
+    const checked = () => Math.max(0, items.findIndex((i) => i.dataset.value === current()));
+    function close(focusButton) {
+      list.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      if (openPopup && openPopup.wrap === wrap) openPopup = null;
+      // focusButton: "mouse" (no focus ring), true or "keyboard" (ring), false (stay)
+      if (focusButton) button.focus({ focusVisible: focusButton !== "mouse" });
+    }
+    function open(focusIndex, byPointer = false) {
+      closePopup();
+      items.forEach((i) => i.setAttribute("aria-checked", String(i.dataset.value === current())));
+      list.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      openPopup = { wrap, close };
+      items[focusIndex ?? checked()].focus({ focusVisible: !byPointer }); // no ring after a tap
+    }
+    function pick(item, byKeyboard) {
+      close(byKeyboard ? "keyboard" : "mouse");
+      if (item.dataset.value !== current()) choose(item.dataset.value);
+      items.forEach((i) => i.setAttribute("aria-checked", String(i === item)));
+    }
+    button.addEventListener("click", (e) => (list.hidden ? open(undefined, e.detail > 0) : close()));
+    button.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      open(e.key === "ArrowUp" ? items.length - 1 : undefined);
+    });
+    list.addEventListener("click", (e) => {
+      const item = e.target.closest('[role="menuitemradio"]');
+      if (item) pick(item, e.detail === 0);
+    });
+    list.addEventListener("keydown", (e) => {
+      const at = items.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        items[(to + items.length) % items.length].focus();
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        pick(items[at], true);
+      } else if (e.key === "Tab") {
+        close(false);
+      }
+    });
+  }
+  menu($("#view-button"), $("#view-menu"), () => view, (v) => data && setView(v));
+  menu($("#sort-button"), $("#sort-menu"), () => sortField, (v) => {
+    sortField = v;
+    if (data) render(); // a change of sort goes back to page 1
+  });
+
 
   // films.json is optional: without it, rows show the poster placeholder.
   const filmDetails = fetch("/films.json", { cache: "no-cache" })
