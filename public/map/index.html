@@ -127,7 +127,8 @@
   map.keyboard.disableRotation();
   window.sydneyMap = map; // for checks in the browser console
 
-  // Cinemas: one dot per open cinema (data.json `cinemas`, B51), and zooming
+  // Cinemas: one dot per cinema, temporarily closed ones included (data.json
+  // `cinemas`, B51, B60), and zooming
   // out stops once every cinema fits (or the map file's edge is reached).
   fetch("/data.json", { cache: "no-cache" })
     .then((r) => r.json())
@@ -197,8 +198,10 @@
       document.getElementById("card-area").textContent = `${c.suburb} · ${c.regions[0]}`;
       const slug = encodeURIComponent(c.slug);
       const parts = [];
-      if (!(sessions.get(c.slug) || []).length) {
-        parts.push(el("p", { class: "card-note", text: "We can't list this cinema's sessions yet." }));
+      if (c.closed || !(sessions.get(c.slug) || []).length) {
+        // Temporarily closed (B60), or open but not listed by us.
+        const note = c.closed ? "Temporarily closed." : "We can't list this cinema's sessions yet.";
+        parts.push(el("p", { class: "card-note", text: note }));
         parts.push(el("a", { class: "card-link", href: c.website, target: "_blank", rel: "noopener" },
           "Visit the cinema's website", arrow()));
       } else {

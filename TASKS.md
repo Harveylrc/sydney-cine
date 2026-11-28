@@ -178,7 +178,7 @@ Preview addresses as before (`/showings/`, `/about/`, `/map/`) until B62.
   **Done when:** `make check`, including the new note test (7 days × 2 views); a film with 30 sessions on one day shows six and a half rows and scrolls.
   **Harvey checks:** (1) Open a big new release and pick a busy day: you see about six times, the seventh cut in half, and the list scrolls inside the grey box while the page stays still. (2) Tap a cinema's name beside a time: the booking page opens, the same as tapping the time. (3) Today is Saturday in Sydney: under "Next 7 days" there is no Wednesday sentence. Switch View to "All showings": the sentence is there.
 
-- [ ] **B60 Map: show temporarily closed cinemas.**
+- [x] **B60 Map: show temporarily closed cinemas.**
   **Build:** `export.py`: the `cinemas` list also includes cinemas marked `closed: true`, with `closed: true` on them (Event Bondi Junction, United Cinemas Opera Quays). Map: they get the same yellow dot; the card shows the name, `suburb · region`, the line "Temporarily closed." and the button "Visit the cinema's website →". A closed cinema that has sessions again is treated as open, as the coverage figure already does. The coverage figure itself does not change. Tests for the export.
   **Done when:** `make check`; the summary gives the new number of dots (49 expected).
   **Harvey checks:** (1) On /map/ there is now a dot at Bondi Junction. (2) Tap it: "Event Bondi Junction", "Bondi Junction · East", "Temporarily closed." and a button to the cinema's website that works.

@@ -532,15 +532,27 @@ def test_every_venue_has_suburb_website_and_coordinates():
         assert -34.3 < lat < -33.4 and 150.1 < lon < 151.5, slug  # Greater Sydney
 
 
-def test_cinema_list_has_every_open_cinema_and_no_closed_one():
+def test_cinema_list_has_every_cinema_closed_ones_marked():
     venues = load_venues()
     rows = [{"venue": "ritz-randwick"}, {"venue": "ritz-randwick"}, {"venue": "orpheum"}]
     cinemas = cinema_list(venues, rows)
-    slugs = [c["slug"] for c in cinemas]
-    assert set(slugs) == {s for s, v in venues.items() if not v.get("closed")}
-    assert "event-bondi" not in slugs and "united-opera-quays" not in slugs
-    assert "dendy-newtown" in slugs  # not scraped, still on the map
+    assert {c["slug"] for c in cinemas} == set(venues)
+    by_slug = {c["slug"]: c for c in cinemas}
+    assert by_slug["event-bondi"]["closed"] is True
+    assert by_slug["united-opera-quays"]["closed"] is True
+    assert {c["slug"] for c in cinemas if c.get("closed")} == {
+        s for s, v in venues.items() if v.get("closed")
+    }
+    assert "closed" not in by_slug["ritz-randwick"]
+    assert "dendy-newtown" in by_slug  # not scraped, still on the map
     assert [c["name"] for c in cinemas] == sorted((c["name"] for c in cinemas), key=str.casefold)
+
+
+def test_closed_cinema_with_sessions_again_counts_as_open():
+    venues = load_venues()
+    by_slug = {c["slug"]: c for c in cinema_list(venues, [{"venue": "event-bondi"}])}
+    assert "closed" not in by_slug["event-bondi"]
+    assert by_slug["event-bondi"]["has_sessions"] is True
 
 
 def test_cinema_entry_fields_and_sessions_flag():
