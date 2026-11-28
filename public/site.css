@@ -51,13 +51,9 @@
      advance (solid, so crossing roads don't darken where they overlap). */
   --map-land: #ffffff;
   --map-sea: #f5f5f4;
-  --map-road-16: #dadbda; /* ink 16% */
   --map-road-10: #e8e8e8; /* ink 10% */
-  --map-road-8: #ededec; /* ink 8% */
   --map-road-5: #f3f4f3; /* ink 5% */
   --map-region: rgba(24, 29, 22, 0.3); /* region names */
-  --map-suburb: rgba(24, 29, 22, 0.38); /* suburb names */
-  --map-suburb-dot: rgba(24, 29, 22, 0.28);
 
   /* Shadows */
   --shadow-rest: 0 1px 2px rgba(24, 29, 22, 0.06);
@@ -73,7 +69,6 @@
   --size-tag: 12px;
   --size-pager: 13px; /* the pager, phone only, so it fits on one line; 14px on desktop */
   --size-map-region: 15px; /* region names on the map */
-  --size-map-suburb: 11.5px; /* suburb names on the map */
   --track-map-region: 2.4px;
   --track-tight: -0.03em; /* nav, box titles */
   --track-small: -0.01em; /* small text */
@@ -1045,8 +1040,8 @@ body.map-page {
   background: var(--map-sea);
 }
 
-/* Labels: ordinary text placed at coordinates (public/map/labels.json). They
-   never catch a tap. */
+/* Labels: region names, ordinary text placed at coordinates
+   (public/map/labels.json). They never catch a tap. */
 .map-label {
   pointer-events: none;
   white-space: nowrap;
@@ -1058,24 +1053,6 @@ body.map-page {
   color: var(--map-region);
   text-transform: uppercase;
 }
-.map-suburb {
-  display: flex;
-  align-items: center;
-  gap: 4.4px; /* frames: text starts 6px from the dot's centre */
-  font-size: var(--size-map-suburb);
-  color: var(--map-suburb);
-}
-.map-suburb::before {
-  content: "";
-  width: 3.2px;
-  height: 3.2px;
-  border-radius: 50%;
-  background: var(--map-suburb-dot);
-}
-.map-suburb.left {
-  flex-direction: row-reverse;
-}
-
 /* Cinema dots (B54): an 11px yellow dot in a 28px button; the selected one gets
    a 2px blue ring and sits above the others. Labels stay underneath. */
 .map-label {
