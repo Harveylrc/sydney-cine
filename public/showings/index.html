@@ -340,9 +340,11 @@
     const buttons = days.map((d, i) => {
       // A retrospective, festival or special screening is programmed ahead, so a day
       // where all of this film's sessions are one of those gets no dot.
-      const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type));
+      // The dot and the sentence go together (Harvey, 2026-11-28): neither shows on
+      // a day showDayNote() rules out.
+      const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type)) && showDayNote(d, firstDay);
       const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}` });
-      if (dotted && showDayNote(d, firstDay)) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
+      if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
       panel.append(sessionList(byDay.get(d)));
       panels.append(panel);
       const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, tabLabel(d));
@@ -426,7 +428,7 @@
   }
   // The same sentence inside the times box, under a selected day that is not fully
   // published (Harvey, 2026-11-28): only while today is Monday to Wednesday, or when
-  // that day is beyond the next 7 days. The day's dot does not change.
+  // that day is beyond the next 7 days. The day's dot follows the same rule.
   function showDayNote(day, today) {
     const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
     const weekEnd = new Date(Date.parse(today + "T00:00:00Z") + 6 * 864e5).toISOString().slice(0, 10);
