@@ -12,8 +12,12 @@ Rules from DECISIONS.md:
 - Horizon: only showings whose display day is within HORIZON_DAYS of today, for
   every venue (Hoyts lists ~10 weeks ahead). A film is first seen when it enters
   the horizon.
-- "Audio Description" and "Closed Captions" are dropped from attributes: almost
-  every chain session has them, so they are noise. "Open Captions" stays.
+- Tags (B63; DECISIONS 2026-11-28 v3 (11)): a session's tag reaches data.json
+  only if it is on the keep-list (screen, format, language, captions), tidied to
+  one spelling. Dropped tags (tickets, programmes, audience; and Audio
+  Description and Closed Captions, which almost every chain session has) and any
+  tag on neither list are left out; unknown ones are reported in the job summary.
+  Scrapers keep every tag: film type is worked out from them before this.
 - Regions (B12): each venue's regions come from venues.yaml (venue -> LGA ->
   one of REGIONS; a venue may list more than one, e.g. Moore Park is City and
   East). Every session carries its venue's "regions" list, and the top-level
@@ -65,7 +69,99 @@ LATE_NIGHT_END = time(5, 0)
 NEW_DAYS = 7
 RETRO_AGE = 2  # years
 HORIZON_DAYS = 14
-HIDDEN_ATTRIBUTES = {"Audio Description", "Closed Captions"}
+
+# Tags (B63; DECISIONS 2026-11-28 v3 (11)). Only these reach data.json.
+SCREEN_TAGS = frozenset(
+    {
+        "Gold Class", "Vmax", "Xtremescreen", "Dolby Atmos", "LUX", "Boutique", "ScreenX",
+        "TitanLuxe", "Premium", "D-BOX", "4DX", "Gold", "IMAX", "APEX", "3D", "35mm", "70mm",
+    }
+)  # fmt: skip
+CAPTION_TAGS = frozenset({"Subtitled", "Open Captions"})
+# "Any other language tag" is kept too: these are the languages a Sydney cinema may
+# name, matched whatever the capitals (HINDI, Hindi).
+LANGUAGE_TAGS = (
+    "Albanian Amharic Arabic Armenian Bengali Bulgarian Burmese Cantonese Chinese Croatian "
+    "Czech Danish Dutch Farsi Filipino Finnish French German Greek Gujarati Hebrew Hindi "
+    "Hungarian Icelandic Indonesian Irish Italian Japanese Kannada Khmer Korean Lao "
+    "Macedonian Malay Malayalam Mandarin Marathi Mongolian Nepali Norwegian Persian Polish "
+    "Portuguese Punjabi Romanian Russian Serbian Sinhala Somali Spanish Swahili Swedish "
+    "Tagalog Tamil Telugu Thai Turkish Ukrainian Urdu Vietnamese Welsh"
+).split()
+LANGUAGES = {name.casefold(): name for name in LANGUAGE_TAGS}
+TAG_SPELLINGS = {
+    "35MM": "35mm",
+    "35mm Film Print": "35mm",
+    "70MM": "70mm",
+    "OCaptions": "Open Captions",
+}
+DROPPED_TAGS = frozenset(
+    {
+        "NFT", "Special Event", "JIFF", "RETRO", "Retro", "Golden Years", "Reading Rewind",
+        "Limited", "Free", "Movie Club", "MUSICALS", "MATINEES", "Sneak Preview", "Preview",
+        "Cinema Event Tickets", "RomCom", "Cronenberg", "DOC", "FFFA", "30th anniversary",
+        "Event Junior", "JUNIOR", "Bring Your Baby", "BYOBaby", "Q&A", "Accessible",
+        "Audio Description", "Closed Captions",
+    }
+)  # fmt: skip
+
+
+def tag_status(tag: str) -> tuple[str, str]:
+    """("kept", its one spelling), ("dropped", tag) or ("unknown", tag)."""
+    name = TAG_SPELLINGS.get(tag, tag)
+    if name in SCREEN_TAGS or name in CAPTION_TAGS:
+        return "kept", name
+    if name.casefold() in LANGUAGES:
+        return "kept", LANGUAGES[name.casefold()]
+    if tag in DROPPED_TAGS:
+        return "dropped", tag
+    return "unknown", tag
+
+
+def tidy_tags(tags: list[str], venue: str = "", tally: Counter | None = None) -> list[str]:
+    """The tags shown for a session: kept ones only, one spelling, no repeats. With
+    a tally, each tag is counted as (status, name, venue) for the job summary."""
+    shown = []
+    for tag in tags:
+        status, name = tag_status(tag)
+        if tally is not None:
+            tally[(status, name, venue)] += 1
+        if status == "kept" and name not in shown:
+            shown.append(name)
+    return shown
+
+
+def report_tags(tally: Counter) -> None:
+    """Every tag in tonight's data under kept, dropped or unknown: printed, and on
+    GitHub in the job summary (unknown ones with their cinema and count)."""
+    by_status: dict[str, Counter] = {"kept": Counter(), "dropped": Counter(), "unknown": Counter()}
+    for (status, name, _venue), n in tally.items():
+        by_status[status][name] += n
+    for status, counts in by_status.items():
+        listed = ", ".join(
+            f"{name} {n}" for name, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        )
+        print(f"Tags {status}: {listed or 'none'}")
+    unknown = sorted((n, name, venue) for (s, name, venue), n in tally.items() if s == "unknown")
+    for n, name, venue in unknown:
+        print(f"Unknown tag, left out: {name!r} at {venue}, {n} sessions")
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    for n, name, venue in unknown:
+        note = f"{name!r} at {venue} ({n} sessions): left out until decided"
+        print(f"::warning title=Unknown tag::{note}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write("## Tags (DECISIONS v3 (11))\n\n")
+            for status, counts in by_status.items():
+                names = ", ".join(sorted(counts)) or "none"
+                out.write(f"- **{status.capitalize()}:** {names}\n")
+            if unknown:
+                out.write("\n| Unknown tag (left out) | Cinema | Sessions |\n|---|---|---|\n")
+                for n, name, venue in unknown:
+                    out.write(f"| {name} | {venue} | {n} |\n")
+            out.write("\n")
 
 
 def film_id(s: Showing) -> str:
@@ -96,6 +192,7 @@ def build_data(
     today: date,
     venue_info: dict[str, dict] | None = None,
     superhero: dict[int, bool] | None = None,
+    tag_tally: Counter | None = None,
 ) -> dict:
     """venue_info: slug -> venues.yaml entry (load_venues()); superhero: tmdb id ->
     flag (enrich.superhero_flags())."""
@@ -145,7 +242,7 @@ def build_data(
                 "time": time_label(s.start),
                 "late": s.start.time() < LATE_NIGHT_END,
                 "type": effective_type(s, today.year),
-                "attributes": [a for a in s.attributes if a not in HIDDEN_ATTRIBUTES],
+                "attributes": tidy_tags(s.attributes, s.venue_name, tag_tally),
                 "booking_url": s.booking_url,
             }
         )
@@ -338,7 +435,8 @@ if __name__ == "__main__":
     previous = load_previous()
     previous_details = load_previous(FILMS_PATH) or {}  # last night's films.json, if downloaded
     today = datetime.now(SYDNEY).date()
-    data = build_data(showings, previous, today, venue_info, superhero)
+    tag_tally: Counter = Counter()
+    data = build_data(showings, previous, today, venue_info, superhero, tag_tally)
     # Coverage counts tonight's sessions only: a broken venue is uncovered (B7).
     data["coverage"] = coverage(venue_info, data["showings"])
     last_day = (today + timedelta(days=HORIZON_DAYS - 1)).isoformat()
@@ -348,6 +446,10 @@ if __name__ == "__main__":
         rows = data["showings"]
         data["regions"] = [r for r in REGIONS if any(r in row["regions"] for row in rows)]
     health.report(problems)
+    # Last night's kept rows (health) go through the same keep-list as tonight's.
+    for row in data["showings"]:
+        row["attributes"] = tidy_tags(row["attributes"])
+    report_tags(tag_tally)
     data["region_lgas"] = load_regions()
     data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(data)
