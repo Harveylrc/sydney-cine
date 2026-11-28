@@ -9,7 +9,7 @@ import pytest
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 CSS = (PUBLIC / "site.css").read_text()
 PAGES = {
-    "about": ("page-white", "Sydney Cinema Guide"),
+    "about": ("page-surface", "Sydney Cinema Guide"),
     "showings": ("page-surface", "Showings · Sydney Cinema Guide"),
     "map": ("page-surface", "Map · Sydney Cinema Guide"),
 }
