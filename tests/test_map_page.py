@@ -10,12 +10,22 @@ FILE_AREA = (150.15, -34.20, 151.45, -33.50)  # scripts/build_map --bbox
 
 def test_labels_file_sits_inside_the_map_file():
     labels = json.loads((PUBLIC / "map" / "labels.json").read_text())
-    assert labels["regions"] and labels["suburbs"]
-    for label in labels["regions"] + labels["suburbs"]:
+    # Only the eight region names (B55), each inside the map file.
+    assert set(labels) == {"_about", "regions"}
+    assert [r["text"] for r in labels["regions"]] == [
+        "City",
+        "East",
+        "Inner West",
+        "North",
+        "Parramatta & Hills",
+        "Outer West",
+        "South West",
+        "St George & Sutherland",
+    ]
+    for label in labels["regions"]:
         lat, lon = label["at"]
-        assert FILE_AREA[0] <= lon <= FILE_AREA[2] + 0.2, label  # +0.2: Tasman Sea
+        assert FILE_AREA[0] <= lon <= FILE_AREA[2], label
         assert FILE_AREA[1] <= lat <= FILE_AREA[3], label
-        assert label.get("side", "right") in ("left", "right")
 
 
 def test_no_location_request_no_count_no_controls():
@@ -27,3 +37,9 @@ def test_no_location_request_no_count_no_controls():
 def test_map_assets_are_local():
     assert "https://" not in HTML.replace("https://www.openstreetmap.org", "")
     assert (PUBLIC / "map" / "sydney.pmtiles").stat().st_size < 50 * 1024 * 1024
+
+
+def test_one_road_version():
+    # B55: the light roads are the only style; the road switch in the address is gone.
+    for path in ["map/index.html", "site.css"]:
+        assert "roads" + "=" not in (PUBLIC / path).read_text()

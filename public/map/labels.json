@@ -1,24 +1,13 @@
 {
-  "_about": "Map labels (B53): text placed at [latitude, longitude]. Regions in spaced capitals, a handful of suburbs with a small dot. side: which side of its dot a suburb name sits (default right). Regions follow the frames (City is left off: its cinemas sit close together and the label would crowd them).",
+  "_about": "Map labels (B53, B55): the eight region names, each centred on [latitude, longitude], shown in spaced capitals.",
   "regions": [
-    {"text": "North", "at": [-33.765, 151.185]},
-    {"text": "Inner West", "at": [-33.905, 151.125]},
+    {"text": "City", "at": [-33.851, 151.212]},
     {"text": "East", "at": [-33.905, 151.262]},
+    {"text": "Inner West", "at": [-33.905, 151.122]},
+    {"text": "North", "at": [-33.765, 151.185]},
     {"text": "Parramatta & Hills", "at": [-33.745, 150.985]},
     {"text": "Outer West", "at": [-33.735, 150.735]},
     {"text": "South West", "at": [-33.965, 150.86]},
-    {"text": "St George & Sutherland", "at": [-34.005, 151.075]},
-    {"text": "Tasman Sea", "at": [-33.89, 151.37]}
-  ],
-  "suburbs": [
-    {"text": "Newtown", "at": [-33.8978, 151.1785]},
-    {"text": "Mascot", "at": [-33.9286, 151.1937]},
-    {"text": "Manly", "at": [-33.7969, 151.2840], "side": "left"},
-    {"text": "Strathfield", "at": [-33.8737, 151.0940]},
-    {"text": "Parramatta", "at": [-33.8150, 151.0011]},
-    {"text": "Penrith", "at": [-33.7511, 150.6942]},
-    {"text": "Liverpool", "at": [-33.9200, 150.9256]},
-    {"text": "Cronulla", "at": [-34.0587, 151.1520], "side": "left"},
-    {"text": "Katoomba", "at": [-33.7120, 150.3119]}
+    {"text": "St George & Sutherland", "at": [-34.005, 151.075]}
   ]
 }

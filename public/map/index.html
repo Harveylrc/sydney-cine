@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png?v=6">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.css">
-<link rel="stylesheet" href="/site.css?v=5c6fb6b9">
+<link rel="stylesheet" href="/site.css?v=18247bf3">
 </head>
 <body class="page-surface map-page">
 <header class="site-header">
@@ -56,14 +56,9 @@
   const css = getComputedStyle(document.documentElement);
   const token = (name) => css.getPropertyValue(name).trim();
 
-  // Two road versions for Harvey to choose between (B53): ?roads=light (the
-  // default) or ?roads=full. Each names the grey for main roads, through-roads
-  // and smaller streets, and the zoom at which smaller streets come in.
-  const ROADS = {
-    light: { main: "--map-road-10", through: "--map-road-5", minor: "--map-road-5", minorFrom: 15 },
-    full: { main: "--map-road-16", through: "--map-road-8", minor: "--map-road-8", minorFrom: 0 },
-  };
-  const roads = ROADS[new URLSearchParams(location.search).get("roads")] || ROADS.light;
+  // Roads (B55, Harvey's pick "light"; DECISIONS 2026-11-28): main roads ink
+  // 10%, through-roads 5%, residential streets 5% from zoom 15.
+  const roads = { main: "--map-road-10", through: "--map-road-5", minor: "--map-road-5", minorFrom: 15 };
 
   const kind = ["get", "kind"];
   const detail = ["get", "kind_detail"];
@@ -267,8 +262,7 @@
     closeCard();
   });
 
-  // Labels: page text at coordinates from labels.json. Region names centred on
-  // their point; suburb names beside a small dot that sits on the point.
+  // Labels: the region names, page text centred on coordinates from labels.json.
   fetch("/map/labels.json")
     .then((r) => r.json())
     .then((labels) => {
@@ -277,14 +271,6 @@
         el.className = "map-label map-region";
         el.textContent = text;
         new maplibregl.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(map);
-      }
-      for (const { text, at, side } of labels.suburbs) {
-        const el = document.createElement("span");
-        el.className = "map-label map-suburb" + (side === "left" ? " left" : "");
-        el.textContent = text;
-        const left = side === "left";
-        new maplibregl.Marker({ element: el, anchor: left ? "right" : "left", offset: [left ? 1.6 : -1.6, 0] })
-          .setLngLat([at[1], at[0]]).addTo(map);
       }
     });
 </script>

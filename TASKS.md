@@ -160,7 +160,7 @@ Each task: branch `task/<id>-<slug>`, `make check` green, tick here, one line in
   **Done when:** `make check`; the number of dots equals the number of open cinemas from B51; for two cinemas you name, the card's films and counts equal Showings filtered to that cinema in "Next 7 days".
   **Harvey checks:** (1) Open /map/ on your phone: yellow dots where the cinemas are. (2) Tap the Ritz in Randwick: the dot gets a blue ring and a card rises from the bottom saying "Ritz Randwick", "Randwick · East", "Next 7 days" and a list of films with session counts. (3) Tap a film: Showings opens with only the Ritz and that film open. Go back. (4) Tap "All showings at this cinema": Showings opens with only the Ritz. (5) Tap the dot in Newtown (Dendy): the card says we can't list its sessions yet and offers its website. (6) Tap the × or the map: the card closes. (7) On your laptop the card sits at the right-hand side. (8) Your browser never asks for your location.
 
-- [ ] **B55 Map: keep the road version Harvey picked.** *(needs Harvey's answer from B53)*
+- [x] **B55 Map: keep the road version Harvey picked.** *(needs Harvey's answer from B53)*
   **Build:** make the chosen version the only style, with any adjustment Harvey asked for; delete the other version and the `?roads=` switch; write the choice and the exact strengths into DECISIONS and remove the matching line from DECISIONS Open.
   **Done when:** `make check`; `roads=` appears nowhere in the code.
   **Harvey checks:** (1) Open /map/: it is the version you chose. (2) Add `?roads=full` or `?roads=light` to the address: nothing changes.
