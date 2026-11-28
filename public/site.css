@@ -47,6 +47,10 @@
   --blue: #3f8ef7; /* selected only */
   --yellow: #f8d748; /* cinema dots, status dot, favicon */
   --ink-30: rgba(24, 29, 22, 0.3); /* disabled controls */
+  /* Map (B52, temporary plain style until B53) */
+  --map-land: #ffffff;
+  --map-sea: #f5f5f4;
+  --map-road: rgba(24, 29, 22, 0.16);
 
   /* Shadows */
   --shadow-rest: 0 1px 2px rgba(24, 29, 22, 0.06);
@@ -998,4 +1002,23 @@ body.about-page {
   .updated {
     margin: 0 var(--gutter) 28px;
   }
+}
+
+/* ---- Map (B52) ---- */
+body.map-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.map-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+}
+.map {
+  position: absolute;
+  inset: 0;
 }

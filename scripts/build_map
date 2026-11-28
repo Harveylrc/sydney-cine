@@ -1,0 +1,51 @@
+#!/bin/sh
+# Build public/map/sydney.pmtiles (B52): vector map tiles from OpenStreetMap data,
+# cut out of a Protomaps daily build for a box around every cinema plus a margin.
+# Run by hand (never by the nightly job):   scripts/build_map
+#
+# Source and rules (DECISIONS 2026-11-28 "Map data"): Protomaps daily builds,
+# OpenStreetMap data under the ODbL (a "Produced Work"; visible © OpenStreetMap
+# credit required); Protomaps asks for extracts copied to your own hosting rather
+# than hotlinking. The deepest zoom whose file is under 50 MB is kept.
+set -eu
+BBOX="150.15,-34.20,151.45,-33.50"   # west,south,east,north
+LIMIT=$((50 * 1000 * 1000))
+OUT="$(cd "$(dirname "$0")/.." && pwd)/public/map/sydney.pmtiles"
+VERSION=1.31.2   # github.com/protomaps/go-pmtiles, checked by SHA-256 below
+
+case "$(uname -s)_$(uname -m)" in
+  Darwin_arm64)  ASSET="go-pmtiles-${VERSION}_Darwin_arm64.zip";  SUM=40528f7f616fcbf91207cd48c8fc023d213f6d86c0cbf1f748732803d1880f3d ;;
+  Darwin_x86_64) ASSET="go-pmtiles-${VERSION}_Darwin_x86_64.zip"; SUM=1f0dc02eee6c58312dd6c509faee1b5c32f0596568af1bf51f1b034e7a88a65b ;;
+  Linux_x86_64)  ASSET="go-pmtiles_${VERSION}_Linux_x86_64.tar.gz"; SUM=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f ;;
+  *) echo "No pmtiles download listed for $(uname -s) $(uname -m)"; exit 1 ;;
+esac
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+echo "Downloading the pmtiles tool ${VERSION}…"
+curl -sSfL -o "$WORK/$ASSET" "https://github.com/protomaps/go-pmtiles/releases/download/v${VERSION}/${ASSET}"
+GOT=$(shasum -a 256 "$WORK/$ASSET" | cut -d' ' -f1)
+[ "$GOT" = "$SUM" ] || { echo "Checksum mismatch for $ASSET: $GOT"; exit 1; }
+case "$ASSET" in *.zip) unzip -q "$WORK/$ASSET" -d "$WORK" ;; *) tar -xzf "$WORK/$ASSET" -C "$WORK" ;; esac
+PMTILES="$WORK/pmtiles"
+
+BUILD=$(curl -sSf https://build-metadata.protomaps.dev/builds.json \
+  | python3 -c "import json,sys; print(json.load(sys.stdin)[-1]['key'])")
+SRC="https://build.protomaps.com/$BUILD"
+echo "Source: $SRC"
+
+for Z in 15 14 13 12 11; do
+  echo "Extracting zoom 0–${Z}…"
+  "$PMTILES" extract "$SRC" "$WORK/sydney.pmtiles" --bbox="$BBOX" --maxzoom="$Z"
+  SIZE=$(wc -c < "$WORK/sydney.pmtiles" | tr -d ' ')
+  echo "  zoom $Z: $((SIZE / 1000000)) MB"
+  if [ "$SIZE" -lt "$LIMIT" ]; then
+    mkdir -p "$(dirname "$OUT")"
+    mv "$WORK/sydney.pmtiles" "$OUT"
+    "$PMTILES" show "$OUT" | head -20
+    echo "Wrote $OUT: deepest zoom $Z, $((SIZE / 1000000)) MB, from $BUILD"
+    exit 0
+  fi
+done
+echo "No zoom from 15 down to 11 fits under 50 MB; ask before going lower."
+exit 1
