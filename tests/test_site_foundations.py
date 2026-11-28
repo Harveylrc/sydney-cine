@@ -68,7 +68,7 @@ def test_page_header_and_meta(page):
     html = (PUBLIC / page / "index.html").read_text()
     assert '<meta name="robots" content="noindex">' in html
     assert f"<title>{title}</title>" in html
-    assert f'<body class="{body_class}">' in html
+    assert re.search(rf'<body class="{body_class}( [\w-]+)*">', html)
     # The link carries a fingerprint of site.css, so a phone that saved an older copy
     # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
     # After editing site.css, set ?v= on every page to the first 8 hex of its md5.
@@ -99,3 +99,17 @@ def test_showings_has_no_released_filter_or_chips():
     html = (PUBLIC / "showings" / "index.html").read_text()
     assert "Released" not in html
     assert "chip" not in html.lower()
+
+
+def test_about_copy_is_word_for_word_from_decisions():
+    """B49: the three About paragraphs equal DECISIONS v3 (4) (a)–(c) exactly."""
+    decisions = (PUBLIC.parent / "DECISIONS.md").read_text()
+    entry = next(line for line in decisions.splitlines() if "v3 (4) About and favicon" in line)
+    copy = re.findall(r'\(([abc])\) "([^"]+)"', entry)
+    assert [k for k, _ in copy] == ["a", "b", "c"]
+    html = (PUBLIC / "about" / "index.html").read_text()
+    paragraphs = re.findall(r"<p>([^<]+)</p>", html)
+    assert paragraphs == [text for _, text in copy]
+    assert 'href="/showings/">See showings' in html
+    assert 'href="/map/">Open the map' in html
+    assert "Updated every night at 3 am, Sydney time" in html
