@@ -1,4 +1,4 @@
-"""The Showings view's sort order (public/v3/index.html, between the sort:start
+"""The Showings view's sort order (public/index.html, between the sort:start
 and sort:end markers), run in node so it is tested where it lives. One direction per
 sort, no reverse (B46; DECISIONS v3 (3))."""
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-PAGE = Path(__file__).parent.parent / "public" / "v3" / "index.html"  # B62: the one page
+PAGE = Path(__file__).parent.parent / "public" / "index.html"  # the one page (B56)
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 
