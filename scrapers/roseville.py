@@ -1,5 +1,11 @@
 """Roseville Cinemas: the Veezi sessions page, server-rendered with weeks ahead.
 
+In November 2026 Roseville joined Starlight Cinemas (rosevillecinemas.com.au now
+redirects to starlightcinemas.com.au/roseville) and moved to a new Veezi site
+token; the old one answers 404 (B61). Starlight's own pages load sessions from
+/api/, which their robots.txt disallows, so Veezi stays the source; the token is
+the `roseville:` entry in the Starlight page's rewards script.
+
 https://ticketing.oz.veezi.com/sessions/{siteToken} holds the schedule twice: a
 "by date" view (div.date blocks headed "Tuesday 20, October", no year, each with
 div.film blocks of session times) and a "by film" view with each film's
@@ -21,13 +27,14 @@ from scrapers import BaseScraper, heading_dates, is_non_film
 
 log = logging.getLogger("roseville")
 
-SITE_TOKEN = "7feekn7gjsvsvk4xc82a21hja4"
+SITE_TOKEN = "z454ky4bb5jj9htez6v935kq60"  # since Nov 2026; was 7feekn7gjsvsvk4xc82a21hja4
 PAGE = f"https://ticketing.oz.veezi.com/sessions/{SITE_TOKEN}"
 VENUE_SLUG = "roseville"
 VENUE_NAME = "Roseville Cinemas"
 # Session tag -> label shown; None drops it. Unlisted tags are kept as written
 # and logged.
 TAG_LABELS = {
+    "Accessible": "Accessible",  # Starlight's wheelchair-accessible sessions
     "CVCC": "Closed Captions",  # CaptiView
     "Interval": "Interval",
     "JIFF": "JIFF",

@@ -68,6 +68,51 @@ def test_every_start_is_sydney_time(showings):
     assert all(s.start.tzinfo == SYDNEY for s in showings)
 
 
+# --- the page since the move to Starlight Cinemas (B61) ------------------------
+
+FIXTURE_NEW = Path(__file__).parent / "fixtures" / "roseville_veezi_2026-11-28.html"
+
+
+@pytest.fixture(scope="module")
+def showings_new():
+    return parse_page(FIXTURE_NEW.read_text(encoding="utf-8"), date(2026, 11, 28))
+
+
+def test_new_page_counts(showings_new):
+    assert len(showings_new) == 75
+    assert len({s.session_id for s in showings_new}) == 75
+    assert len({s.film_title for s in showings_new}) == 21
+    assert {s.venue_slug for s in showings_new} == {"roseville"}
+
+
+def test_new_page_session(showings_new):
+    s = by_id(showings_new, "530")
+    assert s.film_title == "Bitter Christmas"
+    assert s.start == datetime(2026, 11, 29, 10, 0, tzinfo=SYDNEY)
+    assert s.booking_url == (
+        "https://ticketing.oz.veezi.com/purchase/530?siteToken=z454ky4bb5jj9htez6v935kq60"
+    )
+    assert s.venue_synopsis.startswith("A woman being abandoned")
+
+
+def test_new_page_accessible_tag_is_known(showings_new, caplog):
+    assert sum(s.attributes == ["Accessible"] for s in showings_new) == 31
+    with caplog.at_level(logging.INFO):
+        parse_page(FIXTURE_NEW.read_text(encoding="utf-8"), date(2026, 11, 28))
+    assert "shown as written" not in caplog.text
+
+
+def test_new_page_runs_into_next_year(showings_new):
+    monet = by_id(showings_new, "12")
+    assert monet.start == datetime(2027, 5, 16, 14, 0, tzinfo=SYDNEY)
+
+
+def test_scraper_reads_the_new_token():
+    from scrapers.roseville import PAGE
+
+    assert PAGE == "https://ticketing.oz.veezi.com/sessions/z454ky4bb5jj9htez6v935kq60"
+
+
 def test_no_weekday_mismatch(caplog):
     with caplog.at_level(logging.WARNING):
         parse_page(FIXTURE.read_text(encoding="utf-8"), TODAY)

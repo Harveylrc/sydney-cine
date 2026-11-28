@@ -183,7 +183,7 @@ Preview addresses as before (`/showings/`, `/about/`, `/map/`) until B62.
   **Done when:** `make check`; the summary gives the new number of dots (49 expected).
   **Harvey checks:** (1) On /map/ there is now a dot at Bondi Junction. (2) Tap it: "Event Bondi Junction", "Bondi Junction · East", "Temporarily closed." and a button to the cinema's website that works.
 
-- [ ] **B61 Roseville Cinemas: sessions are missing.** (data; can be done at any point)
+- [x] **B61 Roseville Cinemas: sessions are missing.** (data; can be done at any point)
   **Build:** the Roseville scraper has been failing since the Veezi sessions page it reads began answering 404 (LOG, B51). Find where Roseville's sessions are published now (the cinema's own site or a new Veezi address), check robots.txt, and repair `scrapers/roseville.py` with a fresh fixture and tests, same rules as before (never fetch a purchase page). If there is no allowed source, stop and write that under DECISIONS Open. Also say in the summary why the nightly health check did not bring this to Harvey's attention, and propose (do not build) one change so the next silent failure reaches him.
   **Done when:** `make check`; a live run returns Roseville sessions (give the count) or the Open note is written.
   **Harvey checks:** (1) After the nightly job, open /showings/, Filters, type "rose" under Cinema and pick Roseville Cinemas: films are listed. (2) On /map/ the Roseville dot's card lists films.
