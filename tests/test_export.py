@@ -10,6 +10,7 @@ from export import (
     REGIONS,
     build_data,
     build_film_details,
+    cinema_list,
     display_day,
     effective_type,
     load_previous,
@@ -518,3 +519,50 @@ def test_films_carry_the_superhero_flag():
         "Possession": False,
         "Untitled": False,
     }
+
+
+# --- B51: the open cinemas for the map ------------------------------------------
+
+
+def test_every_venue_has_suburb_website_and_coordinates():
+    for slug, v in load_venues().items():
+        assert v.get("suburb"), slug
+        assert v.get("website", "").startswith("https://"), slug
+        lat, lon = v["at"]
+        assert -34.3 < lat < -33.4 and 150.1 < lon < 151.5, slug  # Greater Sydney
+
+
+def test_cinema_list_has_every_open_cinema_and_no_closed_one():
+    venues = load_venues()
+    rows = [{"venue": "ritz-randwick"}, {"venue": "ritz-randwick"}, {"venue": "orpheum"}]
+    cinemas = cinema_list(venues, rows)
+    slugs = [c["slug"] for c in cinemas]
+    assert set(slugs) == {s for s, v in venues.items() if not v.get("closed")}
+    assert "event-bondi" not in slugs and "united-opera-quays" not in slugs
+    assert "dendy-newtown" in slugs  # not scraped, still on the map
+    assert [c["name"] for c in cinemas] == sorted((c["name"] for c in cinemas), key=str.casefold)
+
+
+def test_cinema_entry_fields_and_sessions_flag():
+    venues = load_venues()
+    by_slug = {c["slug"]: c for c in cinema_list(venues, [{"venue": "ritz-randwick"}])}
+    assert by_slug["ritz-randwick"] == {
+        "slug": "ritz-randwick",
+        "name": "Ritz Randwick",
+        "suburb": "Randwick",
+        "regions": ["East"],
+        "lat": venues["ritz-randwick"]["at"][0],
+        "lon": venues["ritz-randwick"]["at"][1],
+        "website": "https://www.ritzcinemas.com.au/",
+        "has_sessions": True,
+    }
+    assert by_slug["dendy-newtown"]["has_sessions"] is False
+    assert by_slug["hoyts-entertainment-quarter"]["regions"] == ["City", "East"]
+
+
+def test_cinema_list_refuses_a_venue_without_map_details():
+    venues = {
+        "x": {"name": "X", "regions": ["City"], "at": [-33.87, 151.2], "website": "https://x"}
+    }
+    with pytest.raises(ValueError, match="suburb"):
+        cinema_list(venues, [])
