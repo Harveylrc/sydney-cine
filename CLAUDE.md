@@ -1,17 +1,24 @@
 # sydney-cine — working agreement for Claude Code
 
 ## What this is
-A single filterable page of showtimes across every Sydney cinema (chains and
-independents), searchable by film, director, type, date, release date and
-retrospective — not by venue. See SPEC.md. If it is not in SPEC.md, do not build it.
+Every showtime at every Sydney cinema (chains and independents) on one site of
+three pages: About, Showings (the filterable list) and Map. See SPEC.md. If it is
+not in SPEC.md, do not build it.
 
 ## Stack (confirmed 2026-10-15)
 - Python 3.12 for scrapers and enrichment; `requests` + `beautifulsoup4` for HTML,
   plain `requests` for JSON sources; SQLite as the store.
 - Nightly GitHub Actions job runs the scrapers and TMDB enrichment, writes
   `public/data.json`, and deploys `public/` to GitHub Pages.
-- Frontend: one `index.html` with vanilla JS that loads `data.json` and filters
-  client-side. No framework, no build step.
+- Frontend (v3, DECISIONS 2026-11-28): three static pages, `public/index.html`
+  (About), `public/showings/index.html` and `public/map/index.html`, sharing
+  `public/site.css`. Vanilla JS that loads `data.json` and filters client-side.
+  No framework, no build step.
+- The Map page uses the MapLibre library and one map file (PMTiles), both kept
+  in the repo (`public/vendor/`, `public/map/`). Fonts are in `public/fonts/`.
+  Nothing is loaded from an outside service except TMDB poster images.
+- Design reference: `design/v3/` (start with its README). Until task B56 the old
+  home page stays untouched and the new pages live at preview addresses.
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
   GitHub Actions secrets; never committed.
 

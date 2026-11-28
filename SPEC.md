@@ -1,18 +1,21 @@
-# SPEC — Sydney Cinema Guide (v2.3, 2026-11-16)
+# SPEC — Sydney Cinema Guide (v3, 2026-11-28)
 
 ## Problem
 Finding what's on in Sydney means visiting every cinema's site in turn. Paris has
 a single page for this (Paris Ciné Info); Sydney does not.
 
-## Product (v2)
-One page, two views in the header nav:
-- **This Week Ahead** (default): today and the next 6 days, Sydney time, one heading "This Week Ahead".
-- **All Showings**: every session in the 14-day horizon, one flat list, heading "All Showings".
-One row per film per view (poster, title, year · director · rating · runtime, type tag, "N sessions · M cinemas" summed over the view); expanding a row shows day tabs for the days that film has sessions and the sessions beneath, at natural height. Sort: Our picks (default; superhero films ranked down below about the first 30 — DECISIONS 2026-11-16), Popular (sessions in the view; ties by number of cinemas, then TMDB votes, then title), A–Z, Release date, with a reverse control on every option. Pagination by film, 5 / 10 / 20 per page (default 10). Filters: film, director, cinema, type, date, release year, region.
-Look: navy page with a gold dot background; two borderless panels (filter bar, list); film titles and times white; gold only for the active nav item, the selected day and the dots (DECISIONS 2026-11-01 v2.2 and 2026-11-16). No footer.
-Dropped: Retrospectives / New-this-week views, day and week grouping, the "Partial" tag and the Wednesday note, the light palette tried on 2026-10-29.
+## Product (v3)
+Three pages with one shared header (`About  Showings  Map`), in a light, quiet, almost monochrome look: one typeface in one weight, ink on white or pale grey, blue only for "selected", yellow only for "a cinema". Full rules in DECISIONS 2026-11-28; the design itself is in `design/v3/`.
 
-## Not in v2
+- **About** (`/`, the home page): three short paragraphs on why the site exists, two buttons (See showings, Open the map), and "Updated every night at 3 am, Sydney time".
+- **Showings** (`/showings/`): every session on one page. Three buttons: **View** (Next 7 days, the default: today and the next 6 days, Sydney time; or All showings: the 14-day horizon), **Filters** (film, director, cinema, type, date, region; a floating panel; the button reads `Filters | 2` when filters are on) and **Sort** (Our picks, the default, with superhero films ranked down; Popular: sessions in the view, ties by cinemas, then TMDB votes, then title; A–Z; Release date; no reverse). One row per film: poster, title, `year · director`, "N sessions · M cinemas". Tapping a row opens it in place, one at a time, and shows runtime, day tabs for the days it has sessions and each session as `time · cinema · tag`, the time linking to the cinema's booking page. Days most cinemas have not published yet keep their grey dot and the Wednesday note. 5 / 10 / 20 films per page (default 10).
+- **Map** (`/map/`): a real map of Sydney drawn from OpenStreetMap data in the site's colours (white land, grey sea, grey roads, nothing else), covering every cinema, opening on inner and eastern Sydney; visitors drag and zoom. One yellow dot per open cinema; tapping one opens a card with the films showing there in the next 7 days, each leading to Showings for that cinema and film. Cinemas we cannot list still get a dot and a link to their own site.
+
+Links: `/showings/#film=<id>`, `/showings/#cinema=<slug>`, or both; old `/#film=` links forward.
+Removed in v3: the navy and gold look, the dot background, the header views, the reverse control, the TMDB rating and RETRO / FESTIVAL / SPECIAL tags on rows, the "Released" filter, filter chips, several rows open at once, the site title on the page.
+Known gaps: no OpenStreetMap credit and no TMDB credit yet (DECISIONS 2026-11-28 v3 (7)); small blue text and the yellow dots are below 4.5:1 contrast by choice (v3 (6)).
+
+## Not in v3
 Accounts, saved lists, notifications, reviews, non-Sydney cities, mobile app.
 Dendy Newtown (its only data path is robots-disallowed — see DECISIONS.md).
 Outdoor/seasonal cinemas (Moonlight, Westpac OpenAir, Mov'in Bed) until a season is live.
@@ -53,5 +56,5 @@ Coverage: % of Sydney screens whose showtimes appear on the page, measured weekl
 v1 target: ≥ 80% of screens; 100% of independents that are scrapeable within the
 rules above (Dendy excluded and reported as uncovered).
 
-## Success for v2
+## Success for v3
 Harvey uses it instead of venue sites for two consecutive weeks; one other person does too.

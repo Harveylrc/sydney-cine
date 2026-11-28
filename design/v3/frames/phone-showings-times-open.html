@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Showings · times open</title>
+<!-- design-tool runtime script removed from this copy -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Inter 400 @font-face rules removed from this copy -->
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#181D16;-webkit-font-smoothing:antialiased}
+a{color:#181D16}a:hover{color:#181D16}
+button,input,select{font-family:inherit}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<main style="width: 100%; height: 100vh; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; background: #F5F5F4; font-family: Inter, system-ui, sans-serif; color: #181D16">
+<div style="flex: none; margin: 28px 20px 0; border-bottom: 2px solid rgba(24, 29, 22, 0.13)">
+<nav aria-label="Main" style="display: flex; gap: 24px; align-items: baseline">
+<a href="Main.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">About</a>
+<a href="ShowingsBGrey.dc.html" aria-current="page" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: #3F8EF7; padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid #3F8EF7">Showings</a>
+<a href="Map.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">Map</a>
+</nav>
+</div>
+<div style="flex: none; display: flex; gap: 8px; margin: 16px 20px 0">
+<div style="position: relative">
+<button type="button" aria-expanded="{{viewExpanded}}" sc-camel-on-click="{{toggleView}}" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 18px 0 22px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #FFFFFF; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06); {{viewPill}}">View
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+<sc-if value="{{viewOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="View" style="position: absolute; top: 56px; left: 0; z-index: 20; min-width: 220px; box-sizing: border-box; padding: 4px 8px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 12px; background: #FFFFFF; box-shadow: 0 16px 40px rgba(24, 29, 22, 0.14)">
+<sc-for list="{{viewOptions}}" as="o" hint-placeholder-count="2">
+<button type="button" role="menuitemradio" aria-checked="{{o.checked}}" sc-camel-on-click="{{o.pick}}" style="{{o.style}}"><span>{{o.label}}</span><sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg></sc-if></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<button type="button" aria-expanded="{{filtersExpanded}}" sc-camel-on-click="{{toggleFilters}}" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 18px 0 22px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #FFFFFF; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06); {{filtersPill}}">Filters
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+<div style="position: relative">
+<button type="button" aria-expanded="{{sortExpanded}}" sc-camel-on-click="{{toggleSort}}" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 18px 0 22px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #FFFFFF; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06); {{sortPill}}">Sort
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+<sc-if value="{{sortOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Sort" style="position: absolute; top: 56px; right: 0; z-index: 20; min-width: 220px; box-sizing: border-box; padding: 4px 8px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 12px; background: #FFFFFF; box-shadow: 0 16px 40px rgba(24, 29, 22, 0.14)">
+<sc-for list="{{sortOptions}}" as="o" hint-placeholder-count="2">
+<button type="button" role="menuitemradio" aria-checked="{{o.checked}}" sc-camel-on-click="{{o.pick}}" style="{{o.style}}"><span>{{o.label}}</span><sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg></sc-if></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+<section aria-labelledby="films-title" style="flex: none; display: flex; flex-direction: column; margin: 12px 20px 20px; overflow: hidden; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 12px; background: #FFFFFF">
+<h2 id="films-title" style="margin: 0 16px; padding: 18px 0 12px; border-bottom: 1px solid rgba(24, 29, 22, 0.13); font-size: 20px; font-weight: 400; line-height: 1.3; letter-spacing: -0.03em; color: #181D16">{{viewTitle}}</h2>
+<div>
+<sc-for list="{{films}}" as="f" hint-placeholder-count="10">
+<button type="button" aria-expanded="{{f.expanded}}" sc-camel-on-click="{{f.toggle}}" style="display: flex; align-items: stretch; width: 100%; padding: 0 0 0 16px; border: 0; background: transparent; color: #181D16; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 84px; margin: 12px 0; border-radius: 6px; background: #F5F5F4; font-size: 11px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Poster</span>
+<span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin-left: 14px; margin-right: 16px; padding: 12px 0; {{f.divider}}">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.title}}</span>
+<span style="font-size: 14px; line-height: 1.4; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.meta}}</span>
+<span style="font-size: 14px; line-height: 1.4; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">{{f.count}}</span>
+</span>
+
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="rgba(24, 29, 22, 0.62)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; {{f.chev}}"><path d="M4 6l4 4 4-4"></path></svg>
+</span>
+</button>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 16px 12px 16px; padding: 12px 16px; border-radius: 10px; background: #F5F5F4">
+<div role="tablist" aria-label="Days" style="display: flex; overflow-x: auto; border-bottom: 1px solid rgba(24, 29, 22, 0.13)">
+<sc-for list="{{f.tabs}}" as="t" hint-placeholder-count="4">
+<button type="button" role="tab" aria-selected="{{t.pressed}}" sc-camel-on-click="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="padding-top: 4px">
+<sc-for list="{{f.sessions}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: baseline; gap: 12px; padding: 10px 0; font-size: 15px; letter-spacing: -0.01em">
+<span style="flex: none; width: 66px; color: #181D16">{{s.time}}</span>
+<span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #181D16">{{s.cinema}}</span>
+<sc-if value="{{s.tag}}" hint-placeholder-val="{{ true }}"><span style="flex: none; font-size: 12px; letter-spacing: 0.02em; color: rgba(24, 29, 22, 0.62)">{{s.tag}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</sc-for>
+<nav aria-label="Pages" style="display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 4px 12px 14px; font-size: 13px; letter-spacing: -0.01em">
+<span style="display: flex; align-items: center; gap: 4px; color: rgba(24, 29, 22, 0.62)">Movies shown per page:
+<button type="button" aria-label="Movies shown per page: 10" style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 2px; border: 0; background: transparent; color: #181D16; font-size: 13px; letter-spacing: -0.01em; cursor: pointer">10 <svg aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5l3.5 3.5 3.5-3.5"></path></svg></button>
+</span>
+<span style="display: flex; align-items: center; color: #181D16"><span style="margin-right: 4px">1–10 of 148</span>
+<button type="button" aria-label="Previous page" disabled="" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 36px; padding: 0; border: 0; background: transparent; color: rgba(24, 29, 22, 0.30); cursor: default"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"></path></svg></button>
+<button type="button" aria-label="Next page" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 36px; padding: 0; border: 0; background: transparent; color: #181D16; cursor: pointer"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"></path></svg></button>
+</span>
+</nav>
+</div>
+</section>
+</main>
+<sc-if value="{{filtersOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px">
+<section role="dialog" aria-modal="true" aria-labelledby="filters-title-m" style="flex: none; max-height: 100%; display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; padding: 18px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 18px; background: #FFFFFF; box-shadow: 0 16px 40px rgba(24, 29, 22, 0.14)">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(24, 29, 22, 0.13)">
+<h2 id="filters-title-m" style="margin: 0; font-size: 22px; font-weight: 400; line-height: 28px; letter-spacing: -0.03em">Filters</h2>
+<button type="button" aria-label="Close filters" sc-camel-on-click="{{toggleFilters}}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -12px 0 0; padding: 0; border: 0; background: transparent; color: rgba(24, 29, 22, 0.62); cursor: pointer"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<label for="f-film-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Film</label>
+<input id="f-film-m" type="text" placeholder="Any film" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<label for="f-dir-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Director</label>
+<input id="f-dir-m" type="text" placeholder="Any director" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<label for="f-cin-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Cinema</label>
+<input id="f-cin-m" type="text" placeholder="Any cinema" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<label for="f-type-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Type</label>
+<div style="position: relative">
+<sc-raw-select id="f-type-m" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em; appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer"><option>Any type</option></sc-raw-select>
+<span aria-hidden="true" style="position: absolute; right: 14px; top: 14px; display: flex; color: rgba(24, 29, 22, 0.62); pointer-events: none"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<label for="f-date-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Date</label>
+<div style="position: relative">
+<sc-raw-select id="f-date-m" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em; appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer"><option>Any date</option></sc-raw-select>
+<span aria-hidden="true" style="position: absolute; right: 14px; top: 14px; display: flex; color: rgba(24, 29, 22, 0.62); pointer-events: none"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg></span>
+</div>
+</div>
+</div>
+<div role="group" aria-labelledby="f-region-m" style="display: flex; flex-direction: column; gap: 6px; margin-top: 14px">
+<div style="display: flex; align-items: center; gap: 2px"><span id="f-region-m" style="font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Region</span><button type="button" aria-label="About regions" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: rgba(24, 29, 22, 0.62); cursor: pointer"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"></circle><path d="M8 7.2v3.8M8 5v.01"></path></svg></button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{regions}}" as="r" hint-placeholder-count="8">
+<button type="button" aria-pressed="{{r.pressed}}" sc-camel-on-click="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 8px; margin-top: 20px">
+<button type="button" sc-camel-on-click="{{clearRegions}}" style="flex: 1; height: 48px; padding: 0 22px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em; cursor: pointer">Clear filters</button>
+<button type="button" sc-camel-on-click="{{toggleFilters}}" style="flex: 1; height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: #181D16; color: #FFFFFF; font-size: 15px; letter-spacing: -0.01em; cursor: pointer">Show {{resultCount}} films</button>
+</div>
+</section>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: 0, day: 0, menu: null, view: 0, sort: 0, regions: ['East'] }; }
+  renderVals() {
+    const ink62 = 'rgba(24, 29, 22, 0.62)';
+    const hair = 'rgba(24, 29, 22, 0.08)';
+    // Sample data only: films, sessions and tags are placeholders.
+    const cinemas = ['Palace Central', 'Ritz Randwick', 'Golden Age', 'Hayden Orpheum', 'Palace Norton Street', 'Event George Street', 'Roseville Cinemas'];
+    const tags = ['', '35mm', '', 'Q&A', '', 'Open captions'];
+    const days = ['Sat 28', 'Sun 29', 'Mon 30', 'Tue 1', 'Wed 2', 'Thu 3', 'Fri 4'];
+    const times = ['1:15 pm', '4:00 pm', '6:30 pm', '8:45 pm'];
+    const raw = [
+      ['In the Mood for Love', '2000 · Wong Kar-wai · 98 min', 9, 3],
+      ['Cléo from 5 to 7', '1962 · Agnès Varda · 90 min', 4, 2],
+      ['The Conversation', '1974 · Francis Ford Coppola · 113 min', 6, 2],
+      ['Beau Travail', '1999 · Claire Denis · 92 min', 3, 2],
+      ['Stalker', '1979 · Andrei Tarkovsky · 162 min', 2, 2],
+      ['Persona', '1966 · Ingmar Bergman · 85 min', 5, 3],
+      ['Paris, Texas', '1984 · Wim Wenders · 145 min', 4, 2],
+      ['Late Spring', '1949 · Yasujirō Ozu · 108 min', 3, 2],
+      ['Mulholland Drive', '2001 · David Lynch · 147 min', 6, 3],
+      ['Pierrot le Fou', '1965 · Jean-Luc Godard · 110 min', 3, 2]
+    ];
+    const tabBase = 'flex: none; height: 40px; padding: 0; margin: 0 22px -1px 0; border: 0; border-bottom: 2px solid transparent; background: transparent; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; white-space: nowrap; ';
+    const films = raw.map(([title, meta, s, c], i, arr) => {
+      const open = this.state.open === i;
+      const dayIdx = [0, 1, 3, 5].map((d) => (d + i) % 7).sort((a, b) => a - b);
+      const tabs = dayIdx.map((d, t) => {
+        const on = this.state.day === t;
+        return {
+          label: days[d], pressed: on ? 'true' : 'false',
+          style: tabBase + (on ? 'color: #3F8EF7; border-bottom-color: #3F8EF7' : 'color: ' + ink62),
+          pick: () => this.setState({ day: t })
+        };
+      });
+      const start = (i + this.state.day) % 2;
+      const n = 2 + ((i + this.state.day) % 2);
+      const sessions = times.slice(start, start + n).map((time, k) => ({
+        time, cinema: cinemas[(i + k * 2 + this.state.day) % cinemas.length], tag: tags[(i + k + this.state.day) % tags.length]
+      }));
+      const last = i === arr.length - 1;
+      return {
+        title, meta, open, tabs, sessions,
+        count: s + ' sessions · ' + c + ' cinemas',
+        expanded: open ? 'true' : 'false',
+        chev: open ? 'transform: rotate(180deg)' : '',
+        divider: (last || open) ? 'border-bottom: 0' : 'border-bottom: 1px solid rgba(24, 29, 22, 0.13)',
+        toggle: () => this.setState({ open: open ? -1 : i, day: 0 })
+      };
+    });
+    const regionNames = ['City', 'East', 'Inner West', 'North', 'Parramatta & Hills', 'Outer West', 'South West', 'St George & Sutherland'];
+    const chip = 'height: 36px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; ';
+    const regions = regionNames.map((label) => {
+      const on = this.state.regions.includes(label);
+      return {
+        label, pressed: on ? 'true' : 'false',
+        style: chip + (on ? 'border: 1px solid #3F8EF7; background: #3F8EF7; color: #FFFFFF' : 'border: 1px solid ' + hair + '; background: #F5F5F4; color: #181D16'),
+        pick: () => this.setState({ regions: on ? this.state.regions.filter((x) => x !== label) : this.state.regions.concat(label) })
+      };
+    });
+    const menu = this.state.menu;
+    const optBase = 'display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 0; background: transparent; font-size: 15px; letter-spacing: -0.01em; text-align: left; cursor: pointer; white-space: nowrap; ';
+    const opts = (labels, key) => labels.map((label, k) => {
+      const on = this.state[key] === k;
+      return { label, on, checked: on ? 'true' : 'false', style: optBase + (k > 0 ? 'border-top: 1px solid rgba(24, 29, 22, 0.13); ' : '') + (on ? 'color: #3F8EF7' : 'color: #181D16'), pick: () => this.setState({ [key]: k, menu: null }) };
+    });
+    const viewLabels = ['Next 7 days', 'All showings'];
+    const pill = (k) => menu === k ? 'color: #3F8EF7; border-color: #3F8EF7' : 'color: #181D16';
+    const toggle = (k) => () => this.setState({ menu: menu === k ? null : k });
+    return {
+      films, regions,
+      viewTitle: viewLabels[this.state.view],
+      viewOptions: opts(viewLabels, 'view'),
+      sortOptions: opts(['Our picks', 'Popular', 'A–Z', 'Release date'], 'sort'),
+      viewOpen: menu === 'view', sortOpen: menu === 'sort', filtersOpen: menu === 'filters',
+      viewExpanded: menu === 'view' ? 'true' : 'false', sortExpanded: menu === 'sort' ? 'true' : 'false', filtersExpanded: menu === 'filters' ? 'true' : 'false',
+      viewPill: pill('view'), sortPill: pill('sort'), filtersPill: pill('filters'),
+      toggleView: toggle('view'), toggleSort: toggle('sort'), toggleFilters: toggle('filters'),
+      clearRegions: () => this.setState({ regions: [] }),
+      resultCount: this.state.regions.length ? 37 * this.state.regions.length : 148
+    };
+  }
+}
+</script>
+
+
+</body></html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Map</title>
+<!-- design-tool runtime script removed from this copy -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Inter 400 @font-face rules removed from this copy -->
+<style>
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#181D16;-webkit-font-smoothing:antialiased}
+a{color:#181D16}a:hover{color:#181D16}
+button{font-family:inherit}
+</style>
+</helmet>
+<main style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F5F5F4; font-family: Inter, system-ui, sans-serif; color: #181D16">
+<svg width="390" height="844" role="img" aria-label="Map of Sydney from Macquarie Park to Botany Bay" style="position: absolute; left: 0; top: 0; font-family: Inter, sans-serif">
+<g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round">
+<path d="M0 0L372 0L366 60L362 111L354 168L348 202L357 226L365 256L356 260L344 240L337 214L326 226L312 231L301 246L286 232L273 216L255 198L236 179L201 158L196 166L228 200L246 220L259 233L274 250L284 263L301 269L296 284L273 321L262 306L249 294L243 311L234 300L226 294L221 317L212 308L205 305L198 313L190 300L186 294L184 309L172 302L163 300L148 286L131 273L105 242L100 250L114 273L130 288L145 297L125 300L105 298L70 294L46 284L26 273L0 262Z"></path>
+<path d="M0 288L26 294L50 310L70 314L88 306L100 318L114 312L128 318L120 335L112 352L130 340L140 326L160 322L172 330L180 342L190 336L196 348L200 330L206 324L212 338L219 329L224 340L231 333L232 352L240 346L249 364L259 349L268 369L285 347L301 361L319 326L330 282L338 276L342 305L339 363L327 401L318 410L312 431L296 462L299 500L296 525L290 557L284 600L277 628L262 622L249 609L240 585L228 567L205 548L185 530L160 540L150 560L135 548L114 546L104 575L98 599L84 620L70 632L50 625L30 640L0 630Z"></path>
+<path d="M0 662L40 668L72 654L92 670L124 662L162 654L212 648L246 660L255 678L232 702L200 724L160 742L125 754L132 782L100 794L60 786L0 796Z"></path>
+<path d="M0 816L90 812L150 806L175 844L0 844Z"></path>
+</g>
+<text x="232" y="128" text-anchor="middle" font-size="15" letter-spacing="2.4" fill="#181D16" fill-opacity="0.30">NORTH</text>
+<text x="78" y="446" text-anchor="middle" font-size="15" letter-spacing="2.4" fill="#181D16" fill-opacity="0.30">INNER WEST</text>
+<text x="298" y="390" text-anchor="middle" font-size="15" letter-spacing="2.4" fill="#181D16" fill-opacity="0.30">EAST</text>
+<circle cx="156" cy="414" r="1.6" fill="#181D16" fill-opacity="0.28"></circle>
+<text x="162" y="418" font-size="11.5" fill="#181D16" fill-opacity="0.38">Newtown</text>
+<circle cx="180" cy="472" r="1.6" fill="#181D16" fill-opacity="0.28"></circle>
+<text x="186" y="476" font-size="11.5" fill="#181D16" fill-opacity="0.38">Mascot</text>
+<circle cx="344" cy="206" r="1.6" fill="#181D16" fill-opacity="0.28"></circle>
+<text x="338" y="210" text-anchor="end" font-size="11.5" fill="#181D16" fill-opacity="0.38">Manly</text>
+</svg>
+<sc-for list="{{cinemas}}" as="c" hint-placeholder-count="0">
+<button type="button" aria-label="{{c.label}}" aria-pressed="{{c.pressed}}" sc-camel-on-click="{{c.pick}}" style="{{c.style}}"><span aria-hidden="true" style="{{c.dot}}"></span></button>
+</sc-for>
+<nav aria-label="Main" style="position: absolute; top: 28px; left: 20px; right: 20px; border-bottom: 2px solid {{navLine}}; display: flex; gap: 24px; align-items: baseline">
+<a href="Main.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">About</a>
+<a href="ShowingsBGrey.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">Showings</a>
+<a href="Map.dc.html" aria-current="page" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: #3F8EF7; padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid #3F8EF7">Map</a>
+</nav>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Selected cinema" style="z-index: 10; position: absolute; left: 20px; right: 20px; bottom: 20px; box-sizing: border-box; padding: 16px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 18px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06)">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+<div style="min-width: 0">
+<h2 style="margin: 0; font-size: 22px; font-weight: 400; line-height: 28px; letter-spacing: -0.03em; color: #181D16">{{sel.name}}</h2>
+<p style="margin: 0; font-size: 14px; line-height: 20px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">{{sel.area}}</p>
+</div>
+<button type="button" aria-label="Close" sc-camel-on-click="{{close}}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -12px 0 0; padding: 0; border: 0; background: transparent; color: rgba(24, 29, 22, 0.62); cursor: pointer">
+<svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
+</button>
+</div>
+<p style="margin: 12px 0 0; font-size: 14px; line-height: 20px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Next 7 days</p>
+<div style="max-height: 200px; overflow-y: auto; margin-top: 8px">
+<sc-for list="{{sel.films7}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; height: 40px; border-top: 1px solid rgba(24, 29, 22, 0.13); font-size: 15px; letter-spacing: -0.01em">
+<span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.film}}</span>
+<span style="flex: none; font-size: 14px; color: rgba(24, 29, 22, 0.62)">{{s.count}}</span>
+</div>
+</sc-for>
+</div>
+<a href="ShowingsBGrey.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; box-sizing: border-box; margin-top: 12px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 14px; background: #F5F5F4; color: #181D16; font-size: 15px; letter-spacing: -0.01em; text-decoration: none; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06)">All showings at this cinema
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"></path></svg>
+</a>
+</section>
+</sc-if>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 'ritz' }; }
+  renderVals() {
+    // Positions are approximate. Sessions are sample rows, not real data.
+    const films = ['In the Mood for Love', 'Cléo from 5 to 7', 'The Conversation', 'Beau Travail', 'Stalker', 'Persona'];
+    const times = ['6:15 pm', '7:00 pm', '8:40 pm'];
+    const data = [
+      ['macquarie', 'Event Macquarie', 'Macquarie Park · North', 52, 162],
+      ['topryde', 'Event Top Ryde City', 'Ryde · North', 26, 235],
+      ['roseville', 'Roseville Cinemas', 'Roseville · North', 155, 175],
+      ['chatswood', 'Hoyts Chatswood', 'Chatswood · North', 164, 203],
+      ['warringah', 'Hoyts Warringah Mall', 'Brookvale · North', 306, 141],
+      ['orpheum', 'Hayden Orpheum', 'Cremorne · North', 241, 270],
+      ['norton', 'Palace Norton Street', 'Leichhardt · Inner West', 118, 381],
+      ['burwood', 'Event Burwood', 'Burwood · Inner West', 25, 372],
+      ['george', 'Event George Street', 'CBD · City', 204, 369],
+      ['central', 'Palace Central', 'Chippendale · City', 193, 387],
+      ['goldenage', 'Golden Age', 'Surry Hills · City', 211, 379],
+      ['cinematheque', 'Sydney Cinémathèque', 'The Domain · City', 223, 354],
+      ['moorepark', 'Palace Moore Park', 'Moore Park · City and East', 235, 408],
+      ['ritz', 'Ritz Cinemas', 'Randwick · East', 265, 461],
+      ['eastgardens', 'Hoyts Eastgardens', 'Eastgardens · East', 237, 513]
+    ];
+    const dotBase = 'display: block; box-sizing: border-box; border-radius: 50%; ';
+    const cinemas = data.map(([id, name, area, x, y], i) => {
+      const on = this.state.sel === id;
+      return {
+        id, name, area,
+        label: name + ', ' + area,
+        pressed: on ? 'true' : 'false',
+        style: 'position: absolute; left: ' + (x - 14) + 'px; top: ' + (y - 14) + 'px; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: ' + (on ? 2 : 1),
+        dot: dotBase + (on
+          ? 'width: 15px; height: 15px; background: #F8D748; border: 2px solid #3F8EF7'
+          : 'width: 11px; height: 11px; background: #F8D748'),
+        sessions: times.map((time, k) => ({ time, film: films[(i + k * 2) % films.length] })),
+        films7: [0, 1, 2, 3, 4].map((k) => ({ film: films[(i + k) % films.length], count: (2 + (i + k * 2) % 5) + ' sessions' })),
+        pick: () => this.setState({ sel: id })
+      };
+    });
+    const sel = cinemas.find((c) => c.id === this.state.sel) || null;
+    return {
+      cinemas,
+      open: !!sel,
+      sel: sel || { name: '', area: '', sessions: [], films7: [] },
+      close: () => this.setState({ sel: null }),
+      navLine: this.props.noLine ? 'transparent' : 'rgba(24, 29, 22, 0.13)'
+    };
+  }
+}
+</script>
+
+
+</body></html>

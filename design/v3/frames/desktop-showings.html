@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Showings · desktop</title>
+<!-- design-tool runtime script removed from this copy -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Inter 400 @font-face rules removed from this copy -->
+<style>
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#181D16;-webkit-font-smoothing:antialiased}
+a{color:#181D16}a:hover{color:#181D16}
+button{font-family:inherit}
+</style>
+</helmet>
+<main style="width: 100%; min-height: 100vh; box-sizing: border-box; padding-bottom: 48px; background: #F5F5F4; font-family: Inter, system-ui, sans-serif; color: #181D16">
+<header style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 32px; padding-top: 28px; border-bottom: 2px solid rgba(24, 29, 22, 0.13)">
+<nav aria-label="Main" style="display: flex; gap: 28px; align-items: baseline">
+<a href="AboutDesktop.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">About</a>
+<a href="ShowingsDesktop.dc.html" aria-current="page" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: #3F8EF7; padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid #3F8EF7">Showings</a>
+<a href="MapDesktop.dc.html" style="font-size: 26px; line-height: 1.2; letter-spacing: -0.03em; text-decoration: none; color: rgba(24, 29, 22, 0.62); padding-bottom: 6px; margin-bottom: -2px; border-bottom: 2px solid transparent">Map</a>
+</nav>
+</header>
+<div style="max-width: 880px; margin: 0 auto; padding: 0 32px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px">
+<sc-for list="{{menus}}" as="m" hint-placeholder-count="3">
+<button type="button" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 18px 0 22px; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 10px; background: #FFFFFF; color: #181D16; font-size: 15px; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 1px 2px rgba(24, 29, 22, 0.06)">{{m}}
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+</sc-for>
+</div>
+<section aria-labelledby="films-title-d" style="margin-top: 12px; overflow: hidden; border: 1px solid rgba(24, 29, 22, 0.08); border-radius: 12px; background: #FFFFFF">
+<h2 id="films-title-d" style="margin: 0 20px; padding: 22px 0 14px; border-bottom: 1px solid rgba(24, 29, 22, 0.13); font-size: 20px; font-weight: 400; line-height: 1.3; letter-spacing: -0.03em; color: #181D16">Next 7 days</h2>
+<sc-for list="{{films}}" as="f" hint-placeholder-count="10">
+<button type="button" aria-expanded="false" style="display: flex; align-items: stretch; width: 100%; padding: 0 0 0 20px; border: 0; background: transparent; color: #181D16; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 84px; margin: 12px 0; border-radius: 6px; background: #F5F5F4; font-size: 11px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">Poster</span>
+<span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px; margin-left: 18px; margin-right: 20px; padding: 12px 0; {{f.divider}}">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.title}}</span>
+<span style="font-size: 14px; line-height: 1.4; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.meta}}</span>
+</span>
+<span style="flex: none; font-size: 14px; letter-spacing: -0.01em; color: rgba(24, 29, 22, 0.62)">{{f.count}}</span>
+<svg aria-hidden="true" width="16" height="16" fill="none" stroke="rgba(24, 29, 22, 0.62)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 6l4 4 4-4"></path></svg>
+</span>
+</button>
+</sc-for>
+<nav aria-label="Pages" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 12px 14px 20px; font-size: 14px; letter-spacing: -0.01em">
+<span style="display: flex; align-items: center; gap: 6px; color: rgba(24, 29, 22, 0.62)">Movies shown per page:
+<button type="button" aria-label="Movies shown per page: 10" style="display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px; border: 0; background: transparent; color: #181D16; font-size: 14px; letter-spacing: -0.01em; cursor: pointer">10 <svg aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5l3.5 3.5 3.5-3.5"></path></svg></button>
+</span>
+<span style="display: flex; align-items: center; gap: 4px; color: #181D16"><span style="margin-right: 8px">1–10 of 148</span>
+<button type="button" aria-label="Previous page" disabled="" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: rgba(24, 29, 22, 0.30); cursor: default"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"></path></svg></button>
+<button type="button" aria-label="Next page" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: #181D16; cursor: pointer"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"></path></svg></button>
+</span>
+</nav>
+</section>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1480}}">
+class Component extends DCLogic {
+  renderVals() {
+    // Sample rows. Session counts are placeholders, not real data.
+    const films = [
+      ['In the Mood for Love', '2000 · Wong Kar-wai', 9, 3],
+      ['Cléo from 5 to 7', '1962 · Agnès Varda', 4, 2],
+      ['The Conversation', '1974 · Francis Ford Coppola', 6, 2],
+      ['Beau Travail', '1999 · Claire Denis', 3, 2],
+      ['Stalker', '1979 · Andrei Tarkovsky', 2, 2],
+      ['Persona', '1966 · Ingmar Bergman', 5, 3],
+      ['Paris, Texas', '1984 · Wim Wenders', 4, 2],
+      ['Late Spring', '1949 · Yasujirō Ozu', 3, 2],
+      ['Mulholland Drive', '2001 · David Lynch', 6, 3],
+      ['Pierrot le Fou', '1965 · Jean-Luc Godard', 3, 2]
+    ].map(([title, meta, s, c], i, arr) => ({
+      title, meta,
+      count: s + ' sessions · ' + c + ' cinemas',
+      divider: i === arr.length - 1 ? 'border-bottom: 0' : 'border-bottom: 1px solid rgba(24, 29, 22, 0.13)'
+    }));
+    return { menus: ['View', 'Filters', 'Sort'], films };
+  }
+}
+</script>
+
+
+</body></html>
