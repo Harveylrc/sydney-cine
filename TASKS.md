@@ -198,6 +198,11 @@ Preview addresses as before (`/showings/`, `/about/`, `/map/`) until B62.
   **Done when:** `make check`; the summary lists every tag in tonight's data under "kept", "dropped" or "unknown".
   **Harvey checks:** (1) After the nightly job, open sydneycinema.com/v3/, go to Showings and open a new release: beside the times you see things like "Gold Class", "Vmax", "IMAX", "Subtitled", and no "NFT" anywhere. (2) Open a Ritz retrospective: "35mm" shows where it applies; "RETRO" and "JIFF" do not. (3) Read the three lists in Claude Code's summary and tell the planning chat if any tag is in the wrong one.
 
+- [ ] **B64 View, Filters and Sort arrows flip when open.** Look only.
+  **Build:** the small arrow on each of the three buttons points up while that button's menu or panel is open and back down when it closes, the same flip the arrow on a film row makes (same turn, same timing if the row's arrow is animated). It follows the button's `aria-expanded`, so it is right however the popup was closed: choosing an option, ×, Esc, a tap outside, or opening another of the three.
+  **Done when:** `make check`.
+  **Harvey checks:** (1) Tap View: its arrow points up while the menu is open. Choose an option: it points down again. (2) Same for Sort. (3) Tap Filters: arrow up; close with the ×, then again with "Show … films": arrow down each time. (4) Open Sort, then tap View: Sort's arrow goes down as View's goes up.
+
 - [ ] **B56 Switch-over: the new site goes live.**
   **Build:** the single page from B62 moves to `public/index.html`; delete `/v3/`, `/showings/`, `/about/` and `/map/` as pages (the map file and `labels.json` stay where the page expects them); remove every `noindex`. Old links of the form `/#film=<id>` now simply work. Delete the old page's code and everything only it used: the navy tokens, the dot background, the old filter bar and chips, `regions-map.svg` and the script that builds it, `logo-s.svg`. Description and sharing tags for the one address; README brought up to date.
   **Done when:** `make check`; no navy or gold colour value and no reference to a deleted file left in `public/`; the summary gives one old-style `/#film=` link to try.
