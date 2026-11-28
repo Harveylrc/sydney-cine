@@ -130,17 +130,69 @@ def test_about_copy_is_word_for_word_from_decisions():
     assert "Updated every night at 3 am, Sydney time" in html
 
 
-def test_favicon_is_the_yellow_dot_on_every_page():
-    """B50: favicon.svg is a #F8D748 circle, half the square, on #F5F5F4; the three
-    PNGs (renders of it) are linked with ?v=6 on the page."""
+def png_pixels(data: bytes) -> tuple[int, list[bytes]]:
+    """Width and RGB(A) rows of an 8-bit, non-interlaced PNG, with the standard
+    library only (enough for the favicon renders)."""
+    import struct
+    import zlib
+
+    pos, idat, width, channels = 8, b"", 0, 0
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos : pos + 8])
+        body = data[pos + 8 : pos + 8 + length]
+        if kind == b"IHDR":
+            width, _, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", body)
+            assert depth == 8 and interlace == 0 and colour in (2, 6)
+            channels = 3 if colour == 2 else 4
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    raw, stride, rows, prev = zlib.decompress(idat), width * channels, [], bytes(width * channels)
+    for r in range(len(raw) // (stride + 1)):
+        kind, line = (
+            raw[r * (stride + 1)],
+            bytearray(raw[r * (stride + 1) + 1 : (r + 1) * (stride + 1)]),
+        )
+        for x in range(stride):
+            a = line[x - channels] if x >= channels else 0
+            b, c = prev[x], prev[x - channels] if x >= channels else 0
+            if kind == 1:
+                line[x] = (line[x] + a) & 255
+            elif kind == 2:
+                line[x] = (line[x] + b) & 255
+            elif kind == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif kind == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(bytes(line))
+        prev = line
+    return channels, rows
+
+
+def test_favicon_is_the_projected_screen():
+    """B65 (DECISIONS v3 (13)): favicon.svg is design/v3/favicon-screen.svg exactly, a
+    #F8D748 screen at an angle on #F5F5F4; the three PNGs are renders of it, linked
+    with ?v=7."""
     import struct
 
-    svg = (PUBLIC / "favicon.svg").read_text()
-    assert '<rect width="512" height="512" fill="#F5F5F4"/>' in svg
-    assert '<circle cx="256" cy="256" r="128" fill="#F8D748"/>' in svg
+    svg = (PUBLIC / "favicon.svg").read_bytes()
+    assert svg == (PUBLIC.parent / "design" / "v3" / "favicon-screen.svg").read_bytes()
+    assert svg == (
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        b'<rect width="32" height="32" fill="#F5F5F4"/>'
+        b'<path d="M4 12Q16 5.8 28 2L28 29Q16 28.1 4 24Z" fill="#F8D748"/></svg>'
+    )
+    grey, yellow = (0xF5, 0xF5, 0xF4), (0xF8, 0xD7, 0x48)
+    # Points in the SVG's 32-unit square, and the colour each must be.
+    probes = {(0.5, 0.5): grey, (16, 16): yellow, (5, 10): grey, (27.5, 3): yellow, (30, 16): grey}
     for n in (32, 180, 512):
         png = (PUBLIC / f"favicon-{n}.png").read_bytes()
         assert png[:8] == b"\x89PNG\r\n\x1a\n"
         assert struct.unpack(">II", png[16:24]) == (n, n)
-    assert HTML.count("png?v=6") == 3
-    assert "png?v=5" not in HTML
+        channels, rows = png_pixels(png)
+        for (x, y), colour in probes.items():
+            px, py = min(n - 1, int(x * n / 32)), min(n - 1, int(y * n / 32))
+            assert tuple(rows[py][px * channels : px * channels + 3]) == colour, (n, x, y)
+    assert HTML.count("png?v=7") == 3
+    assert "png?v=6" not in HTML

@@ -203,6 +203,11 @@ Preview addresses as before (`/showings/`, `/about/`, `/map/`) until B62.
   **Done when:** `make check`.
   **Harvey checks:** (1) Tap View: its arrow points up while the menu is open. Choose an option: it points down again. (2) Same for Sort. (3) Tap Filters: arrow up; close with the ×, then again with "Show … films": arrow down each time. (4) Open Sort, then tap View: Sort's arrow goes down as View's goes up.
 
+- [x] **B65 Favicon: the projected screen.** Replaces the yellow dot from B50 (DECISIONS v3 (13)).
+  **Build:** save the artwork exactly, character for character, as `design/v3/favicon-screen.svg` and `public/favicon.svg`; render `public/favicon-32.png`, `favicon-180.png` and `favicon-512.png` from it; keep the favicon links on every page and raise their version to `?v=7`; update any test that expects the yellow dot.
+  **Done when:** `make check`; the three PNGs are renders of the SVG.
+  **Harvey checks:** (1) Open sydneycinema.com: the browser tab shows a yellow screen at an angle on pale grey. (2) Add the site to your phone's home screen: the same picture.
+
 - [x] **B56 Switch-over: the new site goes live.**
   **Build:** the single page from B62 moves to `public/index.html`; delete `/v3/`, `/showings/`, `/about/` and `/map/` as pages (the map file and `labels.json` stay where the page expects them); remove every `noindex`. Old links of the form `/#film=<id>` now simply work. Delete the old page's code and everything only it used: the navy tokens, the dot background, the old filter bar and chips, `regions-map.svg` and the script that builds it, `logo-s.svg`. Description and sharing tags for the one address; README brought up to date.
   **Done when:** `make check`; no navy or gold colour value and no reference to a deleted file left in `public/`; the summary gives one old-style `/#film=` link to try.
