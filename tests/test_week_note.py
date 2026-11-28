@@ -61,17 +61,30 @@ def day_note(day, today):
     return json.loads(out.stdout)
 
 
-@pytest.mark.parametrize("today", WEEK)
-def test_day_note_inside_the_next_7_days_only_monday_to_wednesday(today):
-    # Today's 7th day is the last one in the next 7 days.
-    start = WEEK[today]
-    for offset in range(7):
-        day = (date.fromisoformat(start) + timedelta(days=offset)).isoformat()
-        assert day_note(day, start) is (today in ("Monday", "Tuesday", "Wednesday")), day
+# Today -> the first day shown with the dot and sentence; None = every day.
+FIRST_UNPUBLISHED = {
+    "Monday": None,
+    "Tuesday": None,
+    "Wednesday": None,
+    "Thursday": "2026-12-10",  # Thu 3 Dec: next week's Thursday
+    "Friday": "2026-12-10",
+    "Saturday": "2026-12-10",
+    "Sunday": "2026-12-10",  # Sun 6 Dec: the Thursday after it
+}
 
 
 @pytest.mark.parametrize("today", WEEK)
-def test_day_note_beyond_the_next_7_days_every_day(today):
+def test_day_note_follows_the_wednesday_publishing(today):
     start = date.fromisoformat(WEEK[today])
-    for offset in (7, 10, 13):
-        assert day_note((start + timedelta(days=offset)).isoformat(), WEEK[today]) is True
+    first = FIRST_UNPUBLISHED[today]
+    for offset in range(14):
+        day = (start + timedelta(days=offset)).isoformat()
+        expected = first is None or day >= first
+        assert day_note(day, WEEK[today]) is expected, (today, day)
+
+
+def test_harveys_example_saturday_28_november():
+    # Next Thursday (3 Dec) is inside the next 7 days but not out until Wed 2 Dec.
+    assert day_note("2026-12-03", "2026-11-28") is True
+    assert day_note("2026-12-02", "2026-11-28") is False
+    assert day_note("2026-11-30", "2026-11-28") is False
