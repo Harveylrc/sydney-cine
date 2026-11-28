@@ -1,4 +1,4 @@
-"""The Wednesday note under the box title (public/showings/index.html, between the
+"""The Wednesday note under the box title (public/v3/index.html, between the
 note:start and note:end markers), run in node for every day of the week in both
 views (B59; DECISIONS v3 (10f))."""
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-PAGE = Path(__file__).parent.parent / "public" / "showings" / "index.html"
+PAGE = Path(__file__).parent.parent / "public" / "v3" / "index.html"  # B62: the one page
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 

@@ -12,6 +12,7 @@ PAGES = {
     "about": ("page-surface", "Sydney Cinema Guide"),
     "showings": ("page-surface", "Showings · Sydney Cinema Guide"),
     "map": ("page-surface", "Map · Sydney Cinema Guide"),
+    "v3": ("page-surface", "Sydney Cinema Guide"),  # B62: the one page, opens on About
 }
 
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
@@ -68,13 +69,21 @@ def test_page_header_and_meta(page):
     html = (PUBLIC / page / "index.html").read_text()
     assert '<meta name="robots" content="noindex">' in html
     assert f"<title>{title}</title>" in html
-    assert re.search(rf'<body class="{body_class}( [\w-]+)*">', html)
+    assert re.search(rf'<body class="{body_class}( [\w-]+)*"( data-view="\w+")?>', html)
     # The link carries a fingerprint of site.css, so a phone that saved an older copy
     # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
     # After editing site.css, set ?v= on every page to the first 8 hex of its md5.
     v = hashlib.md5((PUBLIC / "site.css").read_bytes()).hexdigest()[:8]
     assert f'<link rel="stylesheet" href="/site.css?v={v}">' in html
     links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', html)
+    if page == "v3":  # one page: the header swaps views (B62)
+        assert [(h, t) for h, _, t in links] == [
+            ("#about", "About"),
+            ("#showings", "Showings"),
+            ("#map", "Map"),
+        ]
+        assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#about"]
+        return
     assert [(h, t) for h, _, t in links] == [
         ("/about/", "About"),
         ("/showings/", "Showings"),
@@ -96,7 +105,7 @@ def test_fonts_present():
 
 def test_showings_has_no_released_filter_or_chips():
     """B47: the Released from/to filter and the filter chips are gone."""
-    html = (PUBLIC / "showings" / "index.html").read_text()
+    html = (PUBLIC / "v3" / "index.html").read_text()
     assert "Released" not in html
     assert "chip" not in html.lower()
 
@@ -107,11 +116,11 @@ def test_about_copy_is_word_for_word_from_decisions():
     entry = next(line for line in decisions.splitlines() if "v3 (4) About and favicon" in line)
     copy = re.findall(r'\(([abc])\) "([^"]+)"', entry)
     assert [k for k, _ in copy] == ["a", "b", "c"]
-    html = (PUBLIC / "about" / "index.html").read_text()
+    html = (PUBLIC / "v3" / "index.html").read_text()
     paragraphs = re.findall(r"<p>([^<]+)</p>", html)
     assert paragraphs == [text for _, text in copy]
-    assert 'href="/showings/">See showings' in html
-    assert 'href="/map/">Open the map' in html
+    assert 'href="#showings">See showings' in html
+    assert 'href="#map">Open the map' in html
     assert "Updated every night at 3 am, Sydney time" in html
 
 

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
-HTML = (PUBLIC / "map" / "index.html").read_text()
+HTML = (PUBLIC / "v3" / "index.html").read_text()  # B62: the Map is a view of the one page
 FILE_AREA = (150.15, -34.20, 151.45, -33.50)  # scripts/build_map --bbox
 
 
@@ -35,11 +35,27 @@ def test_no_location_request_no_count_no_controls():
 
 
 def test_map_assets_are_local():
-    assert "https://" not in HTML.replace("https://www.openstreetmap.org", "")
+    # The library, its stylesheet and the PMTiles reader come from our own /vendor/.
+    for path in (
+        "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs",
+        "/vendor/maplibre-gl-6.18.0/maplibre-gl.css",
+        "/vendor/pmtiles-4.5.0/pmtiles.js",
+    ):
+        assert path in HTML and (PUBLIC / path.lstrip("/")).is_file(), path
+    for cdn in ("unpkg", "jsdelivr", "cdnjs", "googleapis", "protomaps.com"):
+        assert cdn not in HTML, cdn
     assert (PUBLIC / "map" / "sydney.pmtiles").stat().st_size < 50 * 1024 * 1024
 
 
 def test_one_road_version():
     # B55: the light roads are the only style; the road switch in the address is gone.
-    for path in ["map/index.html", "site.css"]:
+    for path in ["v3/index.html", "map/index.html", "site.css"]:
         assert "roads" + "=" not in (PUBLIC / path).read_text()
+
+
+def test_map_loads_only_when_first_shown():
+    # B62: nothing of the map is in the page's head; it is requested by loadMap().
+    head = HTML[: HTML.index("</head>")]
+    assert "maplibre" not in head and "pmtiles" not in head
+    assert 'import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs")' in HTML
+    assert "<script src=" not in HTML and '<script type="module"' not in HTML
