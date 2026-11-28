@@ -90,8 +90,8 @@ def test_superhero_film_scores_well_below_the_same_film_unflagged():
 
 
 def test_showings_page_has_the_same_formula():
-    """The v3 Showings page carries the same rank block until B56 retires the old page."""
-    new = (PAGE.parent / "showings" / "index.html").read_text()
+    """The v3 one page (B62) carries the same rank block until B56 retires the old page."""
+    new = (PAGE.parent / "v3" / "index.html").read_text()
     old = PAGE.read_text()
     cut = lambda html: html[html.index("// rank:start") : html.index("// rank:end")]  # noqa: E731
     assert cut(new) == cut(old)

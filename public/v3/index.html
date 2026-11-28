@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sydney Cinema Guide</title>
+<link rel="icon" href="/favicon-32.png?v=6" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-512.png?v=6" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="/favicon-180.png?v=6">
+<link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=e396fc75">
+</head>
+<body class="page-surface about-page" data-view="about">
+<!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
+     one view at a time; each keeps its state while hidden. -->
+<header class="site-header">
+<nav class="site-nav" aria-label="Main">
+<a href="#about" data-view="about" aria-current="page">About</a>
+<a href="#showings" data-view="showings">Showings</a>
+<a href="#map" data-view="map">Map</a>
+</nav>
+</header>
+
+<div class="view" id="view-about">
+<main class="about">
+  <div class="about-copy">
+    <p>Sydney has dozens of cinemas, and each one posts its sessions on its own site.</p>
+    <p>We got tired of sleuthing through them one by one to see what was on. So we made one page for all of them, gathered every night from every cinema we can reach.</p>
+    <p>We want more people in more seats, at the independents and film clubs most of all. Find a film or a cinema near you, then book with the cinema.</p>
+  </div>
+  <div class="about-links">
+    <a class="about-link" href="#showings">See showings<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+    <a class="about-link" href="#map">Open the map<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+  </div>
+</main>
+
+<p class="updated"><span class="dot" aria-hidden="true"></span>Updated every night at 3 am, Sydney time</p>
+</div>
+
+<div class="view" id="view-showings" hidden>
+<main class="showings">
+  <!-- Only one of View, Filters and Sort is open at a time (B46, B47). -->
+  <div class="controls">
+    <div class="menu-wrap">
+      <button type="button" class="control" id="view-button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">View<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu" id="view-menu" role="menu" aria-label="View" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="week" aria-checked="true"><span>Next 7 days</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><span>All showings</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      </div>
+    </div>
+    <button type="button" class="control" id="filters-button" aria-expanded="false" aria-controls="filters-panel"><span id="filters-label">Filters</span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div class="menu-wrap">
+      <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><span>Our picks</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><span>Popular</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><span>A–Z</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><span>Release date</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      </div>
+    </div>
+
+    <section class="filters-panel" id="filters-panel" role="dialog" aria-labelledby="filters-title" tabindex="-1" hidden>
+      <div class="panel-head">
+        <h2 id="filters-title">Filters</h2>
+        <button type="button" class="close" id="filters-close" aria-label="Close filters"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      <form id="filters" autocomplete="off">
+        <div class="fields">
+          <div class="field">
+            <label for="f-film">Film</label>
+            <input id="f-film" name="film" type="text" placeholder="Any film" enterkeyhint="done">
+          </div>
+          <div class="field">
+            <label for="f-director">Director</label>
+            <div class="combo">
+              <input id="f-director" name="director" type="text" placeholder="Any director" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="director-list">
+              <ul id="director-list" class="suggestions" role="listbox" aria-label="Directors" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-cinema">Cinema</label>
+            <div class="combo">
+              <input id="f-cinema" name="cinema" type="text" placeholder="Any cinema" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="cinema-list">
+              <ul id="cinema-list" class="suggestions" role="listbox" aria-label="Cinemas" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-type">Type</label>
+            <div class="select">
+              <select id="f-type" name="type">
+                <option value="">Any type</option>
+                <option value="new_release">New release</option>
+                <option value="retrospective">Retrospective</option>
+                <option value="festival">Festival</option>
+                <option value="special">Special</option>
+              </select>
+              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-day">Date</label>
+            <div class="select">
+              <select id="f-day" name="day"><option value="">Any date</option></select>
+              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="region" role="group" aria-labelledby="f-region" hidden>
+          <div class="region-head">
+            <span id="f-region">Region</span>
+            <button type="button" class="info" id="region-info-button" aria-expanded="false" aria-controls="region-info"
+              aria-label="Which areas are in each region"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8M8 5v.01"/></svg></button>
+          </div>
+          <div class="region-info" id="region-info" hidden></div>
+          <div class="region-buttons" id="region-buttons"></div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="clear" id="filters-clear">Clear filters</button>
+          <button type="button" class="show" id="filters-show">Show films</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <section class="film-box" id="listings" aria-labelledby="films-title">
+    <h2 id="films-title">Next 7 days</h2>
+    <p class="empty">Loading showings…</p>
+  </section>
+</main>
+</div>
+
+<div class="view" id="view-map" hidden>
+<main class="map-main">
+  <div id="map" class="map" role="region" aria-label="Map of Sydney's cinemas"></div>
+  <section id="card" class="cinema-card" aria-labelledby="card-name" hidden>
+    <div class="card-head">
+      <div>
+        <h2 id="card-name"></h2>
+        <p id="card-area" class="card-area"></p>
+      </div>
+      <button type="button" id="card-close" class="card-close" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+    <div id="card-body" class="card-body"></div>
+  </section>
+</main>
+</div>
+
+<script>
+  // data.json is fetched once and shared by Showings and the Map (B62).
+  window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
+</script>
+
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const listings = $("#listings");
+  const boxTitle = $("#films-title");
+  let data = null;
+  let filmsById = new Map();
+  let thisYear = new Date().getFullYear();
+  let unfiltered = new Map(); // view -> film id -> all its showings in that view, for ranking
+  let byFilm = new Map(); // film id -> all its showings in start order, for its times box
+  let view = "week"; // "week": the next 7 days; "all": all showings (B24)
+
+  // Element helper: text is always set as text, never parsed as HTML.
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value);
+    }
+    for (const child of children) if (child) node.append(child);
+    return node;
+  }
+
+  const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // Filters (B47): the panel's form is the state; filters apply as they change.
+  // Empty means "any".
+  const form = $("#filters");
+  const selectedRegions = new Set();
+  let sortField = "picks"; // set by the Sort menu
+  function currentFilters() {
+    const f = form.elements;
+    return {
+      film: fold(f.film.value.trim()),
+      director: fold(f.director.value.trim()),
+      cinema: fold(f.cinema.value.trim()),
+      type: f.type.value,
+      day: f.day.value,
+      sort: sortField,
+      regions: selectedRegions,
+    };
+  }
+
+  // rank:start — Popular score (DECISIONS 2026-10-18 "Ranking formula"); tests/test_rank.py runs this block in node.
+  // Quality × familiarity, plus an age bonus, a capped share for session count and a
+  // small bump for independent cinemas. A recent film shown as a retrospective (a
+  // re-release) gets no age bonus and its votes are capped lower. A superhero film's
+  // score is multiplied by SUPERHERO_FACTOR so it sits below the first ~30 (B39b).
+  const CHAINS = ["hoyts-", "event-", "reading-"];
+  const SUPERHERO_FACTOR = 0.4;
+  function rankScore(film, showings, thisYear) {
+    const rerelease = film.year != null && thisYear - film.year < 10 && showings.some((s) => s.type === "retrospective");
+    const age = film.year != null && !rerelease ? Math.max(thisYear - film.year, 0) : 0;
+    const votes = Math.min(film.vote_count || 0, rerelease ? 5000 : 30000);
+    const quality = Math.max((film.rating || 0) - 5, 0);
+    const independent = showings.filter((s) => !CHAINS.some((c) => s.venue.startsWith(c))).length;
+    const score = quality * Math.log(votes + 1) + 1.5 * Math.log(age + 1)
+      + 0.15 * Math.min(showings.length, 80) + 0.3 * Math.min(independent, 5);
+    return film.superhero ? score * SUPERHERO_FACTOR : score;
+  }
+  // rank:end
+  // sort:start — tests/test_sort.py runs this block in node.
+  const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "en", { sensitivity: "base" });
+  // Sort (B25, B35, B46; DECISIONS v3 (3)): one direction per field.
+  // Our picks: highest score first. Popular: the film's sessions in the view, as its
+  // row counts them (after filters), most first; ties go to the film at more cinemas,
+  // then with more TMDB votes (B40). Release date: newest first, films with no year
+  // last. Remaining ties go A–Z.
+  const SORT_KEYS = {
+    picks: (o) => [o.score],
+    popular: (o) => [o.showings.length, new Set(o.showings.map((s) => s.venue)).size, o.film.vote_count || 0],
+    year: (o) => [o.film.year],
+  };
+  function comparer(sort) {
+    if (sort === "az") return byTitle;
+    const key = SORT_KEYS[sort] || SORT_KEYS.picks;
+    return (a, b) => {
+      const xs = key(a), ys = key(b);
+      for (let i = 0; i < xs.length; i++) {
+        const x = xs[i], y = ys[i];
+        if (x == null || y == null) return (x == null) - (y == null) || byTitle(a, b);
+        if (x !== y) return y - x;
+      }
+      return byTitle(a, b);
+    };
+  }
+  // sort:end
+
+  // Ranks on all of a film's sessions in the view, whatever the filters (Harvey, B9b, B24).
+  function orderFilms(films, sort) {
+    return [...films]
+      .map(([id, showings]) => {
+        const film = filmsById.get(id);
+        return { film, showings, score: rankScore(film, unfiltered.get(view).get(id), thisYear) };
+      })
+      .sort(comparer(sort));
+  }
+
+  // A cinema's full name picks that cinema only; part of a name, any it is part of.
+  let cinemaNames = null;
+  function cinemaMatches(venue, q) {
+    const key = fold(venueName(venue));
+    return cinemaNames && cinemaNames.some((c) => c.key === q) ? key === q : key.includes(q);
+  }
+
+  function matches(s, film, f) {
+    if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
+    if (f.director && !fold(film.director).includes(f.director)) return false;
+    if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
+    if (f.type && s.type !== f.type) return false;
+    if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
+    if (f.day && s.day !== f.day) return false;
+    return true;
+  }
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const venueName = (slug) => (data.venues[slug] && data.venues[slug].name) || slug;
+  const countText = (showings) =>
+    `${plural(showings.length, "session")} · ${plural(new Set(showings.map((s) => s.venue)).size, "cinema")}`;
+
+  function chevron(path, cls) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    if (cls) svg.setAttribute("class", cls);
+    const line = document.createElementNS(ns, "path");
+    for (const [k, v] of Object.entries({ d: path, fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) {
+      line.setAttribute(k, v);
+    }
+    svg.append(line);
+    return svg;
+  }
+
+  // poster_path and runtime live in films.json, loaded alongside data.json (B14).
+  const POSTER = "https://image.tmdb.org/t/p/w185"; // sharp at 60×90 (DECISIONS v3 (9b))
+  let details = {};
+
+  // A row: poster; title; `year · director` (`· runtime` while open); "N sessions ·
+  // M cinemas" (a third line on phones, at the right on desktop); a down arrow that
+  // flips while open. Tapping the row opens its times box in place beneath it; one
+  // row is open at a time; tapping again or Esc closes it (B45).
+  let rowCount = 0;
+  let openRow = null; // { id, close(), button } of the row that is open
+  function filmRow(film, showings) {
+    const extra = details[film.id] || {};
+    const poster = extra.poster_path
+      ? el("img", { class: "poster", src: POSTER + extra.poster_path, alt: "", width: "60", height: "90", loading: "lazy", decoding: "async" })
+      : el("span", { class: "poster", "aria-hidden": "true" });
+    const meta = el("span", { class: "meta", text: [film.year, film.director].filter(Boolean).join(" · ") });
+    const runtime = extra.runtime
+      ? el("span", { class: "runtime", text: `${meta.textContent ? " · " : ""}${extra.runtime} min`, hidden: "" })
+      : null;
+    if (runtime) meta.append(runtime);
+    const count = countText(showings);
+    const text = el("span", { class: "text" }, el("span", { class: "title", text: film.title }));
+    if (meta.textContent) text.append(meta);
+    text.append(el("span", { class: "count count-narrow", text: count }));
+    const body = el("span", { class: "body" }, text,
+      el("span", { class: "count count-wide", text: count }),
+      chevron("M4 6l4 4 4-4", "chevron"));
+    const detailId = `times-${++rowCount}`;
+    const button = el("button", { type: "button", class: "film-row", "aria-expanded": "false", "aria-controls": detailId }, poster, body);
+    const wrap = el("div", { class: "film", "data-film": film.id }, button);
+
+    let detail = null; // built on first open
+    function setOpen(open) {
+      if (open && openRow && openRow.id !== film.id) openRow.close();
+      if (open && !detail) {
+        wrap.append((detail = timesBox(film, detailId)));
+        detail.fit();
+      }
+      if (detail) detail.hidden = !open;
+      if (runtime) runtime.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      wrap.classList.toggle("open", open);
+      if (open) openRow = { id: film.id, close: () => setOpen(false), button };
+      else if (openRow && openRow.id === film.id) openRow = null;
+      // The address names the film that is open, so it can be shared; no history entry.
+      if (open) writeHash(film.id);
+      else if (hashFilm() === film.id) writeHash(null);
+    }
+    wrap.open = () => setOpen(true);
+    button.addEventListener("click", () => setOpen(button.getAttribute("aria-expanded") !== "true"));
+    return wrap;
+  }
+
+  const safeUrl = (url) => (url && /^https?:\/\//.test(url) ? url : null);
+
+  // One line per session: `time · cinema · tags`; time and cinema together are one
+  // link to the booking page (B59; DECISIONS v3 (10e)); the tags stay plain text.
+  function sessionList(showings) {
+    const list = el("ul", { class: "sessions" });
+    for (const s of showings) {
+      const url = safeUrl(s.booking_url);
+      const parts = [el("span", { class: "time", text: s.time }), el("span", { class: "where", text: venueName(s.venue) })];
+      const session = url
+        ? el("a", { class: "session", href: url, rel: "noopener", target: "_blank" }, ...parts)
+        : el("span", { class: "session" }, ...parts);
+      const row = el("li", {}, session);
+      if (s.attributes && s.attributes.length) row.append(el("span", { class: "tags", text: s.attributes.join(" · ") }));
+      list.append(row);
+    }
+    return list;
+  }
+
+  const tabLabel = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", timeZone: "UTC" });
+
+  // The times box: a tab per day that has sessions in the current view (with a
+  // cinema chosen, only its sessions, as before: B19b), first one selected; under the
+  // tabs that day's sessions. A day not fully published yet gets a dot on its tab and
+  // the Wednesday note above its sessions (DECISIONS v3 (3), Q5).
+  function timesBox(film, id) {
+    const byDay = new Map();
+    const cinema = currentFilters().cinema;
+    for (const s of byFilm.get(film.id) || []) {
+      if (!inView(s, view)) continue;
+      if (cinema && !cinemaMatches(s.venue, cinema)) continue;
+      if (!byDay.has(s.day)) byDay.set(s.day, []);
+      byDay.get(s.day).push(s);
+    }
+    const days = [...byDay.keys()];
+    const tabs = el("div", { class: "day-tabs", role: "tablist", "aria-label": `Days for ${film.title}` });
+    const panels = el("div", { class: "day-panels" });
+    const buttons = days.map((d, i) => {
+      // A retrospective, festival or special screening is programmed ahead, so a day
+      // where all of this film's sessions are one of those gets no dot.
+      const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type));
+      const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}` });
+      if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
+      panel.append(sessionList(byDay.get(d)));
+      panels.append(panel);
+      const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, tabLabel(d));
+      if (dotted) {
+        tab.append(el("span", { class: "dot", "aria-hidden": "true" }),
+          el("span", { class: "sr-only", text: " (not fully published yet)" }));
+      }
+      tab.addEventListener("click", () => select(i));
+      tabs.append(tab);
+      return tab;
+    });
+    function select(i, focus = false) {
+      buttons.forEach((b, j) => {
+        b.setAttribute("aria-selected", String(i === j));
+        b.tabIndex = i === j ? 0 : -1;
+        panels.children[j].hidden = i !== j;
+      });
+      // A day's list starts at its top whenever it is shown.
+      const list = panels.children[i].querySelector(".sessions");
+      if (list) list.scrollTop = 0;
+      const tab = buttons[i];
+      if (tab.offsetLeft < tabs.scrollLeft || tab.offsetLeft + tab.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+        tabs.scrollLeft = tab.offsetLeft - 16;
+      }
+      if (focus) tab.focus();
+    }
+    tabs.addEventListener("keydown", (e) => {
+      const now = buttons.findIndex((b) => b.getAttribute("aria-selected") === "true");
+      const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: buttons.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select((to + buttons.length) % buttons.length, true);
+    });
+    const box = el("div", { class: "times", id }, tabs, panels);
+    // Once in the page: select the first day. A long day's list scrolls inside the
+    // box after six and a half rows (B59; DECISIONS v3 (10d)); the tabs stay put.
+    box.fit = () => buttons.length && select(0);
+    return box;
+  }
+
+  // Views (DECISIONS 2026-11-01): "Next 7 days" is today and the next 6 days,
+  // "All showings" the whole 14-day horizon. Both go by a session's display day.
+  // Dates are ISO strings read as UTC so no time zone shifts them.
+  const WEEK_DAYS = 7;
+  const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  let firstDay = null; // today, the first day of both views
+  let weekEnd = null; // the last day of "Next 7 days"
+  const VIEW_TITLES = { week: "Next 7 days", all: "All showings" };
+  const inView = (s, v) => v === "all" || s.day <= weekEnd;
+  const HORIZON_DAYS = 14; // as export.py
+
+  // Unpublished days (B10d, B34; DECISIONS v3 (3), Q5), rules unchanged.
+  const PARTIAL_NOTE = "Most cinemas publish the following week's sessions on Wednesday.";
+  // Not for retrospectives, festivals or special events (the Type filter on one of
+  // those): they're programmed well ahead, not on the chains' Wednesday cycle.
+  const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
+  const plannedAheadOnly = () => PLANNED_AHEAD.has(form.elements.type.value);
+  const isPartial = (day) =>
+    !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
+  // The note also goes under the box title when any day in the view is partial or
+  // has no sessions yet.
+  function viewIsPartial(v) {
+    if (plannedAheadOnly()) return false;
+    const last = v === "all" ? addDays(firstDay, HORIZON_DAYS - 1) : weekEnd;
+    for (let d = firstDay; d <= last; d = addDays(d, 1)) {
+      if (!data.days || !data.days[d] || data.days[d].partial) return true;
+    }
+    return false;
+  }
+
+  // note:start
+  // The Wednesday note under the box title (B59; DECISIONS v3 (10f)). "All showings"
+  // shows it whenever a day in the view is unpublished. "Next 7 days" shows it only
+  // on Monday, Tuesday and Wednesday, Sydney time (`today` in data.json is Sydney's
+  // date): from Thursday the coming week is already published.
+  function showListNote(v, today, partial) {
+    if (!partial) return false;
+    if (v === "all") return true;
+    const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
+    return weekday >= 1 && weekday <= 3;
+  }
+  // note:end
+
+  // The address can name a cinema, a film, or both (B48; DECISIONS v3 (9d)):
+  // #cinema=<slug>, #film=<id>, #cinema=<slug>&film=<id>.
+  function parseHash() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    return { cinema: params.get("cinema"), film: params.get("film") };
+  }
+  const hashFilm = () => parseHash().film;
+  const knownCinema = (slug) => Boolean(slug && data && Object.hasOwn(data.venues, slug));
+  // Opening a row writes #film=, keeping a cinema= already there while that cinema
+  // is still the Cinema filter.
+  function writeHash(id) {
+    const { cinema } = parseHash();
+    const keep = knownCinema(cinema) && form.elements.cinema.value.trim() === venueName(cinema);
+    const parts = [];
+    if (keep) parts.push("cinema=" + encodeURIComponent(cinema));
+    if (id) parts.push("film=" + encodeURIComponent(id));
+    // history.state keeps the view this entry belongs to (B62).
+    history.replaceState(history.state, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+  }
+
+  // On arrival and whenever the address changes: a known cinema's slug sets the
+  // Cinema filter (an unknown one is ignored); then a film's row opens, turning to
+  // the page it is on; a film not in the next 7 days (under that filter) is looked
+  // for in All showings.
+  function openFromHash() {
+    const { cinema, film: id } = parseHash();
+    if (knownCinema(cinema)) {
+      form.elements.cinema.value = venueName(cinema);
+      render();
+    }
+    const find = () => {
+      const at = id && pager ? pager.ordered.findIndex((o) => o.film.id === id) : -1;
+      if (at < 0) return null;
+      pager.show(Math.floor(at / perPage) + 1);
+      return listings.querySelector(`.film[data-film="${CSS.escape(id)}"]`);
+    };
+    let row = find();
+    if (!row && id && view === "week") {
+      setView("all");
+      row = find();
+    }
+    if (!row) return;
+    row.open();
+    row.scrollIntoView({ block: "start" });
+  }
+  // In the one page (B62) the router calls this when a link or the address names a
+  // cinema or film.
+  window.sydneyShowings = { openFromHash: () => data && openFromHash() };
+
+
+  // Pagination (B26, B33; DECISIONS 2026-11-01 v2.1.1 (3)): `perPage` films at a time,
+  // after sort and filters. Each view keeps its own page. 5/10/20 (default 10) is one
+  // setting for both views, remembered in this browser. A change of per-page, sort or
+  // any filter goes back to page 1 of the view on screen.
+  const PER_PAGE_KEY = "sydney-cine.perPage";
+  const PER_PAGE_CHOICES = [5, 10, 20];
+  let perPage = 10;
+  try {
+    const saved = Number(localStorage.getItem(PER_PAGE_KEY));
+    if (PER_PAGE_CHOICES.includes(saved)) perPage = saved;
+  } catch { /* private mode: the default */ }
+  const pageOf = { week: 1, all: 1 }; // each view's page
+  let pager = null; // this render's list: { ordered, show(page) }, for #film= links
+
+  function setPerPage(n) {
+    perPage = n;
+    try { localStorage.setItem(PER_PAGE_KEY, String(n)); } catch { /* private mode */ }
+    render();
+    const select = listings.querySelector(".pager select");
+    if (select) select.focus(); // the select was rebuilt; keep the keyboard where it was
+  }
+
+  // The box's rows, a page at a time, and the pager under them.
+  function pagedList(section, ordered) {
+    const rows = el("div", { class: "rows" });
+    const id = "per-page";
+    const select = el("select", { id });
+    for (const n of PER_PAGE_CHOICES) {
+      const option = el("option", { value: String(n), text: String(n) });
+      if (n === perPage) option.selected = true;
+      select.append(option);
+    }
+    select.addEventListener("change", () => setPerPage(Number(select.value)));
+    const range = el("span", { class: "range", "aria-live": "polite" });
+    const prev = el("button", { type: "button", "aria-label": "Previous page" }, chevron("M10 3.5L5.5 8l4.5 4.5"));
+    const next = el("button", { type: "button", "aria-label": "Next page" }, chevron("M6 3.5L10.5 8 6 12.5"));
+    const nav = el("nav", { class: "pager", "aria-label": "Pages" },
+      el("span", { class: "per-page" }, el("label", { for: id, text: "Movies shown per page:" }),
+        el("span", { class: "select-wrap" }, select, chevron("M3.5 5.5l3.5 3.5 3.5-3.5"))),
+      el("span", { class: "pages" }, range, prev, next));
+    section.append(rows, nav);
+
+    const pages = Math.max(1, Math.ceil(ordered.length / perPage));
+    let current = 1;
+    function show(n) {
+      current = pageOf[view] = Math.min(Math.max(n, 1), pages);
+      const from = (current - 1) * perPage;
+      const shown = ordered.slice(from, from + perPage);
+      openRow = null; // the open row, if any, leaves with its page
+      rows.replaceChildren(...shown.map(({ film, showings }) => filmRow(film, showings)));
+      range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
+      prev.disabled = current === 1;
+      next.disabled = current === pages;
+    }
+    const turn = (step, button) => {
+      show(current + step);
+      if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: "start" }); // back to the first row
+      if (button.disabled) (step < 0 ? next : prev).focus(); // a disabled button drops focus
+    };
+    prev.addEventListener("click", () => turn(-1, prev));
+    next.addEventListener("click", () => turn(1, next));
+    show(pageOf[view]);
+    return { ordered, show };
+  }
+
+  // keepPage: a view switch shows that view's page; anything else starts at page 1.
+  function render(keepPage = false) {
+    if (!keepPage) pageOf[view] = 1;
+    const f = currentFilters();
+    const films = new Map(); // film id -> its showings in the view, in start order
+    let count = 0;
+    for (const s of data.showings) {
+      const film = filmsById.get(s.film);
+      if (!film || !inView(s, view) || !matches(s, film, f)) continue;
+      count++;
+      if (!films.has(s.film)) films.set(s.film, []);
+      films.get(s.film).push(s);
+    }
+
+    boxTitle.textContent = VIEW_TITLES[view];
+    listings.replaceChildren(boxTitle);
+    if (showListNote(view, firstDay, viewIsPartial(view))) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
+    pager = null;
+    if (count) {
+      pager = pagedList(listings, orderFilms(films, f.sort));
+    } else {
+      const director = form.elements.director.value.trim();
+      const msg = directorNames && directorNames.some((d) => d.key === f.director)
+          && !data.films.some((film) => fold(film.director).includes(f.director))
+        ? `Nothing by ${director} in the next two weeks.` // a known director, not on now
+        : view === "week" ? "No showings match these filters this week." : "No showings match these filters.";
+      listings.append(el("p", { class: "empty", text: msg }));
+    }
+    updateFiltersButton(films.size);
+  }
+
+  function setView(next) {
+    view = next;
+    populateDays();
+    render(); // a change of view goes back to page 1
+  }
+
+  // Popups: the View and Sort menus (B46) and the Filters panel (B47). Only one is
+  // open at a time; Esc or a tap outside closes it and the keyboard goes back to its
+  // button. `openPopup` is { wrap, close(focusButton) } of the one that is open.
+  let openPopup = null;
+  function closePopup(focusButton = false) {
+    if (openPopup) openPopup.close(focusButton);
+  }
+  document.addEventListener("click", (e) => {
+    if (openPopup && !openPopup.wrap.contains(e.target)) closePopup();
+  });
+  // Esc closes the open popup first, otherwise the open row (B45).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (document.body.dataset.view !== "showings") return; // another view is shown (B62)
+    if (openPopup) {
+      e.preventDefault();
+      closePopup(true);
+    } else if (openRow) {
+      const { button } = openRow;
+      openRow.close();
+      button.focus();
+    }
+  });
+
+  // A menu of radio items: ↑ ↓ Home End move, Enter or Space chooses, Tab closes;
+  // the chosen item is blue with a tick; choosing closes the menu.
+  function menu(button, list, current, choose) {
+    const items = [...list.querySelectorAll('[role="menuitemradio"]')];
+    const wrap = button.parentElement;
+    const checked = () => Math.max(0, items.findIndex((i) => i.dataset.value === current()));
+    function close(focusButton) {
+      list.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      if (openPopup && openPopup.wrap === wrap) openPopup = null;
+      // focusButton: "mouse" (no focus ring), true or "keyboard" (ring), false (stay)
+      if (focusButton) button.focus({ focusVisible: focusButton !== "mouse" });
+    }
+    function open(focusIndex, byPointer = false) {
+      closePopup();
+      items.forEach((i) => i.setAttribute("aria-checked", String(i.dataset.value === current())));
+      list.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      openPopup = { wrap, close };
+      items[focusIndex ?? checked()].focus({ focusVisible: !byPointer }); // no ring after a tap
+    }
+    function pick(item, byKeyboard) {
+      close(byKeyboard ? "keyboard" : "mouse");
+      if (item.dataset.value !== current()) choose(item.dataset.value);
+      items.forEach((i) => i.setAttribute("aria-checked", String(i === item)));
+    }
+    button.addEventListener("click", (e) => (list.hidden ? open(undefined, e.detail > 0) : close()));
+    button.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      open(e.key === "ArrowUp" ? items.length - 1 : undefined);
+    });
+    list.addEventListener("click", (e) => {
+      const item = e.target.closest('[role="menuitemradio"]');
+      if (item) pick(item, e.detail === 0);
+    });
+    list.addEventListener("keydown", (e) => {
+      const at = items.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        items[(to + items.length) % items.length].focus();
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        pick(items[at], true);
+      } else if (e.key === "Tab") {
+        close(false);
+      }
+    });
+  }
+  menu($("#view-button"), $("#view-menu"), () => view, (v) => data && setView(v));
+  menu($("#sort-button"), $("#sort-menu"), () => sortField, (v) => {
+    sortField = v;
+    if (data) render(); // a change of sort goes back to page 1
+  });
+
+
+  // The Filters panel (B47): phones get a white card at the bottom, desktops a box
+  // under the buttons; no darkened page. ×, Esc, "Show N films" and a tap outside
+  // close it and keep the filters; "Clear filters" clears every filter (not View or
+  // Sort). The keyboard moves into the panel when it opens and back to the button.
+  const panel = $("#filters-panel");
+  const filtersButton = $("#filters-button");
+  const controls = $(".controls");
+  function closeFilters(focusButton) {
+    panel.hidden = true;
+    filtersButton.setAttribute("aria-expanded", "false");
+    setRegionInfo(false);
+    if (openPopup && openPopup.wrap === controls) openPopup = null;
+    if (focusButton) filtersButton.focus({ focusVisible: focusButton !== "mouse" });
+  }
+  function openFilters(byPointer) {
+    closePopup();
+    panel.hidden = false;
+    filtersButton.setAttribute("aria-expanded", "true");
+    openPopup = { wrap: controls, close: closeFilters };
+    panel.focus({ focusVisible: !byPointer });
+  }
+  filtersButton.addEventListener("click", (e) => (panel.hidden ? openFilters(e.detail > 0) : closeFilters()));
+  $("#filters-close").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-clear").addEventListener("click", () => {
+    form.reset();
+    selectedRegions.clear();
+    syncRegionButtons();
+    if (data) render();
+  });
+  form.addEventListener("input", () => data && render());
+  form.addEventListener("submit", (e) => e.preventDefault());
+
+  // How many filters are on, counted as before (each region counts once): the closed
+  // button reads "Filters | 2"; the panel's button "Show 41 films".
+  function activeCount() {
+    const f = form.elements;
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), f.type.value, f.day.value]
+      .filter(Boolean).length + selectedRegions.size;
+  }
+  function updateFiltersButton(films) {
+    const n = activeCount();
+    const label = $("#filters-label");
+    label.replaceChildren("Filters");
+    if (n) label.append(el("span", { class: "bar", "aria-hidden": "true", text: "|" }), String(n));
+    filtersButton.setAttribute("aria-label", n ? `Filters, ${n} on` : "Filters");
+    $("#filters-show").textContent = `Show ${plural(films, "film")}`;
+  }
+
+  // Date: the current view's days that have sessions; a chosen day outside the view
+  // is dropped.
+  const dayShort = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {
+      weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+    });
+  function populateDays() {
+    const select = form.elements.day;
+    const chosen = select.value;
+    const days = [...new Set(data.showings.filter((s) => inView(s, view)).map((s) => s.day))].sort();
+    select.replaceChildren(el("option", { value: "", text: "Any date" }),
+      ...days.map((d) => el("option", { value: d, text: dayShort(d) })));
+    select.value = days.includes(chosen) ? chosen : "";
+  }
+
+  // Region: the eight regions from data.json, several can be on; ⓘ lists each
+  // region's council areas (data.json region_lgas, from venues.yaml).
+  const regionButtons = $("#region-buttons");
+  const syncRegionButtons = () => regionButtons.querySelectorAll("button").forEach((b) =>
+    b.setAttribute("aria-pressed", String(selectedRegions.has(b.textContent))));
+  function populateRegions() {
+    for (const region of data.regions || []) {
+      const button = el("button", { type: "button", "aria-pressed": "false", text: region });
+      button.addEventListener("click", () => {
+        if (selectedRegions.has(region)) selectedRegions.delete(region);
+        else selectedRegions.add(region);
+        syncRegionButtons();
+        render();
+      });
+      regionButtons.append(button);
+    }
+    $(".region").hidden = !regionButtons.childNodes.length;
+    const table = data.region_lgas || {};
+    const list = el("dl");
+    for (const [region, lgas] of Object.entries(table)) {
+      list.append(el("dt", { text: region }), el("dd", { text: lgas.join(", ") }));
+    }
+    regionInfo.replaceChildren(list);
+    regionInfoButton.hidden = !Object.keys(table).length;
+  }
+  const regionInfo = $("#region-info");
+  const regionInfoButton = $("#region-info-button");
+  function setRegionInfo(open) {
+    regionInfo.hidden = !open;
+    regionInfoButton.setAttribute("aria-expanded", String(open));
+  }
+  regionInfoButton.addEventListener("click", () => setRegionInfo(regionInfo.hidden));
+  regionInfo.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault(); // Esc closes the list first, then the panel
+    setRegionInfo(false);
+    regionInfoButton.focus();
+  });
+  regionInfoButton.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || regionInfo.hidden) return;
+    e.preventDefault();
+    setRegionInfo(false);
+  });
+
+  // Type-ahead (Director B11, Cinema B19b), as before: suggestions under the field as
+  // you type. Matches ignore case and accents; a match at the start of a word comes
+  // first, then `order`. ↑ ↓ move, Enter picks, Esc closes the list and keeps the text.
+  const MAX_SUGGESTIONS = 8;
+  function typeAhead(input, list, idPrefix, getNames, order, load) {
+    let shown = [];
+    let active = -1;
+    function suggest() {
+      const q = fold(input.value.trim());
+      const names = getNames();
+      shown = !q || !names ? [] : names
+        .map((d) => ({ ...d, at: d.key.indexOf(q) }))
+        .filter((d) => d.at >= 0 && d.key !== q)
+        .map((d) => ({ ...d, wordStart: d.at === 0 || d.key[d.at - 1] === " " }))
+        .sort((a, b) => b.wordStart - a.wordStart || order(a, b))
+        .slice(0, MAX_SUGGESTIONS);
+      active = -1;
+      list.replaceChildren(...shown.map((d, i) =>
+        el("li", { role: "option", id: `${idPrefix}-${i}`, "aria-selected": "false", text: d.name })));
+      const open = shown.length > 0 && document.activeElement === input;
+      list.hidden = !open;
+      input.setAttribute("aria-expanded", String(open));
+      input.removeAttribute("aria-activedescendant");
+    }
+    function highlight(i) {
+      active = i;
+      list.querySelectorAll("li").forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+      if (i >= 0) input.setAttribute("aria-activedescendant", `${idPrefix}-${i}`);
+      else input.removeAttribute("aria-activedescendant");
+    }
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+    }
+    function choose(name) {
+      input.value = name;
+      suggest(); // an exact name has no suggestions left, so the list closes
+      render();
+    }
+    input.addEventListener("focus", () => (getNames() ? suggest() : load().then(suggest)));
+    input.addEventListener("input", suggest);
+    input.addEventListener("blur", close);
+    input.addEventListener("keydown", (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        // Down from the last, or up from the first, goes back to the typed text (-1).
+        const next = active + (e.key === "ArrowDown" ? 1 : -1);
+        highlight(next >= shown.length ? -1 : next < -1 ? shown.length - 1 : next);
+      } else if (e.key === "Enter" && active >= 0) {
+        e.preventDefault();
+        choose(shown[active].name);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); // close the list, keep the text and the panel
+        close();
+      }
+    });
+    list.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the field
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) choose(li.textContent);
+    });
+  }
+
+  // Directors: directors.json (~2,000 well-known directors, rebuilt monthly) plus
+  // everyone in data.json, loaded on first focus; after word starts, directors with
+  // sessions now, then the list's order (best known first).
+  const showingDirectors = new Set();
+  let directorNames = null;
+  let directorsLoading = null;
+  function loadDirectors() {
+    directorsLoading = directorsLoading || fetch("/directors.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((names) => {
+        const all = [...new Set([...names, ...[...showingDirectors].sort()])];
+        directorNames = all.map((name, rank) => ({ name, key: fold(name), rank, now: showingDirectors.has(name) }));
+      });
+    return directorsLoading;
+  }
+  typeAhead(form.elements.director, $("#director-list"), "director", () => directorNames,
+    (a, b) => b.now - a.now || a.rank - b.rank, loadDirectors);
+  // Cinemas: every cinema with sessions, by its venues.yaml display name, A–Z.
+  typeAhead(form.elements.cinema, $("#cinema-list"), "cinema", () => cinemaNames,
+    (a, b) => a.rank - b.rank, () => Promise.resolve());
+
+  // films.json is optional: without it, rows show the poster placeholder.
+  const filmDetails = fetch("/films.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  window.sydneyData
+    .then((json) => filmDetails.then((extra) => [json, extra]))
+    .then(([json, extra]) => {
+      data = json;
+      details = extra || {};
+      filmsById = new Map(data.films.map((f) => [f.id, f]));
+      thisYear = Number(data.generated_at.slice(0, 4)) || thisYear;
+      firstDay = data.today || data.showings.map((s) => s.day).sort()[0];
+      weekEnd = addDays(firstDay, WEEK_DAYS - 1);
+      for (const s of data.showings) {
+        for (const v of Object.keys(VIEW_TITLES)) {
+          if (!inView(s, v)) continue;
+          if (!unfiltered.has(v)) unfiltered.set(v, new Map());
+          const films = unfiltered.get(v);
+          if (!films.has(s.film)) films.set(s.film, []);
+          films.get(s.film).push(s);
+        }
+        if (!byFilm.has(s.film)) byFilm.set(s.film, []);
+        byFilm.get(s.film).push(s);
+      }
+      for (const showings of byFilm.values()) showings.sort((a, b) => a.start.localeCompare(b.start));
+      cinemaNames = [...new Set(data.showings.map((s) => venueName(s.venue)))]
+        .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
+        .map((name, rank) => ({ name, key: fold(name), rank }));
+      for (const film of data.films) {
+        for (const name of (film.director || "").split(", ")) if (name) showingDirectors.add(name);
+      }
+      populateDays();
+      populateRegions();
+      render();
+      openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
+    })
+    .catch(() => {
+      listings.replaceChildren(boxTitle, el("p", { class: "empty", text: "Couldn't load showings. Try again later." }));
+    });
+})();
+</script>
+
+<script>
+(() => {
+  // ---- The Map, set up the first time it is shown (B62): the map library, the
+  // PMTiles reader, their stylesheet and the map file are not requested before.
+  let mapReady = null;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.append(s);
+    });
+  }
+  function loadMap() {
+    if (!mapReady) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+      document.head.insertBefore(link, document.querySelector('link[href^="/site.css"]'));
+      mapReady = Promise.all([
+        import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs"),
+        loadScript("/vendor/pmtiles-4.5.0/pmtiles.js"),
+      ]).then(([maplibregl]) => initMap(maplibregl));
+    }
+    return mapReady;
+  }
+
+  function initMap(maplibregl) {
+    // Map tiles: one PMTiles file of OpenStreetMap data cut from a Protomaps build
+    // (scripts/build_map; DECISIONS 2026-11-28 "Map data"). The browser asks the
+    // server for just the parts of the file it needs (HTTP range requests).
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol("pmtiles", protocol.tile);
+    const FILE = `pmtiles://${location.origin}/map/sydney.pmtiles`;
+    const FILE_AREA = [[150.15, -34.2], [151.45, -33.5]]; // the box scripts/build_map cuts
+    // How far the map can be dragged: the file's box, except that east of it lies
+    // only open sea, drawn in the same colour, so a wide window can keep the
+    // opening view centred where the phone's is (otherwise it would be pushed west).
+    const LIMITS = [FILE_AREA[0], [152.0, FILE_AREA[1][1]]];
+    const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
+
+    // Colours come from site.css, so none is written here (B43).
+    const css = getComputedStyle(document.documentElement);
+    const token = (name) => css.getPropertyValue(name).trim();
+
+    // Roads (B55, Harvey's pick "light"; DECISIONS 2026-11-28): main roads ink
+    // 10%, through-roads 5%, residential streets 5% from zoom 15.
+    const roads = { main: "--map-road-10", through: "--map-road-5", minor: "--map-road-5", minorFrom: 15 };
+
+    const kind = ["get", "kind"];
+    const detail = ["get", "kind_detail"];
+    const notTunnel = ["!", ["to-boolean", ["get", "is_tunnel"]]];
+    const width = (...stops) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
+    const road = (id, filter, colour, lineWidth, minzoom = 0) => ({
+      id, type: "line", source: "osm", "source-layer": "roads", minzoom,
+      filter: ["all", notTunnel, filter],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": token(colour), "line-width": lineWidth },
+    });
+
+    // Land, sea and roads only: no train lines, road names, parks, buildings,
+    // land use or boundaries. Smaller roads are drawn first, bigger ones on top.
+    const style = {
+      version: 8,
+      sources: { osm: { type: "vector", url: FILE } },
+      layers: [
+        { id: "sea", type: "background", paint: { "background-color": token("--map-sea") } },
+        {
+          id: "land", type: "fill", source: "osm", "source-layer": "earth",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": token("--map-land"), "fill-antialias": false },
+        },
+        {
+          id: "water", type: "fill", source: "osm", "source-layer": "water",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": token("--map-sea") },
+        },
+        road("minor",
+          ["any",
+            ["all", ["==", kind, "minor_road"], ["in", detail, ["literal", ["residential", "unclassified"]]]],
+            ["all", ["==", kind, "other"], ["==", detail, "living_street"]]],
+          roads.minor, width(12, 0.4, 14, 0.9, 16, 2.2), roads.minorFrom),
+        road("through",
+          ["all", ["==", kind, "major_road"],
+            ["in", detail, ["literal", ["secondary", "secondary_link", "tertiary", "tertiary_link"]]]],
+          roads.through, width(10, 0.5, 12, 0.9, 14, 1.5, 16, 3)),
+        road("main",
+          ["any", ["==", kind, "highway"],
+            ["all", ["==", kind, "major_road"],
+              ["in", detail, ["literal", ["trunk", "trunk_link", "primary", "primary_link"]]]]],
+          roads.main, width(9, 0.7, 12, 1.4, 14, 2.2, 16, 4)),
+      ],
+    };
+
+    // Opening view: the inner-and-eastern box, under the header. The same call
+    // gives a desktop window the same centre, zoomed to show at least that box.
+    const headerBottom = document.querySelector(".site-header").getBoundingClientRect().bottom;
+    const map = new maplibregl.Map({
+      container: "map",
+      style,
+      bounds: OPENING,
+      fitBoundsOptions: { padding: { top: headerBottom, bottom: 0, left: 0, right: 0 } },
+      maxBounds: LIMITS, // cannot be dragged off the map file
+      maxZoom: 16, // about street level
+      renderWorldCopies: false,
+      // Credits are off for now (DECISIONS v3 (7), a known gap): switching this to
+      // true, with the OpenStreetMap credit, is the one change that turns them on.
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+    });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    window.sydneyMap = map; // for checks in the browser console
+
+    // Cinemas: one dot per cinema, temporarily closed ones included (data.json
+    // `cinemas`, B51, B60), and zooming
+    // out stops once every cinema fits (or the map file's edge is reached).
+    window.sydneyData
+      .then((data) => {
+        const cinemas = data.cinemas || [];
+        if (!cinemas.length) return;
+        const lons = cinemas.map((c) => c.lon);
+        const lats = cinemas.map((c) => c.lat);
+        const all = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+        const fit = map.cameraForBounds(all, { padding: { top: headerBottom + 24, bottom: 24, left: 24, right: 24 } });
+        if (fit) map.setMinZoom(Math.min(fit.zoom, map.getZoom()));
+        addCinemas(data, cinemas);
+      });
+
+    // Element helper: text is always set as text, never parsed as HTML.
+    function el(tag, attrs = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key === "text") node.textContent = value;
+        else node.setAttribute(key, value);
+      }
+      for (const child of children) if (child) node.append(child);
+      return node;
+    }
+    const arrow = () => {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      for (const [k, v] of Object.entries({ "aria-hidden": "true", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor",
+        "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M3 8h10M9 4l4 4-4 4");
+      svg.append(path);
+      return svg;
+    };
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const byName = (a, b) => a.localeCompare(b, "en", { sensitivity: "base" });
+
+    // "Next 7 days" exactly as Showings counts it: today (data.json `today`) and
+    // the next 6 days, by each session's display day.
+    const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+
+    const card = document.getElementById("card");
+    const cardBody = document.getElementById("card-body");
+    let selected = null; // { cinema, dot }
+
+    function addCinemas(data, cinemas) {
+      const weekEnd = addDays(data.today, 6);
+      const titles = new Map(data.films.map((f) => [f.id, f.title]));
+      const sessions = new Map(); // venue slug -> all its sessions
+      for (const s of data.showings) {
+        if (!sessions.has(s.venue)) sessions.set(s.venue, []);
+        sessions.get(s.venue).push(s);
+      }
+
+      function filmsThisWeek(slug) {
+        const counts = new Map();
+        for (const s of sessions.get(slug) || []) {
+          if (s.day > weekEnd) continue;
+          counts.set(s.film, (counts.get(s.film) || 0) + 1);
+        }
+        return [...counts].map(([id, n]) => ({ id, n, title: titles.get(id) || id }))
+          .sort((a, b) => b.n - a.n || byName(a.title, b.title));
+      }
+
+      function fill(c) {
+        document.getElementById("card-name").textContent = c.name;
+        document.getElementById("card-area").textContent = `${c.suburb} · ${c.regions[0]}`;
+        const slug = encodeURIComponent(c.slug);
+        const parts = [];
+        if (c.closed || !(sessions.get(c.slug) || []).length) {
+          // Temporarily closed (B60), or open but not listed by us.
+          const note = c.closed ? "Temporarily closed." : "We can't list this cinema's sessions yet.";
+          parts.push(el("p", { class: "card-note", text: note }));
+          parts.push(el("a", { class: "card-link", href: c.website, target: "_blank", rel: "noopener" },
+            "Visit the cinema's website", arrow()));
+        } else {
+          const films = filmsThisWeek(c.slug);
+          if (films.length) {
+            parts.push(el("p", { class: "card-label", text: "Next 7 days" }));
+            parts.push(el("ul", { class: "card-films" }, ...films.map((f) => el("li", {},
+              el("a", { href: `#cinema=${slug}&film=${encodeURIComponent(f.id)}` },
+                el("span", { class: "card-film", text: f.title }),
+                el("span", { class: "card-count", text: plural(f.n, "session") }))))));
+          } else {
+            parts.push(el("p", { class: "card-note", text: "Nothing in the next 7 days" }));
+          }
+          parts.push(el("a", { class: "card-link", href: `#cinema=${slug}` }, "All showings at this cinema", arrow()));
+        }
+        cardBody.replaceChildren(...parts);
+      }
+
+      for (const c of cinemas) {
+        const dot = el("button", { type: "button", class: "cinema-dot", "aria-label": c.name, "aria-pressed": "false" },
+          el("span", { "aria-hidden": "true" }));
+        dot.addEventListener("click", (event) => {
+          event.stopPropagation();
+          select(c, dot);
+        });
+        new maplibregl.Marker({ element: dot }).setLngLat([c.lon, c.lat]).addTo(map);
+      }
+
+      function select(c, dot) {
+        if (selected) selected.dot.setAttribute("aria-pressed", "false");
+        selected = { cinema: c, dot };
+        dot.setAttribute("aria-pressed", "true");
+        fill(c);
+        card.hidden = false;
+        const list = cardBody.querySelector(".card-films");
+        if (list) list.scrollTop = 0;
+      }
+    }
+
+    // Closing: the ×, Esc, or a tap on the map itself (a drag is not a tap).
+    function closeCard() {
+      if (!selected) return;
+      const { dot } = selected;
+      dot.setAttribute("aria-pressed", "false");
+      selected = null;
+      card.hidden = true;
+      return dot;
+    }
+    document.getElementById("card-close").addEventListener("click", () => {
+      const dot = closeCard();
+      if (dot) dot.focus();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !selected) return;
+      if (document.body.dataset.view !== "map") return; // another view is shown (B62)
+      const inCard = card.contains(document.activeElement);
+      const dot = closeCard();
+      if (inCard) dot.focus();
+    });
+    map.on("click", (event) => {
+      if (event.originalEvent.target.closest(".cinema-dot")) return;
+      closeCard();
+    });
+
+    // Labels: the region names, page text centred on coordinates from labels.json.
+    fetch("/map/labels.json")
+      .then((r) => r.json())
+      .then((labels) => {
+        for (const { text, at } of labels.regions) {
+          const el = document.createElement("span");
+          el.className = "map-label map-region";
+          el.textContent = text;
+          new maplibregl.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(map);
+        }
+      });
+    return map;
+  }
+
+  // ---- Views (B62; DECISIONS v3 (10a)). The header swaps the view with no page
+  // load; the address keeps reading /v3/, but each swap is a history entry, so
+  // Back and Forward step through the views visited.
+  const VIEWS = {
+    about: { title: "Sydney Cinema Guide", page: "about-page" },
+    showings: { title: "Showings · Sydney Cinema Guide", page: "" },
+    map: { title: "Map · Sydney Cinema Guide", page: "map-page" },
+  };
+  const navLinks = [...document.querySelectorAll(".site-nav a")];
+  const scrolls = {}; // each view's scroll position while another is shown
+  let current = null;
+
+  function show(view) {
+    if (view === current) return;
+    if (current) scrolls[current] = window.scrollY;
+    for (const name of Object.keys(VIEWS)) document.getElementById(`view-${name}`).hidden = name !== view;
+    document.body.className = ["page-surface", VIEWS[view].page].filter(Boolean).join(" ");
+    document.body.dataset.view = view;
+    document.title = VIEWS[view].title;
+    for (const a of navLinks) {
+      if (a.dataset.view === view) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    current = view;
+    window.scrollTo(0, scrolls[view] || 0);
+    if (view === "map") loadMap().then((map) => map.resize());
+  }
+
+  // #showings and #map name a view; #film=… or #cinema=… open Showings; anything
+  // else is About.
+  function viewOf(hash) {
+    const h = hash.replace(/^#/, "");
+    if (h in VIEWS) return h;
+    const params = new URLSearchParams(h);
+    return params.has("film") || params.has("cinema") ? "showings" : "about";
+  }
+  const namesFilm = (hash) => viewOf(hash) === "showings" && !(hash.replace(/^#/, "") in VIEWS);
+  const bare = () => location.pathname + location.search;
+
+  // Arrival.
+  const first = viewOf(location.hash);
+  history.replaceState({ view: first }, "");
+  show(first);
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const hash = a.getAttribute("href");
+    const view = viewOf(hash);
+    if (namesFilm(hash)) {
+      // The map card's links: Showings with that cinema (and film) open.
+      history.pushState({ view }, "", hash);
+      show(view);
+      window.sydneyShowings.openFromHash();
+    } else if (view === current) {
+      if (location.hash) history.replaceState({ view }, "", bare()); // clears any hash
+    } else {
+      history.pushState({ view }, "", bare()); // the header and About's buttons
+      show(view);
+    }
+  });
+
+  // Back and Forward, and a hash typed into the address bar.
+  window.addEventListener("popstate", (e) => {
+    if (e.state && e.state.view) {
+      show(e.state.view);
+      return;
+    }
+    const view = viewOf(location.hash);
+    history.replaceState({ view }, "");
+    show(view);
+    if (namesFilm(location.hash)) window.sydneyShowings.openFromHash();
+  });
+})();
+</script>
+</body>
+</html>

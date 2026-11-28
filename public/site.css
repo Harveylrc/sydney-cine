@@ -1264,3 +1264,12 @@ body.map-page {
     margin-top: auto; /* the button sits at the card's foot */
   }
 }
+
+/* One page, three views (B62): a view's wrapper takes no part in the layout, so
+   each view's own rules apply as they did on its preview page. */
+.view {
+  display: contents;
+}
+.view[hidden] {
+  display: none;
+}
