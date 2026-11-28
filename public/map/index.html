@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/favicon-180.png?v=6">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.css">
-<link rel="stylesheet" href="/site.css?v=fcd85400">
+<link rel="stylesheet" href="/site.css?v=1dbbe992">
 </head>
 <body class="page-surface map-page">
 <header class="site-header">
@@ -35,40 +35,126 @@
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tile);
   const FILE = `pmtiles://${location.origin}/map/sydney.pmtiles`;
+  const FILE_AREA = [[150.15, -34.2], [151.45, -33.5]]; // the box scripts/build_map cuts
+  // How far the map can be dragged: the file's box, except that east of it lies
+  // only open sea, drawn in the same colour, so a wide window can keep the
+  // opening view centred where the phone's is (otherwise it would be pushed west).
+  const LIMITS = [FILE_AREA[0], [152.0, FILE_AREA[1][1]]];
+  const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
 
   // Colours come from site.css, so none is written here (B43).
   const css = getComputedStyle(document.documentElement);
   const token = (name) => css.getPropertyValue(name).trim();
 
-  // Temporary plain style (B52): white land, Surface sea, grey roads. B53 replaces it.
+  // Two road versions for Harvey to choose between (B53): ?roads=light (the
+  // default) or ?roads=full. Each names the grey for main roads, through-roads
+  // and smaller streets, and the zoom at which smaller streets come in.
+  const ROADS = {
+    light: { main: "--map-road-10", through: "--map-road-5", minor: "--map-road-5", minorFrom: 15 },
+    full: { main: "--map-road-16", through: "--map-road-8", minor: "--map-road-8", minorFrom: 0 },
+  };
+  const roads = ROADS[new URLSearchParams(location.search).get("roads")] || ROADS.light;
+
+  const kind = ["get", "kind"];
+  const detail = ["get", "kind_detail"];
+  const notTunnel = ["!", ["to-boolean", ["get", "is_tunnel"]]];
+  const width = (...stops) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
+  const road = (id, filter, colour, lineWidth, minzoom = 0) => ({
+    id, type: "line", source: "osm", "source-layer": "roads", minzoom,
+    filter: ["all", notTunnel, filter],
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": token(colour), "line-width": lineWidth },
+  });
+
+  // Land, sea and roads only: no train lines, road names, parks, buildings,
+  // land use or boundaries. Smaller roads are drawn first, bigger ones on top.
   const style = {
     version: 8,
     sources: { osm: { type: "vector", url: FILE } },
     layers: [
       { id: "sea", type: "background", paint: { "background-color": token("--map-sea") } },
-      { id: "land", type: "fill", source: "osm", "source-layer": "earth", paint: { "fill-color": token("--map-land") } },
-      { id: "water", type: "fill", source: "osm", "source-layer": "water", paint: { "fill-color": token("--map-sea") } },
       {
-        id: "roads", type: "line", source: "osm", "source-layer": "roads",
-        filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
-        paint: { "line-color": token("--map-road"), "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 16, 3] },
+        id: "land", type: "fill", source: "osm", "source-layer": "earth",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": token("--map-land"), "fill-antialias": false },
       },
+      {
+        id: "water", type: "fill", source: "osm", "source-layer": "water",
+        filter: ["==", ["geometry-type"], "Polygon"],
+        paint: { "fill-color": token("--map-sea") },
+      },
+      road("minor",
+        ["any",
+          ["all", ["==", kind, "minor_road"], ["in", detail, ["literal", ["residential", "unclassified"]]]],
+          ["all", ["==", kind, "other"], ["==", detail, "living_street"]]],
+        roads.minor, width(12, 0.4, 14, 0.9, 16, 2.2), roads.minorFrom),
+      road("through",
+        ["all", ["==", kind, "major_road"],
+          ["in", detail, ["literal", ["secondary", "secondary_link", "tertiary", "tertiary_link"]]]],
+        roads.through, width(10, 0.5, 12, 0.9, 14, 1.5, 16, 3)),
+      road("main",
+        ["any", ["==", kind, "highway"],
+          ["all", ["==", kind, "major_road"],
+            ["in", detail, ["literal", ["trunk", "trunk_link", "primary", "primary_link"]]]]],
+        roads.main, width(9, 0.7, 12, 1.4, 14, 2.2, 16, 4)),
     ],
   };
 
+  // Opening view: the inner-and-eastern box, under the header. The same call
+  // gives a desktop window the same centre, zoomed to show at least that box.
+  const headerBottom = document.querySelector(".site-header").getBoundingClientRect().bottom;
   const map = new maplibregl.Map({
     container: "map",
     style,
-    center: [151.2, -33.87],
-    zoom: 11,
+    bounds: OPENING,
+    fitBoundsOptions: { padding: { top: headerBottom, bottom: 0, left: 0, right: 0 } },
+    maxBounds: LIMITS, // cannot be dragged off the map file
+    maxZoom: 16, // about street level
+    renderWorldCopies: false,
     // Credits are off for now (DECISIONS v3 (7), a known gap): switching this to
     // true, with the OpenStreetMap credit, is the one change that turns them on.
     attributionControl: false,
     dragRotate: false,
     pitchWithRotate: false,
+    touchPitch: false,
   });
   map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
   window.sydneyMap = map; // for checks in the browser console
+
+  // Zooming out stops once every cinema fits (or the map file's edge is reached).
+  fetch("/data.json")
+    .then((r) => r.json())
+    .then((data) => {
+      const cinemas = data.cinemas || [];
+      if (!cinemas.length) return;
+      const lons = cinemas.map((c) => c.lon);
+      const lats = cinemas.map((c) => c.lat);
+      const all = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+      const fit = map.cameraForBounds(all, { padding: { top: headerBottom + 24, bottom: 24, left: 24, right: 24 } });
+      if (fit) map.setMinZoom(Math.min(fit.zoom, map.getZoom()));
+    });
+
+  // Labels: page text at coordinates from labels.json. Region names centred on
+  // their point; suburb names beside a small dot that sits on the point.
+  fetch("/map/labels.json")
+    .then((r) => r.json())
+    .then((labels) => {
+      for (const { text, at } of labels.regions) {
+        const el = document.createElement("span");
+        el.className = "map-label map-region";
+        el.textContent = text;
+        new maplibregl.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(map);
+      }
+      for (const { text, at, side } of labels.suburbs) {
+        const el = document.createElement("span");
+        el.className = "map-label map-suburb" + (side === "left" ? " left" : "");
+        el.textContent = text;
+        const left = side === "left";
+        new maplibregl.Marker({ element: el, anchor: left ? "right" : "left", offset: [left ? 1.6 : -1.6, 0] })
+          .setLngLat([at[1], at[0]]).addTo(map);
+      }
+    });
 </script>
 </body>
 </html>
