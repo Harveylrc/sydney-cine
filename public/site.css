@@ -253,6 +253,11 @@ body.page-surface {
   color: var(--blue);
   border-color: var(--blue);
 }
+/* The arrow points up while the button's menu or panel is open, the same turn as
+   a film row's arrow (B64); it follows aria-expanded however the popup closed. */
+.control[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
 .chevron {
   flex: none;
   width: 16px;
