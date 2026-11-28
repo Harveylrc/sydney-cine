@@ -408,18 +408,35 @@
     return false;
   }
 
-  const hashFilm = () => {
-    const m = location.hash.match(/^#film=(.+)$/);
-    return m ? decodeURIComponent(m[1]) : null;
-  };
+  // The address can name a cinema, a film, or both (B48; DECISIONS v3 (9d)):
+  // #cinema=<slug>, #film=<id>, #cinema=<slug>&film=<id>.
+  function parseHash() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    return { cinema: params.get("cinema"), film: params.get("film") };
+  }
+  const hashFilm = () => parseHash().film;
+  const knownCinema = (slug) => Boolean(slug && data && Object.hasOwn(data.venues, slug));
+  // Opening a row writes #film=, keeping a cinema= already there while that cinema
+  // is still the Cinema filter.
   function writeHash(id) {
-    history.replaceState(null, "", id ? "#film=" + encodeURIComponent(id) : location.pathname + location.search);
+    const { cinema } = parseHash();
+    const keep = knownCinema(cinema) && form.elements.cinema.value.trim() === venueName(cinema);
+    const parts = [];
+    if (keep) parts.push("cinema=" + encodeURIComponent(cinema));
+    if (id) parts.push("film=" + encodeURIComponent(id));
+    history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
   }
 
-  // #film=<id>: open that film's row, turning to the page it is on; a film not in the
-  // next 7 days is looked for in All showings.
+  // On arrival and whenever the address changes: a known cinema's slug sets the
+  // Cinema filter (an unknown one is ignored); then a film's row opens, turning to
+  // the page it is on; a film not in the next 7 days (under that filter) is looked
+  // for in All showings.
   function openFromHash() {
-    const id = hashFilm();
+    const { cinema, film: id } = parseHash();
+    if (knownCinema(cinema)) {
+      form.elements.cinema.value = venueName(cinema);
+      render();
+    }
     const find = () => {
       const at = id && pager ? pager.ordered.findIndex((o) => o.film.id === id) : -1;
       if (at < 0) return null;
@@ -852,7 +869,7 @@
       populateDays();
       populateRegions();
       render();
-      openFromHash(); // a linked #film=<id>
+      openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
     })
     .catch(() => {
       listings.replaceChildren(boxTitle, el("p", { class: "empty", text: "Couldn't load showings. Try again later." }));
