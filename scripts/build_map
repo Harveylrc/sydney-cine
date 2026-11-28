@@ -22,7 +22,7 @@ esac
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-echo "Downloading the pmtiles tool $VERSION…"
+echo "Downloading the pmtiles tool ${VERSION}…"
 curl -sSfL -o "$WORK/$ASSET" "https://github.com/protomaps/go-pmtiles/releases/download/v${VERSION}/${ASSET}"
 GOT=$(shasum -a 256 "$WORK/$ASSET" | cut -d' ' -f1)
 [ "$GOT" = "$SUM" ] || { echo "Checksum mismatch for $ASSET: $GOT"; exit 1; }
@@ -35,7 +35,7 @@ SRC="https://build.protomaps.com/$BUILD"
 echo "Source: $SRC"
 
 for Z in 15 14 13 12 11; do
-  echo "Extracting zoom 0–$Z…"
+  echo "Extracting zoom 0–${Z}…"
   "$PMTILES" extract "$SRC" "$WORK/sydney.pmtiles" --bbox="$BBOX" --maxzoom="$Z"
   SIZE=$(wc -c < "$WORK/sydney.pmtiles" | tr -d ' ')
   echo "  zoom $Z: $((SIZE / 1000000)) MB"
