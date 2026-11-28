@@ -89,6 +89,7 @@
   --gap-box: 12px; /* buttons to the film box, and to the top of every popup */
   --gap-page-end: 12px; /* under the film box: 12px phone, 16px desktop */
   --time-width: 66px; /* session time column: 66px phone, 76px desktop */
+  --session-row: 40px; /* one session line; the list shows 6.5 of them, then scrolls */
   --session-gap: 12px; /* 12px phone, 16px desktop */
   /* Inputs are 16px on phones: under that, iPhones zoom the page when a field is
      tapped. 15px (the frames' size) on desktop. */
@@ -718,27 +719,48 @@ body.page-surface {
 .times .note {
   padding: 10px 0 2px;
 }
+/* A long day scrolls inside the box after six and a half lines (the half line
+   shows there is more), with no visible scroll bar (B59). */
 .sessions {
+  max-height: calc(6.5 * var(--session-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.sessions::-webkit-scrollbar {
+  display: none;
 }
 .sessions li {
   display: flex;
   align-items: baseline;
   gap: var(--session-gap);
+  height: var(--session-row);
   padding: 10px 0;
   font-size: var(--size-control);
+  line-height: 20px;
   letter-spacing: var(--track-small);
+}
+.sessions .session {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sessions a.session:hover .time,
+.sessions a.session:hover .where,
+.sessions a.session:focus-visible .time,
+.sessions a.session:focus-visible .where {
+  text-decoration: underline;
 }
 .sessions .time {
   flex: none;
   width: var(--time-width);
-  color: var(--ink);
-  text-decoration: none;
-}
-.sessions a.time:hover {
-  text-decoration: underline;
 }
 .sessions .where {
   min-width: 0;
