@@ -1,12 +1,34 @@
 # sydney-cine
 
-Sydney Cinema Guide: one filterable page of showtimes across Sydney's cinemas, chains and
-independents alike, enriched with year, director and ratings from TMDB, so you can
-search by film, director, type and date instead of visiting every cinema's site. The
-scrapers identify themselves as `sydney-cine/0.1`, make at most one request per second
-per site, respect robots.txt, and never touch ticket-purchase pages. If you run a
-cinema and want your listings handled differently or removed, contact
-harveylrc@proton.me.
+Sydney Cinema Guide (https://sydneycinema.com/): every session at Sydney's cinemas,
+chains and independents alike, on one page, enriched with year, director and ratings
+from TMDB, so you can search by film, director, cinema, region, type and date instead of
+visiting every cinema's site. The scrapers identify themselves as `sydney-cine/0.1`,
+make at most one request per second per site, respect robots.txt, and never touch
+ticket-purchase pages. If you run a cinema and want your listings handled differently
+or removed, contact harveylrc@proton.me.
+
+## The page
+
+One static page, `public/index.html`, with three views under one header: **About**,
+**Showings** (the filterable list, with each film's sessions by day) and **Map** (a dot
+per cinema; tap one for what it is showing in the next 7 days). The header swaps the
+view without loading a page and the address stays `sydneycinema.com`; Back and Forward
+step through the views. Links into it: `/#showings`, `/#map`, `/#film=<id>`,
+`/#cinema=<slug>` or `/#cinema=<slug>&film=<id>`. Plain JavaScript, no framework or
+build step; it reads `data.json` once.
+
+- `public/site.css`: the one stylesheet; every colour and size is a variable in
+  `:root`. After editing it run `make stamp`, which updates the `?v=` fingerprint
+  on the page's link so phones fetch the new copy.
+- `public/fonts/`: Inter, served from the site.
+- Map: MapLibre GL JS and the PMTiles reader in `public/vendor/`, and one map file
+  of OpenStreetMap data, `public/map/sydney.pmtiles`, cut by `scripts/build_map`
+  (run by hand). They load only when the Map is first opened. Region names on the
+  map are in `public/map/labels.json`.
+- `public/data.json` (sessions, films, cinemas), `films.json` (posters and running
+  times, loaded when a film is opened) and `directors.json` (Director suggestions)
+  are written by the nightly job.
 
 ## How it runs
 

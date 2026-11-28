@@ -1,19 +1,14 @@
-"""B43: v3 foundations. Tokens live only in site.css :root; three preview pages share the header."""
+"""B43, B56: v3 foundations. Tokens live only in site.css :root; one page, public/index.html,
+with three views under one header."""
 
 import hashlib
 import re
 from pathlib import Path
 
-import pytest
-
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 CSS = (PUBLIC / "site.css").read_text()
-PAGES = {
-    "about": ("page-surface", "Sydney Cinema Guide"),
-    "showings": ("page-surface", "Showings · Sydney Cinema Guide"),
-    "map": ("page-surface", "Map · Sydney Cinema Guide"),
-    "v3": ("page-surface", "Sydney Cinema Guide"),  # B62: the one page, opens on About
-}
+PAGE = PUBLIC / "index.html"  # B56: the one page; opens on About
+HTML = PAGE.read_text()
 
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
 FONT_DECL = re.compile(r"font-family\s*:\s*([^;]+);")
@@ -55,42 +50,53 @@ def test_no_colour_or_font_outside_variables():
         assert value.strip().startswith("var(") or value.strip() == "inherit", value
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_page_has_no_inline_colour_or_font(page):
-    html = (PUBLIC / page / "index.html").read_text()
-    assert not COLOUR.findall(html)
-    assert "font-family" not in html
-    assert "style=" not in html and "<style" not in html
+def test_page_has_no_inline_colour_or_font():
+    assert not COLOUR.findall(HTML)
+    assert "font-family" not in HTML
+    assert "style=" not in HTML and "<style" not in HTML
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_page_header_and_meta(page):
-    body_class, title = PAGES[page]
-    html = (PUBLIC / page / "index.html").read_text()
-    assert '<meta name="robots" content="noindex">' in html
-    assert f"<title>{title}</title>" in html
-    assert re.search(rf'<body class="{body_class}( [\w-]+)*"( data-view="\w+")?>', html)
+def test_page_header_and_meta():
+    assert "noindex" not in HTML  # B56: the site is live
+    assert "<title>Sydney Cinema Guide</title>" in HTML
+    assert re.search(r'<body class="page-surface about-page" data-view="about">', HTML)
     # The link carries a fingerprint of site.css, so a phone that saved an older copy
     # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
-    # After editing site.css, set ?v= on every page to the first 8 hex of its md5.
+    # After editing site.css, run `make stamp`.
     v = hashlib.md5((PUBLIC / "site.css").read_bytes()).hexdigest()[:8]
-    assert f'<link rel="stylesheet" href="/site.css?v={v}">' in html
-    links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', html)
-    if page == "v3":  # one page: the header swaps views (B62)
-        assert [(h, t) for h, _, t in links] == [
-            ("#about", "About"),
-            ("#showings", "Showings"),
-            ("#map", "Map"),
-        ]
-        assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#about"]
-        return
+    assert f'<link rel="stylesheet" href="/site.css?v={v}">' in HTML
+    links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', HTML)
     assert [(h, t) for h, _, t in links] == [
-        ("/about/", "About"),
-        ("/showings/", "Showings"),
-        ("/map/", "Map"),
+        ("#about", "About"),
+        ("#showings", "Showings"),
+        ("#map", "Map"),
     ]
-    current = [h for h, attrs, _ in links if 'aria-current="page"' in attrs]
-    assert current == [f"/{page}/"]
+    assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#about"]
+
+
+def test_description_and_sharing_tags():
+    assert re.search(r'<meta name="description" content="[^"]{60,}">', HTML)
+    assert '<link rel="canonical" href="https://sydneycinema.com/">' in HTML
+    for prop in ("og:title", "og:description", "og:url", "og:image", "og:type"):
+        assert f'<meta property="{prop}" content="' in HTML, prop
+    assert '<meta property="og:url" content="https://sydneycinema.com/">' in HTML
+
+
+def test_switch_over_left_nothing_behind():
+    """B56: only the one page; no navy or gold value and no deleted file referred to."""
+    assert sorted(p.relative_to(PUBLIC).as_posix() for p in PUBLIC.rglob("*.html")) == [
+        "index.html"
+    ]
+    navy_gold = re.compile(
+        r"181d3b|131934|0e1227|f2eaf1|cad0e5|4d5884|e8b86d|f3cd8c|9aa3c7|c99a52|a87b3f|0e2245",
+        re.I,
+    )
+    for f in PUBLIC.rglob("*"):
+        if f.suffix in {".html", ".css", ".svg", ".js", ".json"} and "vendor" not in f.parts:
+            text = f.read_text(errors="ignore")
+            assert not navy_gold.search(text), f
+            for gone in ("regions-map.svg", "logo-s.svg", "/v3/", "/showings/", "/about/"):
+                assert gone not in text, (f, gone)
 
 
 def test_fonts_present():
@@ -105,7 +111,7 @@ def test_fonts_present():
 
 def test_showings_has_no_released_filter_or_chips():
     """B47: the Released from/to filter and the filter chips are gone."""
-    html = (PUBLIC / "v3" / "index.html").read_text()
+    html = HTML
     assert "Released" not in html
     assert "chip" not in html.lower()
 
@@ -116,7 +122,7 @@ def test_about_copy_is_word_for_word_from_decisions():
     entry = next(line for line in decisions.splitlines() if "v3 (4) About and favicon" in line)
     copy = re.findall(r'\(([abc])\) "([^"]+)"', entry)
     assert [k for k, _ in copy] == ["a", "b", "c"]
-    html = (PUBLIC / "v3" / "index.html").read_text()
+    html = HTML
     paragraphs = re.findall(r"<p>([^<]+)</p>", html)
     assert paragraphs == [text for _, text in copy]
     assert 'href="#showings">See showings' in html
@@ -126,7 +132,7 @@ def test_about_copy_is_word_for_word_from_decisions():
 
 def test_favicon_is_the_yellow_dot_on_every_page():
     """B50: favicon.svg is a #F8D748 circle, half the square, on #F5F5F4; the three
-    PNGs (renders of it) are linked with ?v=6 on every page, the old home page too."""
+    PNGs (renders of it) are linked with ?v=6 on the page."""
     import struct
 
     svg = (PUBLIC / "favicon.svg").read_text()
@@ -136,7 +142,5 @@ def test_favicon_is_the_yellow_dot_on_every_page():
         png = (PUBLIC / f"favicon-{n}.png").read_bytes()
         assert png[:8] == b"\x89PNG\r\n\x1a\n"
         assert struct.unpack(">II", png[16:24]) == (n, n)
-    for page in [PUBLIC / "index.html", *(PUBLIC / p / "index.html" for p in PAGES)]:
-        html = page.read_text()
-        assert html.count("png?v=6") == 3, page
-        assert "png?v=5" not in html
+    assert HTML.count("png?v=6") == 3
+    assert "png?v=5" not in HTML

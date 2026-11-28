@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
-HTML = (PUBLIC / "v3" / "index.html").read_text()  # B62: the Map is a view of the one page
+HTML = (PUBLIC / "index.html").read_text()  # B56: the Map is a view of the one page
 FILE_AREA = (150.15, -34.20, 151.45, -33.50)  # scripts/build_map --bbox
 
 
@@ -49,7 +49,7 @@ def test_map_assets_are_local():
 
 def test_one_road_version():
     # B55: the light roads are the only style; the road switch in the address is gone.
-    for path in ["v3/index.html", "map/index.html", "site.css"]:
+    for path in ["index.html", "site.css"]:
         assert "roads" + "=" not in (PUBLIC / path).read_text()
 
 

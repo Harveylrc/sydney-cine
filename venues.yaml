@@ -20,7 +20,7 @@
 
 # Regions (DECISIONS 2026-10-18), in the page's order: each region's local
 # government areas, all of them, cinema or not. The page's Region ⓘ popover and
-# public/regions-map.svg are built from this table (B20).
+# data.json's region_lgas come from this table (B20).
 regions:
   City: [City of Sydney]
   East: [Waverley, Woollahra, Randwick, Bayside]

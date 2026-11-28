@@ -18,7 +18,7 @@ check: lint test
 # After editing public/site.css: point every page's stylesheet link at the new
 # fingerprint (first 8 hex of its md5), so phones never mix new pages with an old copy.
 stamp:
-	$(PY) -c "import hashlib,pathlib,re; p=pathlib.Path('public'); v=hashlib.md5((p/'site.css').read_bytes()).hexdigest()[:8]; [f.write_text(re.sub(r'/site\.css\?v=[0-9a-f]+', '/site.css?v='+v, f.read_text())) for f in p.glob('*/index.html')]; print('site.css?v='+v)"
+	$(PY) -c "import hashlib,pathlib,re; p=pathlib.Path('public'); v=hashlib.md5((p/'site.css').read_bytes()).hexdigest()[:8]; [f.write_text(re.sub(r'/site\.css\?v=[0-9a-f]+', '/site.css?v='+v, f.read_text())) for f in [p/'index.html']]; print('site.css?v='+v)"
 
 # Reading's API answers Australian addresses only (DECISIONS 2026-10-19). Run this
 # over the AU VPN about once a week: it fetches all three cinemas, saves
