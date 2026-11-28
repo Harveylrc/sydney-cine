@@ -113,3 +113,21 @@ def test_about_copy_is_word_for_word_from_decisions():
     assert 'href="/showings/">See showings' in html
     assert 'href="/map/">Open the map' in html
     assert "Updated every night at 3 am, Sydney time" in html
+
+
+def test_favicon_is_the_yellow_dot_on_every_page():
+    """B50: favicon.svg is a #F8D748 circle, half the square, on #F5F5F4; the three
+    PNGs (renders of it) are linked with ?v=6 on every page, the old home page too."""
+    import struct
+
+    svg = (PUBLIC / "favicon.svg").read_text()
+    assert '<rect width="512" height="512" fill="#F5F5F4"/>' in svg
+    assert '<circle cx="256" cy="256" r="128" fill="#F8D748"/>' in svg
+    for n in (32, 180, 512):
+        png = (PUBLIC / f"favicon-{n}.png").read_bytes()
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack(">II", png[16:24]) == (n, n)
+    for page in [PUBLIC / "index.html", *(PUBLIC / p / "index.html" for p in PAGES)]:
+        html = page.read_text()
+        assert html.count("png?v=6") == 3, page
+        assert "png?v=5" not in html

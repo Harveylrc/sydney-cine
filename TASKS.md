@@ -135,7 +135,7 @@ Each task: branch `task/<id>-<slug>`, `make check` green, tick here, one line in
   **Done when:** `make check`; no console errors; the text equals DECISIONS exactly.
   **Harvey checks:** (1) Open /about/ on your phone: white page, three short paragraphs, two grey buttons side by side, and at the bottom left a yellow dot with "Updated every night at 3 am, Sydney time". (2) Read the three paragraphs: your wording, no typos. (3) "See showings" opens Showings; "Open the map" opens Map. (4) On your laptop the text sits in a narrow column in the middle of the window with the buttons centred under it.
 
-- [ ] **B50 Favicon: yellow dot.**
+- [x] **B50 Favicon: yellow dot.**
   **Build:** `public/favicon.svg`: a `#F8D748` circle, diameter half the square, centred on a `#F5F5F4` square. From it `favicon-32.png`, `favicon-180.png`, `favicon-512.png`. Link them on every page (the old home page too), with the version on the links raised to `?v=6`. The S images stay in `design/`, unused.
   **Done when:** `make check`; the four files exist and the PNGs are renders of the SVG.
   **Harvey checks:** (1) Open sydneycinema.com/showings/ on your laptop and look at the browser tab: a yellow dot on pale grey. If the old icon still shows, close the tab and open the page again.
