@@ -1,5 +1,6 @@
 """B43: v3 foundations. Tokens live only in site.css :root; three preview pages share the header."""
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -68,7 +69,11 @@ def test_page_header_and_meta(page):
     assert '<meta name="robots" content="noindex">' in html
     assert f"<title>{title}</title>" in html
     assert f'<body class="{body_class}">' in html
-    assert '<link rel="stylesheet" href="/site.css">' in html
+    # The link carries a fingerprint of site.css, so a phone that saved an older copy
+    # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
+    # After editing site.css, set ?v= on every page to the first 8 hex of its md5.
+    v = hashlib.md5((PUBLIC / "site.css").read_bytes()).hexdigest()[:8]
+    assert f'<link rel="stylesheet" href="/site.css?v={v}">' in html
     links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', html)
     assert [(h, t) for h, _, t in links] == [
         ("/about/", "About"),
