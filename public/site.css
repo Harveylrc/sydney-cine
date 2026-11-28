@@ -698,7 +698,7 @@ body.page-surface {
   margin: 0 22px 0 0;
   padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent; /* the blue line covers the grey one, bottoms level */
+  border-bottom: 1px solid transparent; /* the selected day's blue line replaces the grey one */
   background: transparent;
   color: var(--ink-62);
   font-size: var(--size-control);

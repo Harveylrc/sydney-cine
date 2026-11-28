@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-512.png?v=6" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=6">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=b2e77ae6">
+<link rel="stylesheet" href="/site.css?v=bef9ec67">
 </head>
 <body class="page-surface">
 <header class="site-header">
@@ -426,13 +426,17 @@
     const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
     return weekday >= 1 && weekday <= 3;
   }
-  // The same sentence inside the times box, under a selected day that is not fully
-  // published (Harvey, 2026-11-28): only while today is Monday to Wednesday, or when
-  // that day is beyond the next 7 days. The day's dot follows the same rule.
+  // The same sentence inside the times box, and the dot on the day's name, under a
+  // day not fully published (Harvey, 2026-11-28). Cinemas publish a Thursday-to-
+  // Wednesday week on the Wednesday before it. So: every such day while today is
+  // Monday, Tuesday or Wednesday; from Thursday to Sunday, only days from the
+  // Thursday after this Sunday on (that week is not out until Wednesday).
   function showDayNote(day, today) {
     const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
-    const weekEnd = new Date(Date.parse(today + "T00:00:00Z") + 6 * 864e5).toISOString().slice(0, 10);
-    return (weekday >= 1 && weekday <= 3) || day > weekEnd;
+    if (weekday >= 1 && weekday <= 3) return true;
+    const sunday = Date.parse(today + "T00:00:00Z") + ((7 - weekday) % 7) * 864e5;
+    const nextThursday = new Date(sunday + 4 * 864e5).toISOString().slice(0, 10);
+    return day >= nextThursday;
   }
   // note:end
 
