@@ -92,3 +92,10 @@ def test_fonts_present():
         assert f"/fonts/inter-400-{subset}.woff2" in CSS
     assert "SIL Open Font License" in (fonts / "LICENSE.txt").read_text()
     assert CSS.count("font-display: swap") == 3
+
+
+def test_showings_has_no_released_filter_or_chips():
+    """B47: the Released from/to filter and the filter chips are gone."""
+    html = (PUBLIC / "showings" / "index.html").read_text()
+    assert "Released" not in html
+    assert "chip" not in html.lower()

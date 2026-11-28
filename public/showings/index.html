@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-512.png?v=5" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=5">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=da7b3616">
+<link rel="stylesheet" href="/site.css?v=affb1217">
 </head>
 <body class="page-surface">
 <header class="site-header">
@@ -30,7 +30,7 @@
         <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><span>All showings</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
       </div>
     </div>
-    <button type="button" class="control" id="filters-button">Filters<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+    <button type="button" class="control" id="filters-button" aria-expanded="false" aria-controls="filters-panel"><span id="filters-label">Filters</span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
     <div class="menu-wrap">
       <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
       <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
@@ -40,6 +40,70 @@
         <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><span>Release date</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
       </div>
     </div>
+
+    <section class="filters-panel" id="filters-panel" role="dialog" aria-labelledby="filters-title" tabindex="-1" hidden>
+      <div class="panel-head">
+        <h2 id="filters-title">Filters</h2>
+        <button type="button" class="close" id="filters-close" aria-label="Close filters"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      <form id="filters" autocomplete="off">
+        <div class="fields">
+          <div class="field">
+            <label for="f-film">Film</label>
+            <input id="f-film" name="film" type="text" placeholder="Any film" enterkeyhint="done">
+          </div>
+          <div class="field">
+            <label for="f-director">Director</label>
+            <div class="combo">
+              <input id="f-director" name="director" type="text" placeholder="Any director" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="director-list">
+              <ul id="director-list" class="suggestions" role="listbox" aria-label="Directors" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-cinema">Cinema</label>
+            <div class="combo">
+              <input id="f-cinema" name="cinema" type="text" placeholder="Any cinema" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="cinema-list">
+              <ul id="cinema-list" class="suggestions" role="listbox" aria-label="Cinemas" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-type">Type</label>
+            <div class="select">
+              <select id="f-type" name="type">
+                <option value="">Any type</option>
+                <option value="new_release">New release</option>
+                <option value="retrospective">Retrospective</option>
+                <option value="festival">Festival</option>
+                <option value="special">Special</option>
+              </select>
+              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-day">Date</label>
+            <div class="select">
+              <select id="f-day" name="day"><option value="">Any date</option></select>
+              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="region" role="group" aria-labelledby="f-region" hidden>
+          <div class="region-head">
+            <span id="f-region">Region</span>
+            <button type="button" class="info" id="region-info-button" aria-expanded="false" aria-controls="region-info"
+              aria-label="Which areas are in each region"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8M8 5v.01"/></svg></button>
+          </div>
+          <div class="region-info" id="region-info" hidden></div>
+          <div class="region-buttons" id="region-buttons"></div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="clear" id="filters-clear">Clear filters</button>
+          <button type="button" class="show" id="filters-show">Show films</button>
+        </div>
+      </form>
+    </section>
   </div>
 
   <section class="film-box" id="listings" aria-labelledby="films-title">
@@ -73,20 +137,19 @@
 
   const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-  // Filters (moved over unchanged from the home page; the panel that sets them is
-  // B47). Empty means "any".
-  const filters = { film: "", director: "", cinema: "", type: "", day: "", from: null, to: null };
+  // Filters (B47): the panel's form is the state; filters apply as they change.
+  // Empty means "any".
+  const form = $("#filters");
   const selectedRegions = new Set();
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
+    const f = form.elements;
     return {
-      film: fold(filters.film.trim()),
-      director: fold(filters.director.trim()),
-      cinema: fold(filters.cinema.trim()),
-      type: filters.type,
-      day: filters.day,
-      from: filters.from,
-      to: filters.to,
+      film: fold(f.film.value.trim()),
+      director: fold(f.director.value.trim()),
+      cinema: fold(f.cinema.value.trim()),
+      type: f.type.value,
+      day: f.day.value,
       sort: sortField,
       regions: selectedRegions,
     };
@@ -161,9 +224,6 @@
     if (f.type && s.type !== f.type) return false;
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (f.day && s.day !== f.day) return false;
-    if ((f.from || f.to) && film.year == null) return false;
-    if (f.from && film.year < f.from) return false;
-    if (f.to && film.year > f.to) return false;
     return true;
   }
 
@@ -334,7 +394,7 @@
   // Not for retrospectives, festivals or special events (the Type filter on one of
   // those): they're programmed well ahead, not on the chains' Wednesday cycle.
   const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
-  const plannedAheadOnly = () => PLANNED_AHEAD.has(filters.type);
+  const plannedAheadOnly = () => PLANNED_AHEAD.has(form.elements.type.value);
   const isPartial = (day) =>
     !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
   // The note also goes under the box title when any day in the view is partial or
@@ -464,13 +524,19 @@
     if (count) {
       pager = pagedList(listings, orderFilms(films, f.sort));
     } else {
-      const msg = view === "week" ? "No showings match these filters this week." : "No showings match these filters.";
+      const director = form.elements.director.value.trim();
+      const msg = directorNames && directorNames.some((d) => d.key === f.director)
+          && !data.films.some((film) => fold(film.director).includes(f.director))
+        ? `Nothing by ${director} in the next two weeks.` // a known director, not on now
+        : view === "week" ? "No showings match these filters this week." : "No showings match these filters.";
       listings.append(el("p", { class: "empty", text: msg }));
     }
+    updateFiltersButton(films.size);
   }
 
   function setView(next) {
     view = next;
+    populateDays();
     render(); // a change of view goes back to page 1
   }
 
@@ -554,6 +620,200 @@
   });
 
 
+  // The Filters panel (B47): phones get a white card at the bottom, desktops a box
+  // under the buttons; no darkened page. ×, Esc, "Show N films" and a tap outside
+  // close it and keep the filters; "Clear filters" clears every filter (not View or
+  // Sort). The keyboard moves into the panel when it opens and back to the button.
+  const panel = $("#filters-panel");
+  const filtersButton = $("#filters-button");
+  const controls = $(".controls");
+  function closeFilters(focusButton) {
+    panel.hidden = true;
+    filtersButton.setAttribute("aria-expanded", "false");
+    setRegionInfo(false);
+    if (openPopup && openPopup.wrap === controls) openPopup = null;
+    if (focusButton) filtersButton.focus({ focusVisible: focusButton !== "mouse" });
+  }
+  function openFilters(byPointer) {
+    closePopup();
+    panel.hidden = false;
+    filtersButton.setAttribute("aria-expanded", "true");
+    openPopup = { wrap: controls, close: closeFilters };
+    panel.focus({ focusVisible: !byPointer });
+  }
+  filtersButton.addEventListener("click", (e) => (panel.hidden ? openFilters(e.detail > 0) : closeFilters()));
+  $("#filters-close").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-clear").addEventListener("click", () => {
+    form.reset();
+    selectedRegions.clear();
+    syncRegionButtons();
+    if (data) render();
+  });
+  form.addEventListener("input", () => data && render());
+  form.addEventListener("submit", (e) => e.preventDefault());
+
+  // How many filters are on, counted as before (each region counts once): the closed
+  // button reads "Filters | 2"; the panel's button "Show 41 films".
+  function activeCount() {
+    const f = form.elements;
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), f.type.value, f.day.value]
+      .filter(Boolean).length + selectedRegions.size;
+  }
+  function updateFiltersButton(films) {
+    const n = activeCount();
+    const label = $("#filters-label");
+    label.replaceChildren("Filters");
+    if (n) label.append(el("span", { class: "bar", "aria-hidden": "true", text: "|" }), String(n));
+    filtersButton.setAttribute("aria-label", n ? `Filters, ${n} on` : "Filters");
+    $("#filters-show").textContent = `Show ${plural(films, "film")}`;
+  }
+
+  // Date: the current view's days that have sessions; a chosen day outside the view
+  // is dropped.
+  const dayShort = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {
+      weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+    });
+  function populateDays() {
+    const select = form.elements.day;
+    const chosen = select.value;
+    const days = [...new Set(data.showings.filter((s) => inView(s, view)).map((s) => s.day))].sort();
+    select.replaceChildren(el("option", { value: "", text: "Any date" }),
+      ...days.map((d) => el("option", { value: d, text: dayShort(d) })));
+    select.value = days.includes(chosen) ? chosen : "";
+  }
+
+  // Region: the eight regions from data.json, several can be on; ⓘ lists each
+  // region's council areas (data.json region_lgas, from venues.yaml).
+  const regionButtons = $("#region-buttons");
+  const syncRegionButtons = () => regionButtons.querySelectorAll("button").forEach((b) =>
+    b.setAttribute("aria-pressed", String(selectedRegions.has(b.textContent))));
+  function populateRegions() {
+    for (const region of data.regions || []) {
+      const button = el("button", { type: "button", "aria-pressed": "false", text: region });
+      button.addEventListener("click", () => {
+        if (selectedRegions.has(region)) selectedRegions.delete(region);
+        else selectedRegions.add(region);
+        syncRegionButtons();
+        render();
+      });
+      regionButtons.append(button);
+    }
+    $(".region").hidden = !regionButtons.childNodes.length;
+    const table = data.region_lgas || {};
+    const list = el("dl");
+    for (const [region, lgas] of Object.entries(table)) {
+      list.append(el("dt", { text: region }), el("dd", { text: lgas.join(", ") }));
+    }
+    regionInfo.replaceChildren(list);
+    regionInfoButton.hidden = !Object.keys(table).length;
+  }
+  const regionInfo = $("#region-info");
+  const regionInfoButton = $("#region-info-button");
+  function setRegionInfo(open) {
+    regionInfo.hidden = !open;
+    regionInfoButton.setAttribute("aria-expanded", String(open));
+  }
+  regionInfoButton.addEventListener("click", () => setRegionInfo(regionInfo.hidden));
+  regionInfo.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault(); // Esc closes the list first, then the panel
+    setRegionInfo(false);
+    regionInfoButton.focus();
+  });
+  regionInfoButton.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || regionInfo.hidden) return;
+    e.preventDefault();
+    setRegionInfo(false);
+  });
+
+  // Type-ahead (Director B11, Cinema B19b), as before: suggestions under the field as
+  // you type. Matches ignore case and accents; a match at the start of a word comes
+  // first, then `order`. ↑ ↓ move, Enter picks, Esc closes the list and keeps the text.
+  const MAX_SUGGESTIONS = 8;
+  function typeAhead(input, list, idPrefix, getNames, order, load) {
+    let shown = [];
+    let active = -1;
+    function suggest() {
+      const q = fold(input.value.trim());
+      const names = getNames();
+      shown = !q || !names ? [] : names
+        .map((d) => ({ ...d, at: d.key.indexOf(q) }))
+        .filter((d) => d.at >= 0 && d.key !== q)
+        .map((d) => ({ ...d, wordStart: d.at === 0 || d.key[d.at - 1] === " " }))
+        .sort((a, b) => b.wordStart - a.wordStart || order(a, b))
+        .slice(0, MAX_SUGGESTIONS);
+      active = -1;
+      list.replaceChildren(...shown.map((d, i) =>
+        el("li", { role: "option", id: `${idPrefix}-${i}`, "aria-selected": "false", text: d.name })));
+      const open = shown.length > 0 && document.activeElement === input;
+      list.hidden = !open;
+      input.setAttribute("aria-expanded", String(open));
+      input.removeAttribute("aria-activedescendant");
+    }
+    function highlight(i) {
+      active = i;
+      list.querySelectorAll("li").forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+      if (i >= 0) input.setAttribute("aria-activedescendant", `${idPrefix}-${i}`);
+      else input.removeAttribute("aria-activedescendant");
+    }
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+    }
+    function choose(name) {
+      input.value = name;
+      suggest(); // an exact name has no suggestions left, so the list closes
+      render();
+    }
+    input.addEventListener("focus", () => (getNames() ? suggest() : load().then(suggest)));
+    input.addEventListener("input", suggest);
+    input.addEventListener("blur", close);
+    input.addEventListener("keydown", (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        // Down from the last, or up from the first, goes back to the typed text (-1).
+        const next = active + (e.key === "ArrowDown" ? 1 : -1);
+        highlight(next >= shown.length ? -1 : next < -1 ? shown.length - 1 : next);
+      } else if (e.key === "Enter" && active >= 0) {
+        e.preventDefault();
+        choose(shown[active].name);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); // close the list, keep the text and the panel
+        close();
+      }
+    });
+    list.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the field
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) choose(li.textContent);
+    });
+  }
+
+  // Directors: directors.json (~2,000 well-known directors, rebuilt monthly) plus
+  // everyone in data.json, loaded on first focus; after word starts, directors with
+  // sessions now, then the list's order (best known first).
+  const showingDirectors = new Set();
+  let directorNames = null;
+  let directorsLoading = null;
+  function loadDirectors() {
+    directorsLoading = directorsLoading || fetch("/directors.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((names) => {
+        const all = [...new Set([...names, ...[...showingDirectors].sort()])];
+        directorNames = all.map((name, rank) => ({ name, key: fold(name), rank, now: showingDirectors.has(name) }));
+      });
+    return directorsLoading;
+  }
+  typeAhead(form.elements.director, $("#director-list"), "director", () => directorNames,
+    (a, b) => b.now - a.now || a.rank - b.rank, loadDirectors);
+  // Cinemas: every cinema with sessions, by its venues.yaml display name, A–Z.
+  typeAhead(form.elements.cinema, $("#cinema-list"), "cinema", () => cinemaNames,
+    (a, b) => a.rank - b.rank, () => Promise.resolve());
+
   // films.json is optional: without it, rows show the poster placeholder.
   const filmDetails = fetch("/films.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : {}))
@@ -586,6 +846,11 @@
       cinemaNames = [...new Set(data.showings.map((s) => venueName(s.venue)))]
         .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
         .map((name, rank) => ({ name, key: fold(name), rank }));
+      for (const film of data.films) {
+        for (const name of (film.director || "").split(", ")) if (name) showingDirectors.add(name);
+      }
+      populateDays();
+      populateRegions();
       render();
       openFromHash(); // a linked #film=<id>
     })

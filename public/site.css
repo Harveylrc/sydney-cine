@@ -55,6 +55,7 @@
   /* Sizes */
   --size-nav: 26px;
   --size-box-title: 20px;
+  --size-panel-title: 22px; /* Filters title on phones; box-title size on desktop */
   --size-body: 17px; /* film title, About copy */
   --size-control: 15px; /* controls, sessions, menu options */
   --size-small: 14px; /* details, labels, counts */
@@ -77,6 +78,9 @@
   --times-pad: 12px 16px; /* times box: 12px 16px phone, 16px 20px desktop */
   --time-width: 66px; /* session time column: 66px phone, 76px desktop */
   --session-gap: 12px; /* 12px phone, 16px desktop */
+  /* Inputs are 16px on phones: under that, iPhones zoom the page when a field is
+     tapped. 15px (the frames' size) on desktop. */
+  --size-input: 16px;
 }
 
 @media (min-width: 900px) {
@@ -89,6 +93,7 @@
     --times-pad: 16px 20px;
     --time-width: 76px;
     --session-gap: 16px;
+    --size-input: 15px;
   }
 }
 
@@ -240,6 +245,254 @@ body.page-surface {
   flex: none;
   width: 16px;
   height: 16px;
+}
+
+.controls {
+  position: relative;
+  z-index: 5;
+}
+.control .bar {
+  margin: 0 8px;
+  color: var(--ink-30);
+}
+
+/* Filters panel (frames *-showings-filters-open) */
+.filters-panel {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.filters-panel[hidden] {
+  display: none;
+}
+.filters-panel:focus {
+  outline: none;
+}
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.panel-head .close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.panel-head .close svg {
+  width: 20px;
+  height: 20px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field label,
+.region-head span {
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.field input,
+.field select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-input);
+  letter-spacing: var(--track-small);
+}
+.field input::placeholder {
+  color: var(--ink-62);
+}
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+}
+.select,
+.combo {
+  position: relative;
+}
+.select .chevron {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  color: var(--ink-62);
+  pointer-events: none;
+}
+.suggestions {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.suggestions[hidden] {
+  display: none;
+}
+.suggestions li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.suggestions li + li {
+  border-top: 1px solid var(--line);
+}
+.suggestions li[aria-selected="true"],
+.suggestions li:hover {
+  color: var(--blue);
+}
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.region[hidden],
+.region-info[hidden] {
+  display: none;
+}
+.region-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.region-head .info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.region-head .info[aria-expanded="true"] {
+  color: var(--blue);
+}
+.region-head .info svg {
+  width: 16px;
+  height: 16px;
+}
+.region-info {
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+}
+.region-info dl {
+  margin: 0;
+}
+.region-info dt {
+  color: var(--ink);
+}
+.region-info dd {
+  margin: 0 0 8px;
+  color: var(--ink-62);
+}
+.region-info dd:last-child {
+  margin-bottom: 0;
+}
+.region-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.region-buttons button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.region-buttons button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+}
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.panel-actions button {
+  flex: 1;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-control);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.panel-actions .clear {
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--ink);
+}
+.panel-actions .show {
+  border: 0;
+  background: var(--ink);
+  color: var(--white);
 }
 
 /* View and Sort menus (frames *-showings-view-open, *-sort-open) */
@@ -575,6 +828,40 @@ body.page-surface {
   }
   .controls {
     margin-top: 32px;
+  }
+  .filters-panel {
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 640px;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 24px;
+    border-radius: var(--radius-box);
+  }
+  .panel-head {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: var(--size-box-title);
+  }
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .region {
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .panel-actions {
+    margin-top: 24px;
+  }
+  .panel-actions button {
+    flex: none;
   }
   .film-box h2 {
     padding: 22px 0 14px;
