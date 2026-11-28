@@ -1,5 +1,6 @@
 import json
 import logging
+from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -16,7 +17,10 @@ from export import (
     load_previous,
     load_regions,
     load_venues,
+    report_tags,
     scrape_all,
+    tag_status,
+    tidy_tags,
     time_label,
     unplaced_venues,
     write,
@@ -466,6 +470,62 @@ def test_audio_description_and_closed_captions_dropped():
     tags = ["Xtremescreen", "Audio Description", "Closed Captions", "Open Captions"]
     [row] = build_data([showing("Film", at(LAUNCH, 19), attributes=tags)], None, LAUNCH)["showings"]
     assert row["attributes"] == ["Xtremescreen", "Open Captions"]
+
+
+# --- tags: the keep-list (B63; DECISIONS v3 (11)) ------------------------------
+
+
+def test_kept_tags_stay_in_order():
+    tags = ["Gold Class", "Dolby Atmos", "Subtitled", "Hindi", "IMAX"]
+    assert tidy_tags(tags) == tags
+
+
+def test_dropped_tags_go():
+    assert tidy_tags(["NFT", "Vmax", "Special Event", "JIFF", "RETRO", "Accessible"]) == ["Vmax"]
+
+
+def test_spellings_merge():
+    assert tidy_tags(["35MM"]) == ["35mm"]
+    assert tidy_tags(["35mm Film Print", "35MM"]) == ["35mm"]
+    assert tidy_tags(["OCaptions"]) == ["Open Captions"]
+    assert tidy_tags(["HINDI", "telugu"]) == ["Hindi", "Telugu"]  # any language tag
+
+
+def test_unknown_tag_left_out_and_reported(capsys):
+    tally = Counter()
+    shows = [
+        showing("Film", at(LAUNCH, 19), attributes=["Vmax", "Laser Ultra", "NFT"]),
+        showing("Film", at(LAUNCH, 21), attributes=["Laser Ultra"]),
+    ]
+    data = build_data(shows, None, LAUNCH, tag_tally=tally)
+    assert [row["attributes"] for row in data["showings"]] == [["Vmax"], []]
+    assert tally[("unknown", "Laser Ultra", "Ritz Randwick")] == 2
+    report_tags(tally)
+    out = capsys.readouterr().out
+    assert "Tags kept: Vmax 1" in out
+    assert "Tags dropped: NFT 1" in out
+    assert "Tags unknown: Laser Ultra 2" in out
+    assert "Unknown tag, left out: 'Laser Ultra' at Ritz Randwick, 2 sessions" in out
+
+
+def test_every_tag_of_28_november_is_sorted():
+    # The 50 tags in the data on 2026-11-28 (DECISIONS v3 (11)): none unknown.
+    tags = (
+        "NFT, Gold Class, Vmax, Subtitled, Xtremescreen, Dolby Atmos, Hindi, LUX, Boutique, "
+        "ScreenX, TitanLuxe, Open Captions, Premium, D-BOX, Japanese, 4DX, Gold, Special Event, "
+        "JIFF, IMAX, Malayalam, Bring Your Baby, APEX, RETRO, Accessible, Tamil, Golden Years, "
+        "Event Junior, 3D, Reading Rewind, 35MM, Limited, Free, OCaptions, Movie Club, MUSICALS, "
+        "JUNIOR, Sneak Preview, Retro, MATINEES, Preview, Cinema Event Tickets, "
+        "35mm Film Print, Q&A, BYOBaby, RomCom, Cronenberg, DOC, FFFA, 30th anniversary"
+    ).split(", ")
+    assert len(tags) == 50
+    assert [t for t in tags if tag_status(t)[0] == "unknown"] == []
+    kept = {tag_status(t)[1] for t in tags if tag_status(t)[0] == "kept"}
+    assert kept == {
+        "Gold Class", "Vmax", "Subtitled", "Xtremescreen", "Dolby Atmos", "Hindi", "LUX",
+        "Boutique", "ScreenX", "TitanLuxe", "Open Captions", "Premium", "D-BOX", "Japanese",
+        "4DX", "Gold", "IMAX", "Malayalam", "APEX", "Tamil", "3D", "35mm",
+    }  # fmt: skip
 
 
 def test_not_a_film_dropped_and_logged(caplog):
