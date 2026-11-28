@@ -191,6 +191,34 @@ def load_venues(path: Path = VENUES_PATH) -> dict[str, dict]:
     return venues
 
 
+def cinema_list(venue_info: dict[str, dict], rows: list[dict]) -> list[dict]:
+    """Every open cinema in venues.yaml (not `closed: true`), scraped or not, for the
+    map (B51): slug, name, suburb, regions, lat, lon, website and whether it has any
+    sessions in this data.json. In name order."""
+    with_sessions = {row["venue"] for row in rows}
+    cinemas = []
+    for slug, v in venue_info.items():
+        if v.get("closed"):
+            continue
+        missing = [k for k in ("suburb", "website", "at") if not v.get(k)]
+        if missing:
+            raise ValueError(f"venues.yaml: {slug} has no {', '.join(missing)}")
+        lat, lon = v["at"]
+        cinemas.append(
+            {
+                "slug": slug,
+                "name": v["name"],
+                "suburb": v["suburb"],
+                "regions": v["regions"],
+                "lat": lat,
+                "lon": lon,
+                "website": v["website"],
+                "has_sessions": slug in with_sessions,
+            }
+        )
+    return sorted(cinemas, key=lambda c: c["name"].casefold())
+
+
 def unplaced_venues(showings: list[Showing], venue_info: dict[str, dict]) -> list[str]:
     """Venues with sessions but no venues.yaml entry (so no region)."""
     return sorted({s.venue_slug for s in showings} - set(venue_info))
@@ -320,6 +348,7 @@ if __name__ == "__main__":
         data["regions"] = [r for r in REGIONS if any(r in row["regions"] for row in rows)]
     health.report(problems)
     data["region_lgas"] = load_regions()
+    data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(data)
     film_details_out = build_film_details(showings, data, details)
     for film in data["films"]:
@@ -333,5 +362,8 @@ if __name__ == "__main__":
     )
     flagged = sorted(f"{f['title']} ({f['year']})" for f in data["films"] if f.get("superhero"))
     print(f"Superhero films, ranked down in Our picks: {', '.join(flagged) or 'none'}")
+    quiet = [c["name"] for c in data["cinemas"] if not c["has_sessions"]]
+    count = len(data["cinemas"])
+    print(f"Open cinemas on the map: {count}; without sessions: {', '.join(quiet) or 'none'}")
     by_venue = Counter(row["venue"] for row in data["showings"] if not row.get("stale"))
     print("Sessions per venue: " + ", ".join(f"{v} {n}" for v, n in sorted(by_venue.items())))
