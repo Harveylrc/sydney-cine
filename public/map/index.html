@@ -9,9 +9,10 @@
 <link rel="icon" href="/favicon-512.png?v=6" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=6">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=909fe0d0">
+<link rel="stylesheet" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.css">
+<link rel="stylesheet" href="/site.css?v=fcd85400">
 </head>
-<body class="page-surface">
+<body class="page-surface map-page">
 <header class="site-header">
 <nav class="site-nav" aria-label="Main">
 <a href="/about/">About</a>
@@ -19,5 +20,55 @@
 <a href="/map/" aria-current="page">Map</a>
 </nav>
 </header>
+
+<main class="map-main">
+  <div id="map" class="map" role="region" aria-label="Map of Sydney's cinemas"></div>
+</main>
+
+<script src="/vendor/pmtiles-4.5.0/pmtiles.js"></script>
+<script type="module">
+  import * as maplibregl from "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
+
+  // Map tiles: one PMTiles file of OpenStreetMap data cut from a Protomaps build
+  // (scripts/build_map; DECISIONS 2026-11-28 "Map data"). The browser asks the
+  // server for just the parts of the file it needs (HTTP range requests).
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  const FILE = `pmtiles://${location.origin}/map/sydney.pmtiles`;
+
+  // Colours come from site.css, so none is written here (B43).
+  const css = getComputedStyle(document.documentElement);
+  const token = (name) => css.getPropertyValue(name).trim();
+
+  // Temporary plain style (B52): white land, Surface sea, grey roads. B53 replaces it.
+  const style = {
+    version: 8,
+    sources: { osm: { type: "vector", url: FILE } },
+    layers: [
+      { id: "sea", type: "background", paint: { "background-color": token("--map-sea") } },
+      { id: "land", type: "fill", source: "osm", "source-layer": "earth", paint: { "fill-color": token("--map-land") } },
+      { id: "water", type: "fill", source: "osm", "source-layer": "water", paint: { "fill-color": token("--map-sea") } },
+      {
+        id: "roads", type: "line", source: "osm", "source-layer": "roads",
+        filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
+        paint: { "line-color": token("--map-road"), "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 16, 3] },
+      },
+    ],
+  };
+
+  const map = new maplibregl.Map({
+    container: "map",
+    style,
+    center: [151.2, -33.87],
+    zoom: 11,
+    // Credits are off for now (DECISIONS v3 (7), a known gap): switching this to
+    // true, with the OpenStreetMap credit, is the one change that turns them on.
+    attributionControl: false,
+    dragRotate: false,
+    pitchWithRotate: false,
+  });
+  map.touchZoomRotate.disableRotation();
+  window.sydneyMap = map; // for checks in the browser console
+</script>
 </body>
 </html>
