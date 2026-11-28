@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-512.png?v=6" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=6">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=4784f2a0">
+<link rel="stylesheet" href="/site.css?v=2cff97ae">
 </head>
 <body class="page-surface">
 <header class="site-header">
@@ -301,15 +301,17 @@
 
   const safeUrl = (url) => (url && /^https?:\/\//.test(url) ? url : null);
 
-  // One line per session: `time · cinema · tags`; the time is the booking link.
+  // One line per session: `time · cinema · tags`; time and cinema together are one
+  // link to the booking page (B59; DECISIONS v3 (10e)); the tags stay plain text.
   function sessionList(showings) {
     const list = el("ul", { class: "sessions" });
     for (const s of showings) {
       const url = safeUrl(s.booking_url);
-      const time = url
-        ? el("a", { class: "time", href: url, rel: "noopener", target: "_blank", text: s.time })
-        : el("span", { class: "time", text: s.time });
-      const row = el("li", {}, time, el("span", { class: "where", text: venueName(s.venue) }));
+      const parts = [el("span", { class: "time", text: s.time }), el("span", { class: "where", text: venueName(s.venue) })];
+      const session = url
+        ? el("a", { class: "session", href: url, rel: "noopener", target: "_blank" }, ...parts)
+        : el("span", { class: "session" }, ...parts);
+      const row = el("li", {}, session);
       if (s.attributes && s.attributes.length) row.append(el("span", { class: "tags", text: s.attributes.join(" · ") }));
       list.append(row);
     }
@@ -358,6 +360,9 @@
         b.tabIndex = i === j ? 0 : -1;
         panels.children[j].hidden = i !== j;
       });
+      // A day's list starts at its top whenever it is shown.
+      const list = panels.children[i].querySelector(".sessions");
+      if (list) list.scrollTop = 0;
       const tab = buttons[i];
       if (tab.offsetLeft < tabs.scrollLeft || tab.offsetLeft + tab.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
         tabs.scrollLeft = tab.offsetLeft - 16;
@@ -372,8 +377,8 @@
       select((to + buttons.length) % buttons.length, true);
     });
     const box = el("div", { class: "times", id }, tabs, panels);
-    // Once in the page: select the first day. The box grows and shrinks with the day
-    // shown (a busy day can hold 70 sessions; nothing scrolls inside the film box).
+    // Once in the page: select the first day. A long day's list scrolls inside the
+    // box after six and a half rows (B59; DECISIONS v3 (10d)); the tabs stay put.
     box.fit = () => buttons.length && select(0);
     return box;
   }
@@ -407,6 +412,19 @@
     }
     return false;
   }
+
+  // note:start
+  // The Wednesday note under the box title (B59; DECISIONS v3 (10f)). "All showings"
+  // shows it whenever a day in the view is unpublished. "Next 7 days" shows it only
+  // on Monday, Tuesday and Wednesday, Sydney time (`today` in data.json is Sydney's
+  // date): from Thursday the coming week is already published.
+  function showListNote(v, today, partial) {
+    if (!partial) return false;
+    if (v === "all") return true;
+    const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
+    return weekday >= 1 && weekday <= 3;
+  }
+  // note:end
 
   // The address can name a cinema, a film, or both (B48; DECISIONS v3 (9d)):
   // #cinema=<slug>, #film=<id>, #cinema=<slug>&film=<id>.
@@ -536,7 +554,7 @@
 
     boxTitle.textContent = VIEW_TITLES[view];
     listings.replaceChildren(boxTitle);
-    if (viewIsPartial(view)) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
+    if (showListNote(view, firstDay, viewIsPartial(view))) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
     pager = null;
     if (count) {
       pager = pagedList(listings, orderFilms(films, f.sort));
