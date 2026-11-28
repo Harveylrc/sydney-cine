@@ -74,6 +74,9 @@
   --nav-gap: 24px; /* phone; 28px on desktop */
   --box-pad: 16px; /* film box: 16px phone, 20px desktop */
   --poster-gap: 14px; /* poster to text: 14px phone, 18px desktop */
+  --times-pad: 12px 16px; /* times box: 12px 16px phone, 16px 20px desktop */
+  --time-width: 66px; /* session time column: 66px phone, 76px desktop */
+  --session-gap: 12px; /* 12px phone, 16px desktop */
 }
 
 @media (min-width: 900px) {
@@ -83,6 +86,9 @@
     --box-pad: 20px;
     --poster-gap: 18px;
     --size-pager: 14px;
+    --times-pad: 16px 20px;
+    --time-width: 76px;
+    --session-gap: 16px;
   }
 }
 
@@ -284,8 +290,12 @@ body.page-surface {
   padding: 12px 0;
   border-bottom: 1px solid var(--line); /* starts after the poster, stops short of the edge */
 }
-.film-row:last-child .body {
+.film:last-child .body,
+.film.open .body {
   border-bottom: 0;
+}
+.film.open .film-row .chevron {
+  transform: rotate(180deg);
 }
 .film-row .text {
   flex: 1;
@@ -322,6 +332,104 @@ body.page-surface {
 }
 .count-wide {
   display: none;
+}
+
+/* Unpublished-days note (DECISIONS v3 (3), Q5) */
+.list-note,
+.times .note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.list-note {
+  padding: 12px var(--box-pad) 0;
+}
+
+/* Times box (frames *-showings-times-open) */
+.times {
+  margin: 0 var(--box-pad) 12px;
+  padding: var(--times-pad);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.day-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.day-tabs [role="tab"] {
+  position: relative; /* keeps the hidden screen-reader text inside the tab row */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin: 0 22px -1px 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.day-tabs [role="tab"][aria-selected="true"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.day-tabs .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-62);
+}
+.day-panels {
+  padding-top: 4px;
+}
+.times .note {
+  padding: 10px 0 2px;
+}
+.sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sessions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  padding: 10px 0;
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+}
+.sessions .time {
+  flex: none;
+  width: var(--time-width);
+  color: var(--ink);
+  text-decoration: none;
+}
+.sessions a.time:hover {
+  text-decoration: underline;
+}
+.sessions .where {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessions .tags {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--size-tag);
+  letter-spacing: 0.02em;
+  color: var(--ink-62);
 }
 
 .pager {
@@ -409,6 +517,9 @@ body.page-surface {
   }
   .film-box h2 {
     padding: 22px 0 14px;
+  }
+  .times {
+    margin-bottom: 16px;
   }
   .film-row .body {
     gap: 24px;

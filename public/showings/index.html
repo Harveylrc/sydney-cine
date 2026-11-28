@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon-512.png?v=5" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=5">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=097a1c13">
+<link rel="stylesheet" href="/site.css?v=d7641391">
 </head>
 <body class="page-surface">
 <header class="site-header">
@@ -43,6 +43,7 @@
   let filmsById = new Map();
   let thisYear = new Date().getFullYear();
   let unfiltered = new Map(); // view -> film id -> all its showings in that view, for ranking
+  let byFilm = new Map(); // film id -> all its showings in start order, for its times box
   let view = "week"; // "week": the next 7 days; "all": all showings (B24)
 
   // Element helper: text is always set as text, never parsed as HTML.
@@ -181,22 +182,132 @@
   const POSTER = "https://image.tmdb.org/t/p/w185"; // sharp at 60×90 (DECISIONS v3 (9b))
   let details = {};
 
-  // A row: poster; title; `year · director`; "N sessions · M cinemas" (a third line on
-  // phones, at the right on desktop); a down arrow. Opening is B45.
+  // A row: poster; title; `year · director` (`· runtime` while open); "N sessions ·
+  // M cinemas" (a third line on phones, at the right on desktop); a down arrow that
+  // flips while open. Tapping the row opens its times box in place beneath it; one
+  // row is open at a time; tapping again or Esc closes it (B45).
+  let rowCount = 0;
+  let openRow = null; // { id, close(), button } of the row that is open
   function filmRow(film, showings) {
     const extra = details[film.id] || {};
     const poster = extra.poster_path
       ? el("img", { class: "poster", src: POSTER + extra.poster_path, alt: "", width: "60", height: "90", loading: "lazy", decoding: "async" })
       : el("span", { class: "poster", "aria-hidden": "true" });
-    const meta = [film.year, film.director].filter(Boolean).join(" · ");
+    const meta = el("span", { class: "meta", text: [film.year, film.director].filter(Boolean).join(" · ") });
+    const runtime = extra.runtime
+      ? el("span", { class: "runtime", text: `${meta.textContent ? " · " : ""}${extra.runtime} min`, hidden: "" })
+      : null;
+    if (runtime) meta.append(runtime);
     const count = countText(showings);
     const text = el("span", { class: "text" }, el("span", { class: "title", text: film.title }));
-    if (meta) text.append(el("span", { class: "meta", text: meta }));
+    if (meta.textContent) text.append(meta);
     text.append(el("span", { class: "count count-narrow", text: count }));
     const body = el("span", { class: "body" }, text,
       el("span", { class: "count count-wide", text: count }),
       chevron("M4 6l4 4 4-4", "chevron"));
-    return el("button", { type: "button", class: "film-row", "aria-expanded": "false", "data-film": film.id }, poster, body);
+    const detailId = `times-${++rowCount}`;
+    const button = el("button", { type: "button", class: "film-row", "aria-expanded": "false", "aria-controls": detailId }, poster, body);
+    const wrap = el("div", { class: "film", "data-film": film.id }, button);
+
+    let detail = null; // built on first open
+    function setOpen(open) {
+      if (open && openRow && openRow.id !== film.id) openRow.close();
+      if (open && !detail) {
+        wrap.append((detail = timesBox(film, detailId)));
+        detail.fit();
+      }
+      if (detail) detail.hidden = !open;
+      if (runtime) runtime.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      wrap.classList.toggle("open", open);
+      if (open) openRow = { id: film.id, close: () => setOpen(false), button };
+      else if (openRow && openRow.id === film.id) openRow = null;
+      // The address names the film that is open, so it can be shared; no history entry.
+      if (open) writeHash(film.id);
+      else if (hashFilm() === film.id) writeHash(null);
+    }
+    wrap.open = () => setOpen(true);
+    button.addEventListener("click", () => setOpen(button.getAttribute("aria-expanded") !== "true"));
+    return wrap;
+  }
+
+  const safeUrl = (url) => (url && /^https?:\/\//.test(url) ? url : null);
+
+  // One line per session: `time · cinema · tags`; the time is the booking link.
+  function sessionList(showings) {
+    const list = el("ul", { class: "sessions" });
+    for (const s of showings) {
+      const url = safeUrl(s.booking_url);
+      const time = url
+        ? el("a", { class: "time", href: url, rel: "noopener", target: "_blank", text: s.time })
+        : el("span", { class: "time", text: s.time });
+      const row = el("li", {}, time, el("span", { class: "where", text: venueName(s.venue) }));
+      if (s.attributes && s.attributes.length) row.append(el("span", { class: "tags", text: s.attributes.join(" · ") }));
+      list.append(row);
+    }
+    return list;
+  }
+
+  const tabLabel = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", timeZone: "UTC" });
+
+  // The times box: a tab per day that has sessions in the current view (with a
+  // cinema chosen, only its sessions, as before: B19b), first one selected; under the
+  // tabs that day's sessions. A day not fully published yet gets a dot on its tab and
+  // the Wednesday note above its sessions (DECISIONS v3 (3), Q5).
+  function timesBox(film, id) {
+    const byDay = new Map();
+    const cinema = currentFilters().cinema;
+    for (const s of byFilm.get(film.id) || []) {
+      if (!inView(s, view)) continue;
+      if (cinema && !cinemaMatches(s.venue, cinema)) continue;
+      if (!byDay.has(s.day)) byDay.set(s.day, []);
+      byDay.get(s.day).push(s);
+    }
+    const days = [...byDay.keys()];
+    const tabs = el("div", { class: "day-tabs", role: "tablist", "aria-label": `Days for ${film.title}` });
+    const panels = el("div", { class: "day-panels" });
+    const buttons = days.map((d, i) => {
+      // A retrospective, festival or special screening is programmed ahead, so a day
+      // where all of this film's sessions are one of those gets no dot.
+      const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type));
+      const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}` });
+      if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
+      panel.append(sessionList(byDay.get(d)));
+      panels.append(panel);
+      const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, tabLabel(d));
+      if (dotted) {
+        tab.append(el("span", { class: "dot", "aria-hidden": "true" }),
+          el("span", { class: "sr-only", text: " (not fully published yet)" }));
+      }
+      tab.addEventListener("click", () => select(i));
+      tabs.append(tab);
+      return tab;
+    });
+    function select(i, focus = false) {
+      buttons.forEach((b, j) => {
+        b.setAttribute("aria-selected", String(i === j));
+        b.tabIndex = i === j ? 0 : -1;
+        panels.children[j].hidden = i !== j;
+      });
+      const tab = buttons[i];
+      if (tab.offsetLeft < tabs.scrollLeft || tab.offsetLeft + tab.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+        tabs.scrollLeft = tab.offsetLeft - 16;
+      }
+      if (focus) tab.focus();
+    }
+    tabs.addEventListener("keydown", (e) => {
+      const now = buttons.findIndex((b) => b.getAttribute("aria-selected") === "true");
+      const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: buttons.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select((to + buttons.length) % buttons.length, true);
+    });
+    const box = el("div", { class: "times", id }, tabs, panels);
+    // Once in the page: select the first day. The box grows and shrinks with the day
+    // shown (a busy day can hold 70 sessions; nothing scrolls inside the film box).
+    box.fit = () => buttons.length && select(0);
+    return box;
   }
 
   // Views (DECISIONS 2026-11-01): "Next 7 days" is today and the next 6 days,
@@ -208,30 +319,63 @@
   let weekEnd = null; // the last day of "Next 7 days"
   const VIEW_TITLES = { week: "Next 7 days", all: "All showings" };
   const inView = (s, v) => v === "all" || s.day <= weekEnd;
+  const HORIZON_DAYS = 14; // as export.py
+
+  // Unpublished days (B10d, B34; DECISIONS v3 (3), Q5), rules unchanged.
+  const PARTIAL_NOTE = "Most cinemas publish the following week's sessions on Wednesday.";
+  // Not for retrospectives, festivals or special events (the Type filter on one of
+  // those): they're programmed well ahead, not on the chains' Wednesday cycle.
+  const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
+  const plannedAheadOnly = () => PLANNED_AHEAD.has(filters.type);
+  const isPartial = (day) =>
+    !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
+  // The note also goes under the box title when any day in the view is partial or
+  // has no sessions yet.
+  function viewIsPartial(v) {
+    if (plannedAheadOnly()) return false;
+    const last = v === "all" ? addDays(firstDay, HORIZON_DAYS - 1) : weekEnd;
+    for (let d = firstDay; d <= last; d = addDays(d, 1)) {
+      if (!data.days || !data.days[d] || data.days[d].partial) return true;
+    }
+    return false;
+  }
 
   const hashFilm = () => {
     const m = location.hash.match(/^#film=(.+)$/);
     return m ? decodeURIComponent(m[1]) : null;
   };
+  function writeHash(id) {
+    history.replaceState(null, "", id ? "#film=" + encodeURIComponent(id) : location.pathname + location.search);
+  }
 
-  // #film=<id>: turn to the page the film is on and bring its row into view; a film
-  // not in the next 7 days is looked for in All showings. (Opening the row is B45.)
+  // #film=<id>: open that film's row, turning to the page it is on; a film not in the
+  // next 7 days is looked for in All showings.
   function openFromHash() {
     const id = hashFilm();
     const find = () => {
       const at = id && pager ? pager.ordered.findIndex((o) => o.film.id === id) : -1;
       if (at < 0) return null;
       pager.show(Math.floor(at / perPage) + 1);
-      return listings.querySelector(`.film-row[data-film="${CSS.escape(id)}"]`);
+      return listings.querySelector(`.film[data-film="${CSS.escape(id)}"]`);
     };
     let row = find();
     if (!row && id && view === "week") {
       setView("all");
       row = find();
     }
-    if (row) row.scrollIntoView({ block: "start" });
+    if (!row) return;
+    row.open();
+    row.scrollIntoView({ block: "start" });
   }
   window.addEventListener("hashchange", () => data && openFromHash());
+
+  // Esc closes the open row and puts the keyboard back on it.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !openRow) return;
+    const { button } = openRow;
+    openRow.close();
+    button.focus();
+  });
 
   // Pagination (B26, B33; DECISIONS 2026-11-01 v2.1.1 (3)): `perPage` films at a time,
   // after sort and filters. Each view keeps its own page. 5/10/20 (default 10) is one
@@ -281,6 +425,7 @@
       current = pageOf[view] = Math.min(Math.max(n, 1), pages);
       const from = (current - 1) * perPage;
       const shown = ordered.slice(from, from + perPage);
+      openRow = null; // the open row, if any, leaves with its page
       rows.replaceChildren(...shown.map(({ film, showings }) => filmRow(film, showings)));
       range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
       prev.disabled = current === 1;
@@ -313,6 +458,7 @@
 
     boxTitle.textContent = VIEW_TITLES[view];
     listings.replaceChildren(boxTitle);
+    if (viewIsPartial(view)) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
     pager = null;
     if (count) {
       pager = pagedList(listings, orderFilms(films, f.sort));
@@ -352,7 +498,10 @@
           if (!films.has(s.film)) films.set(s.film, []);
           films.get(s.film).push(s);
         }
+        if (!byFilm.has(s.film)) byFilm.set(s.film, []);
+        byFilm.get(s.film).push(s);
       }
+      for (const showings of byFilm.values()) showings.sort((a, b) => a.start.localeCompare(b.start));
       cinemaNames = [...new Set(data.showings.map((s) => venueName(s.venue)))]
         .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
         .map((name, rank) => ({ name, key: fold(name), rank }));
