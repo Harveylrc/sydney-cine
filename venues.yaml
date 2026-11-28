@@ -63,7 +63,7 @@ venues:
 - {slug: golden-age, name: Golden Age, lga: City of Sydney, region: City, screens: 1, suburb: Surry Hills, website: "https://www.ourgoldenage.com.au/", at: [-33.8794, 151.2112]}
 - {slug: roseville, name: Roseville Cinemas, lga: Ku-ring-gai, region: North, screens: 2, suburb: Roseville, website: "https://rosevillecinemas.com.au/", at: [-33.7844, 151.1763]}
 
-- {slug: event-bondi, name: Event Bondi, lga: Waverley, region: East, screens: 11, closed: true, suburb: Bondi Junction, website: "https://www.eventcinemas.com.au/cinema/bondi", at: [-33.8923, 151.2509]}  # refurbishment; remove when it reopens
+- {slug: event-bondi, name: Event Bondi Junction, lga: Waverley, region: East, screens: 11, closed: true, suburb: Bondi Junction, website: "https://www.eventcinemas.com.au/cinema/bondi", at: [-33.8923, 151.2509]}  # refurbishment; remove when it reopens
 - {slug: event-burwood, name: Event Burwood, lga: Burwood, region: Inner West, screens: 12, suburb: Burwood, website: "https://www.eventcinemas.com.au/cinema/burwood", at: [-33.8753, 151.1049]}
 - {slug: event-campbelltown, name: Event Campbelltown, lga: Campbelltown, region: South West, screens: 11, suburb: Campbelltown, website: "https://www.eventcinemas.com.au/cinema/campbelltown", at: [-34.0726, 150.7977]}
 - {slug: event-castle-hill, name: Event Castle Hill, lga: The Hills, region: Parramatta & Hills, screens: 15, suburb: Castle Hill, website: "https://www.eventcinemas.com.au/cinema/castle-hill", at: [-33.732, 151.0043]}
