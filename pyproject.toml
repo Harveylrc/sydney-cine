@@ -13,3 +13,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# JavaScript for node lives in strings here; its lines follow JS, not Python.
+"tests/test_worker.py" = ["E501"]

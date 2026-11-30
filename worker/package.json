@@ -1,0 +1,12 @@
+{
+  "name": "sydney-cine-watchlist",
+  "private": true,
+  "type": "module",
+  "description": "Reads one page of a public Letterboxd watchlist for sydneycinema.com (B71).",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "3.114.17"
+  }
+}
