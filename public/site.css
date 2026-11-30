@@ -686,8 +686,8 @@ body.page-surface {
   padding: 12px 0;
   border-bottom: 1px solid var(--line); /* starts after the poster, stops short of the edge */
 }
-/* The last row keeps its line too, above the pager (Harvey, 2026-11-30): every
-   film is underlined. An open row's times box takes the place of its line. */
+/* Lines divide films: none under the last one (Harvey, 2026-11-30, v3.1 (12)). */
+.film:last-child .body,
 .film.open .body {
   border-bottom: 0;
 }
@@ -1231,15 +1231,15 @@ body.map-page {
   align-items: center;
   gap: 12px;
   height: 40px;
-  border-top: 1px solid var(--line);
   color: var(--ink);
   font-size: var(--size-control);
   letter-spacing: var(--track-small);
   text-decoration: none;
 }
-/* Every film is underlined, the last one too (Harvey, 2026-11-30). */
-.card-films li:last-child a {
-  border-bottom: 1px solid var(--line);
+/* Lines divide films: none above the first or under the last (Harvey,
+   2026-11-30, v3.1 (12)); "Next 7 days" above is enough of a heading. */
+.card-films li + li a {
+  border-top: 1px solid var(--line);
 }
 .card-films a:hover .card-film {
   text-decoration: underline;
