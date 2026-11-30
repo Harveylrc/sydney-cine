@@ -56,3 +56,10 @@ connection with `make reading-refresh` about once a week (it commits and pushes
 the file); a copy over 8 days old is ignored and Reading shows nothing.
 Locally, the same keys go in `.env` (see `.env.example`); `make check` runs
 the linter and tests, and `python export.py` builds `public/data.json`.
+
+## The watchlist helper (worker/)
+
+One small Cloudflare Worker at `watchlist.sydneycinema.com` reads one page of a
+member's public Letterboxd watchlist for the site (B71). It keeps nothing and
+logs nothing. To change it: edit `worker/src/`, run `make check`, then
+`cd worker && npx wrangler deploy` (signed in once with `npx wrangler login`).

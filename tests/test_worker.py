@@ -83,12 +83,15 @@ const again = await handle(ask("?user=tdore&page=1"), { fetchImpl, cache });
 const body = await first.json();
 return { status: first.status, films: body.films.length, next: body.next, asked,
   cors: first.headers.get("Access-Control-Allow-Origin"), cacheControl: first.headers.get("Cache-Control"),
+  kept: [...cache.store.values()][0].headers.get("Cache-Control"),
   againStatus: again.status, againFilms: (await again.json()).films.length, againCors: again.headers.get("Access-Control-Allow-Origin") };
 """
     )
     assert out["status"] == 200 and out["films"] == 28 and out["next"] is True
     assert out["cors"] == "https://sydneycinema.com"
-    assert out["cacheControl"] == "public, max-age=600"
+    # Browsers keep nothing; Cloudflare's cache keeps the answer for ten minutes.
+    assert out["cacheControl"] == "no-store"
+    assert out["kept"] == "public, max-age=600"
     # The second ask came from the cache: Letterboxd was asked once, with our User-Agent,
     # one page, redirects not followed.
     assert out["asked"] == [

@@ -19,14 +19,17 @@ const LETTERBOXD = "https://letterboxd.com";
 const ORIGINS = new Set(["https://sydneycinema.com", "https://www.sydneycinema.com"]);
 const CACHE_SECONDS = 600;
 
-function answer(body, status, origin, cache = false) {
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": cache ? `public, max-age=${CACHE_SECONDS}` : "no-store",
-    Vary: "Origin",
-  };
+// Browsers keep no copy ("no-store"; Cloudflare's own browser-cache setting would
+// otherwise stretch it to hours): the ten-minute copy is kept by Cloudflare only.
+function answer(body, status, origin) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", Vary: "Origin" };
   if (origin) headers["Access-Control-Allow-Origin"] = origin;
   return new Response(JSON.stringify(body), { status, headers });
+}
+async function keep(cache, key, response) {
+  const body = await response.clone().text();
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${CACHE_SECONDS}` };
+  await cache.put(key, new Response(body, { status: response.status, headers }));
 }
 
 // fetchImpl and cache are passed in so the tests can stand in for the network.
@@ -49,10 +52,7 @@ export async function handle(request, { fetchImpl = fetch, cache = caches.defaul
   // One cache entry per member and page (names are not case-sensitive on Letterboxd).
   const key = new Request(`https://watchlist.sydneycinema.com/?user=${user.toLowerCase()}&page=${page}`);
   const cached = await cache.match(key);
-  if (cached) {
-    const body = await cached.text();
-    return new Response(body, { status: cached.status, headers: { ...Object.fromEntries(cached.headers), "Access-Control-Allow-Origin": origin } });
-  }
+  if (cached) return answer(JSON.parse(await cached.text()), cached.status, origin);
 
   const get = (path, cf) =>
     fetchImpl(LETTERBOXD + path, { headers: { "User-Agent": USER_AGENT }, redirect: "manual", cf });
@@ -70,7 +70,7 @@ export async function handle(request, { fetchImpl = fetch, cache = caches.defaul
     const body = await response.text();
     if (refusal(response.status, response.headers, body)) return answer({ error: "refused" }, 503, origin);
     if (response.status === 404) {
-      result = answer({ error: "not-found" }, 404, origin, true);
+      result = answer({ error: "not-found" }, 404, origin);
     } else if (response.status !== 200) {
       return answer({ error: "unavailable" }, 502, origin);
     } else {
@@ -78,17 +78,15 @@ export async function handle(request, { fetchImpl = fetch, cache = caches.defaul
       if (!isWatchlist) return answer({ error: "unavailable" }, 502, origin);
       // A private watchlist shows no poster grid and says so.
       if (!films.length && /is private|private watchlist/i.test(body)) {
-        result = answer({ error: "private" }, 403, origin, true);
+        result = answer({ error: "private" }, 403, origin);
       } else {
-        result = answer({ films, next }, 200, origin, true);
+        result = answer({ films, next }, 200, origin);
       }
     }
   } catch {
     return answer({ error: "unavailable" }, 502, origin);
   }
-  const stored = result.clone();
-  stored.headers.delete("Access-Control-Allow-Origin");
-  await cache.put(key, stored);
+  await keep(cache, key, result);
   return result;
 }
 
