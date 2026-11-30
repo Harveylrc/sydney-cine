@@ -120,7 +120,14 @@ return asked.map((a) => a[0]);
 
 @pytest.mark.parametrize(
     "origin",
-    [None, "https://example.com", "http://sydneycinema.com", "https://sydneycinema.com.evil.io"],
+    [
+        None,
+        "https://example.com",
+        "http://sydneycinema.com",
+        "https://sydneycinema.com.evil.io",
+        "https://e2270a10.sydneycinema.pages.dev",  # a branch preview
+        "https://sydneycinema.pages.dev.evil.io",
+    ],
 )
 def test_only_sydneycinema_com(origin):
     out = node(
@@ -194,3 +201,15 @@ def test_worker_logs_nothing():
     for f in (ROOT / "worker" / "src").glob("*.js"):
         assert "console." not in f.read_text(), f
     assert "enabled = false" in (ROOT / "worker" / "wrangler.toml").read_text()
+
+
+def test_cloudflare_pages_address_is_let_in():
+    """B79: the Cloudflare Pages copy of the site may use the watchlist too."""
+    out = node(
+        """
+const { fetchImpl } = site({ "/robots.txt": [200, ROBOTS, {}], "/tdore/watchlist/": [200, FIXTURE, {}] });
+const r = await handle(ask("?user=tdore", "https://sydneycinema.pages.dev"), { fetchImpl, cache: memoryCache() });
+return [r.status, r.headers.get("Access-Control-Allow-Origin")];
+"""
+    )
+    assert out == [200, "https://sydneycinema.pages.dev"]

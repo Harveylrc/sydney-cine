@@ -35,6 +35,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} # only to test whether it is set
     timeout-minutes: 60
     outputs:
       run: ${{ steps.clock.outputs.run }}
@@ -132,6 +134,18 @@ jobs:
         if: steps.clock.outputs.run == 'true'
         with:
           path: public
+
+      # B79: the same files to Cloudflare Pages as well (sydneycinema.pages.dev, a
+      # preview until B80). Needs the repository secrets CLOUDFLARE_API_TOKEN (made by
+      # Harvey: Cloudflare Pages, Edit) and CLOUDFLARE_ACCOUNT_ID. Skipped without the
+      # token; a failure here never stops the GitHub Pages publish.
+      - name: Publish to Cloudflare Pages
+        if: steps.clock.outputs.run == 'true' && env.CF_TOKEN != ''
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@3.114.17 pages deploy public --project-name=sydneycinema --branch=main --commit-dirty=true
 
   deploy:
     needs: build
