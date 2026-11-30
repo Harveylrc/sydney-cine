@@ -205,3 +205,17 @@ def test_favicon_is_the_projected_screen():
             assert tuple(rows[py][px * channels : px * channels + 3]) == colour, (n, x, y)
     assert HTML.count("png?v=7") == 3
     assert "png?v=6" not in HTML
+
+
+def test_filters_fields_and_drop_downs():
+    """B67: no built-in pickers left; every drop-down is the one form. B68: the
+    fields run two to a row on phones (Film | Director, Cinema | Type, Date | Region),
+    and Region is a drop-down there."""
+    assert "<select" not in HTML
+    form = HTML[HTML.index('<form id="filters"') : HTML.index("</form>")]
+    ids = re.findall(r'<(?:input|button) [^>]*id="(f-[a-z-]+)"', form)
+    assert ids[:6] == ["f-film", "f-director", "f-cinema", "f-type", "f-day", "f-region-pick"]
+    for menu in ("type-menu", "day-menu", "region-menu"):
+        assert f'class="menu menu-fixed" id="{menu}" role="menu"' in HTML, menu
+    assert 'id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true"' in HTML
+    assert '.menu [role^="menuitem"] + ' not in CSS  # no lines between options
