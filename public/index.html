@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Asked for before anything else on the page (B74; DECISIONS v3.2): data.json,
+  // shared by Showings and the Map (B62), and films.json (posters and running times;
+  // optional). These are the only requests for them: the page's scripts use these.
+  window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
+  window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+</script>
 <title>Showings | Sydney Cinema Guide</title>
 <meta name="description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
 <link rel="canonical" href="https://sydneycinema.com/">
@@ -17,8 +29,1454 @@
 <link rel="icon" href="/favicon-32.png?v=7" sizes="32x32" type="image/png">
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
+<!-- Posters come from TMDB: open that connection while the data is on its way (B74). -->
+<link rel="preconnect" href="https://image.tmdb.org">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=20a8f132">
+<!-- public/site.css, copied in by `make stamp`: edit site.css, not this (B74). -->
+<style id="site-css">
+/* sydney-cine v3: shared tokens, font and base rules (DECISIONS 2026-11-28 v3 (2)).
+   Every colour and font value used by the v3 pages lives in :root below. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9,
+    U+20AB;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Font */
+  --font: "Inter", system-ui, sans-serif;
+  --weight: 400;
+
+  /* Colours */
+  --ink: #181d16;
+  --ink-62: rgba(24, 29, 22, 0.62); /* secondary text */
+  --line: rgba(24, 29, 22, 0.13); /* dividers, header rule */
+  --outline: rgba(24, 29, 22, 0.08); /* borders */
+  --surface: #f5f5f4;
+  --white: #ffffff;
+  --blue: #3f8ef7; /* selected only */
+  --yellow: #f8d748; /* cinema dots, status dot, favicon */
+  --ink-30: rgba(24, 29, 22, 0.3); /* disabled controls */
+  /* Map (B53). Roads are the ink at a strength, mixed onto white land in
+     advance (solid, so crossing roads don't darken where they overlap). */
+  --map-land: #ffffff;
+  --map-sea: #f5f5f4;
+  --map-road-10: #e8e8e8; /* ink 10% */
+  --map-road-5: #f3f4f3; /* ink 5% */
+  --map-region: rgba(24, 29, 22, 0.3); /* region names */
+
+  /* Shadows */
+  --shadow-rest: 0 1px 2px rgba(24, 29, 22, 0.06);
+  --shadow-float: 0 16px 40px rgba(24, 29, 22, 0.14);
+
+  /* Sizes */
+  --size-nav: 26px;
+  --size-box-title: 20px;
+  --size-panel-title: 22px; /* Filters title on phones; box-title size on desktop */
+  --size-body: 17px; /* film title, About copy */
+  --size-control: 15px; /* controls, sessions, menu options */
+  --size-small: 14px; /* details, labels, counts */
+  --size-tag: 12px;
+  --size-pager: 13px; /* the pager, phone only, so it fits on one line; 14px on desktop */
+  --size-map-region: 15px; /* region names on the map */
+  --track-map-region: 2.4px;
+  --track-tight: -0.03em; /* nav, box titles */
+  --track-small: -0.01em; /* small text */
+
+  /* Corners */
+  --radius-control: 10px; /* every button and input; times box */
+  --radius-box: 12px; /* film box, menus */
+  --radius-card: 18px; /* floating cards */
+  --radius-poster: 6px;
+
+  /* Layout */
+  --gutter: 20px; /* phone; 32px on desktop */
+  --nav-gap: 24px; /* phone; 28px on desktop */
+  --box-pad: 16px; /* film box: 16px phone, 20px desktop */
+  --poster-gap: 14px; /* poster to text: 14px phone, 18px desktop */
+  --times-pad: 4px 16px; /* times box: 4px 16px phone, 6px 20px desktop */
+  --gap-controls: 12px; /* header line to the Showings buttons: 12px phone, 16px desktop */
+  --gap-box: 12px; /* buttons to the film box, and to the top of every popup */
+  --gap-page-end: 12px; /* under the film box: 12px phone, 16px desktop */
+  --time-width: 66px; /* session time column: 66px phone, 76px desktop */
+  --session-row: 40px; /* one session line; the list shows 6.5 of them, then scrolls */
+  --session-gap: 12px; /* 12px phone, 16px desktop */
+  /* Inputs are 16px on phones: under that, iPhones zoom the page when a field is
+     tapped. 15px (the frames' size) on desktop. */
+  --size-input: 16px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 32px;
+    --nav-gap: 28px;
+    --box-pad: 20px;
+    --poster-gap: 18px;
+    --size-pager: 14px;
+    --times-pad: 6px 20px;
+    --gap-controls: 16px;
+    --gap-page-end: 16px;
+    --time-width: 76px;
+    --session-gap: 16px;
+    --size-input: 15px;
+  }
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* No visible scroll bars anywhere; scrolling still works. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-weight: var(--weight);
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* One weight everywhere: hierarchy by size and colour, never bold. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th,
+button,
+input,
+select,
+textarea {
+  font-weight: var(--weight);
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ink);
+}
+
+/* Blue, one rule (Harvey, 2026-12-01; DECISIONS v3.1 (16)): blue marks what is
+   open, in use or chosen, and is never a fill. Things with a border (the three
+   buttons, fields, region buttons) show it with a 1px blue line, buttons with blue
+   text too; things without one (menu options, day tabs, header links) with blue
+   text and their tick or underline; stars fill blue as a menu option's tick does.
+   The 2px ring below is only for moving around with the keyboard. */
+
+/* Keyboard focus: 2px blue ring set 2px off the control (v3 (9j)). */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Page backgrounds */
+body.page-surface {
+  background: var(--surface);
+}
+
+/* Shared header (frames phone-showings / desktop-showings) */
+.site-header {
+  margin: 0 var(--gutter);
+  padding-top: 28px;
+  border-bottom: 2px solid var(--line);
+}
+.site-nav {
+  display: flex;
+  gap: var(--nav-gap);
+  align-items: baseline;
+}
+.site-nav a {
+  font-size: var(--size-nav);
+  line-height: 1.2;
+  letter-spacing: var(--track-tight);
+  text-decoration: none;
+  color: var(--ink-62);
+  padding-bottom: 6px;
+  margin-bottom: -2px; /* the underline sits on the rule */
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover {
+  color: var(--ink);
+}
+.site-nav a[aria-current="page"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
+/* Visually hidden, still read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Showings (frames phone-showings / desktop-showings) ---- */
+.showings {
+  padding: 0 var(--gutter) var(--gap-page-end);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--gap-controls);
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px 0 22px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+  box-shadow: var(--shadow-rest);
+}
+.control[aria-expanded="true"] {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+/* The arrow points up while the button's menu or panel is open, the same turn as
+   a film row's arrow (B64); it follows aria-expanded however the popup closed. */
+.control[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.controls {
+  position: relative;
+  z-index: 5;
+}
+.control .bar {
+  margin: 0 8px;
+  color: var(--ink-30);
+}
+
+/* Filters panel (frames *-showings-filters-open). On phones (B68) a compact white
+   box floating under the three buttons, at the menus' top edge: no title row and
+   no ×, two fields to a row with the label inside. If it is taller than the room
+   below, the page's script caps its height and it scrolls inside (.scrolls). */
+.filters-panel {
+  position: absolute;
+  top: calc(100% + var(--gap-box)); /* level with the film box's top, like the menus */
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.filters-panel.scrolls {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.filters-panel[hidden] {
+  display: none;
+}
+.filters-panel:focus {
+  outline: none;
+}
+.panel-head {
+  display: none; /* phones; desktops show it */
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.panel-head .close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.panel-head .close svg {
+  width: 20px;
+  height: 20px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* Film | Director, Cinema | Type, Date | Region */
+  gap: 8px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field[hidden] {
+  display: none;
+}
+.field label,
+.field .label,
+.region-head span {
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+/* Phones: the label is spoken but not shown; the field's placeholder says it. */
+.field > label,
+.field > .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.field input,
+.pick {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-input);
+  letter-spacing: var(--track-small);
+}
+/* Typing in a field: its line turns blue, like an open drop-down (the ring is for
+   keyboard moves between controls, and a field shows it whenever it is focused). */
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
+.field input::placeholder {
+  color: var(--ink-62);
+}
+/* Type and Date (B67): a button that looks like the text fields and opens a
+   drop-down; "Any …" is grey like the fields' placeholders. */
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.pick .value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick.empty .value,
+.pick .chevron {
+  color: var(--ink-62);
+}
+.pick[aria-expanded="true"] {
+  border-color: var(--blue);
+}
+.pick[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.combo {
+  position: relative;
+}
+/* My watchlist (B72): the whole width of the fields, under them. */
+.fields .letterboxd {
+  grid-column: 1 / -1;
+}
+.lb-connect,
+.lb-connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lb-connect[hidden],
+.lb-connected[hidden] {
+  display: none;
+}
+.lb-connect input {
+  flex: 1;
+  min-width: 0;
+}
+.lb-button,
+.lb-toggle {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lb-button:disabled {
+  color: var(--ink-30);
+  cursor: default;
+}
+.lb-toggle[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.lb-text {
+  flex: none;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.lb-text:hover {
+  color: var(--ink);
+}
+.lb-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.35;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.lb-note[data-error] {
+  color: var(--ink);
+}
+
+/* Rating: five stars in a field (Harvey, 2026-12-01). Grey halves, blue when
+   chosen. */
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stars:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
+.star {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.star .half {
+  fill: var(--line);
+}
+.star .half.on {
+  fill: var(--blue);
+}
+.suggestions {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.suggestions[hidden] {
+  display: none;
+}
+.suggestions li {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.suggestions li[aria-selected="true"],
+.suggestions li:hover {
+  color: var(--blue);
+}
+.region {
+  display: none; /* phones use the Region drop-down; desktops show the buttons */
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.region[hidden],
+.region-info[hidden] {
+  display: none;
+}
+.region-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.region-head .info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.region-head .info[aria-expanded="true"] {
+  color: var(--blue);
+}
+.region-head .info svg {
+  width: 16px;
+  height: 16px;
+}
+.region-info {
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+}
+.region-info dl {
+  margin: 0;
+}
+.region-info dt {
+  color: var(--ink);
+}
+.region-info dd {
+  margin: 0 0 8px;
+  color: var(--ink-62);
+}
+.region-info dd:last-child {
+  margin-bottom: 0;
+}
+.region-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.region-buttons button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.region-buttons button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.panel-actions button {
+  flex: 1;
+  height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: var(--radius-control);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.panel-actions .clear {
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--ink);
+}
+.panel-actions .show {
+  border: 0;
+  background: var(--ink);
+  color: var(--white);
+}
+
+/* Drop-downs, one form for all (B67; DECISIONS v3.1 (3)): View, Sort, per page,
+   Type, Date. 40px options, no lines between them, the chosen one blue with a tick
+   at its left; every row keeps the tick's room so the words line up. */
+.menu-wrap {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--gap-box)); /* level with the film box's top */
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  padding: 4px 8px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.menu[hidden] {
+  display: none;
+}
+.menu-right {
+  left: auto;
+  right: 0;
+}
+.menu [role^="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu [aria-checked="true"] {
+  color: var(--blue);
+}
+.menu .tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+}
+.menu [aria-checked="true"] .tick {
+  visibility: visible;
+}
+.option-text {
+  display: flex;
+  flex-direction: column;
+}
+/* Region on phones: each region's council areas under its name (B68). */
+.menu .has-sub {
+  align-items: flex-start;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  white-space: normal;
+}
+.menu .has-sub .tick {
+  margin-top: 2px;
+}
+.option-text .sub {
+  font-size: var(--size-small);
+  line-height: 1.35;
+  color: var(--ink-62);
+}
+#region-menu {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+}
+/* In Filters: placed in the window by the page's script (top, left, height). */
+.menu-fixed {
+  position: fixed;
+  top: auto;
+  left: auto;
+  z-index: 50;
+  min-width: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Movies shown per page: opens upwards from the pager. */
+.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  min-width: 120px;
+}
+
+.film-box {
+  margin-top: var(--gap-box);
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+}
+.film-box h2 {
+  margin: 0 var(--box-pad);
+  padding: 18px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--size-box-title);
+  line-height: 1.3;
+  letter-spacing: var(--track-tight);
+}
+.film-box .empty {
+  margin: 0;
+  padding: 18px var(--box-pad);
+  font-size: var(--size-control);
+  color: var(--ink-62);
+}
+
+.film-row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  padding: 0 0 0 var(--box-pad);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.poster {
+  flex: none;
+  width: 60px;
+  height: 90px;
+  margin: 12px 0;
+  border-radius: var(--radius-poster);
+  background: var(--surface);
+  object-fit: cover;
+}
+.film-row .body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--box-pad) 0 var(--poster-gap);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line); /* starts after the poster, stops short of the edge */
+}
+/* Lines divide films: none under the last one (Harvey, 2026-11-30, v3.1 (12)). */
+.film:last-child .body,
+.film.open .body {
+  border-bottom: 0;
+}
+.film.open .film-row .chevron {
+  transform: rotate(180deg);
+}
+.film-row .text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.film-row .title {
+  font-size: var(--size-body);
+  line-height: 1.3;
+  letter-spacing: var(--track-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film-row .meta,
+.film-row .count {
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+/* The details line (B70): year and director give way ("…"); runtime and rating
+   never do. */
+.film-row .meta {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.film-row .meta-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film-row .meta .runtime,
+.film-row .meta .rating {
+  flex: none;
+  white-space: pre;
+}
+.film-row .count {
+  flex: none;
+}
+.film-row .chevron {
+  color: var(--ink-62);
+}
+.count-wide {
+  display: none;
+}
+
+/* Unpublished-days note (DECISIONS v3 (3), Q5) */
+.list-note,
+.times .note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.list-note {
+  padding: 12px var(--box-pad) 0;
+}
+
+/* Times box (frames *-showings-times-open) */
+.times {
+  margin: 0 var(--box-pad) 12px;
+  padding: var(--times-pad);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.day-tabs {
+  display: flex;
+  overflow-x: auto;
+  /* The grey line is drawn inside the row (not as its border): a row that scrolls
+     sideways clips whatever reaches into its border, which cut the selected day's
+     blue line off above the grey one. */
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.day-tabs [role="tab"] {
+  position: relative; /* keeps the hidden screen-reader text inside the tab row */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin: 0 22px 0 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent; /* the selected day's blue line replaces the grey one */
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.day-tabs [role="tab"][aria-selected="true"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.day-tabs .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-62);
+}
+.day-panels {
+  padding-top: 4px;
+}
+.times .note {
+  padding: 10px 0 2px;
+}
+/* A long day scrolls inside the box after six and a half lines (the half line
+   shows there is more), with no visible scroll bar (B59). */
+.sessions {
+  max-height: calc(6.5 * var(--session-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sessions::-webkit-scrollbar {
+  display: none;
+}
+.sessions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  height: var(--session-row);
+  padding: 10px 0;
+  font-size: var(--size-control);
+  line-height: 20px;
+  letter-spacing: var(--track-small);
+}
+.sessions .session {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sessions a.session:hover .time,
+.sessions a.session:hover .where,
+.sessions a.session:focus-visible .time,
+.sessions a.session:focus-visible .where {
+  text-decoration: underline;
+}
+.sessions .time {
+  flex: none;
+  width: var(--time-width);
+}
+.sessions .where {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessions .tags {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--size-tag);
+  letter-spacing: 0.02em;
+  color: var(--ink-62);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 4px 12px 14px;
+  font-size: var(--size-pager);
+  letter-spacing: var(--track-small);
+}
+.per-page {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-62);
+}
+.per-page-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-pager);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.per-page-button svg {
+  width: 14px;
+  height: 14px;
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  color: var(--ink);
+}
+.pages .range {
+  margin-right: 2px;
+}
+.pages button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pages button:disabled {
+  color: var(--ink-30);
+  cursor: default;
+}
+.pages svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 900px) {
+  .showings {
+    max-width: calc(880px + 2 * var(--gutter));
+    margin: 0 auto;
+    padding-bottom: var(--gap-page-end);
+  }
+  .filters-panel {
+    right: auto;
+    width: 640px;
+    max-width: 100%;
+    padding: 24px;
+  }
+  .panel-head {
+    display: flex;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: var(--size-box-title);
+  }
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .field > label,
+  .field > .label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+  .field-region {
+    display: none;
+  }
+  .region {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .panel-actions {
+    margin-top: 24px;
+  }
+  .panel-actions button {
+    flex: none;
+    height: 48px;
+    padding: 0 22px;
+  }
+  .film-box h2 {
+    padding: 22px 0 14px;
+  }
+  .times {
+    margin-bottom: 16px;
+  }
+  .film-row .body {
+    gap: 24px;
+  }
+  .count-narrow {
+    display: none;
+  }
+  .count-wide {
+    display: block;
+  }
+  .pager {
+    gap: 16px;
+    padding: 14px 12px 14px 20px;
+  }
+  .per-page {
+    gap: 6px;
+  }
+  .per-page-button {
+    padding: 0 4px;
+  }
+  .pages {
+    gap: 4px;
+  }
+  .pages .range {
+    margin-right: 8px;
+  }
+  .pages button {
+    width: 36px;
+  }
+}
+
+/* ---- About (frames phone-about / desktop-about) ---- */
+/* The page is a column as tall as the window: header, copy, then the "Updated"
+   line at the bottom. On a short screen the page scrolls and the line stays below
+   the copy, never on top of it. */
+body.about-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.site-header {
+  flex: none;
+}
+.about {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 32px var(--gutter) 0;
+}
+.about-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 560px;
+}
+.about-copy p {
+  margin: 0;
+  font-size: var(--size-body);
+  line-height: 1.65;
+  letter-spacing: var(--track-small);
+}
+.updated {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px var(--gutter) 20px;
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+}
+.updated .dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+@media (min-width: 900px) {
+  /* Centred on desktop (Harvey, 2026-11-30, after B66 had it against the left). */
+  .about {
+    align-items: center;
+    justify-content: center;
+    padding: 32px var(--gutter) 56px;
+  }
+  .about-copy {
+    width: 100%;
+    gap: 24px;
+  }
+  .updated {
+    margin: 0 var(--gutter) 28px;
+  }
+}
+
+/* ---- Map (B52, B53) ---- */
+/* The map fills the window; the header sits over it (frames phone-map /
+   desktop-map) and the page itself never scrolls. */
+body.map-page {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.map-page .site-header {
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  right: var(--gutter);
+  margin: 0;
+  z-index: 2;
+  pointer-events: none; /* the map under the header still drags */
+}
+.map-page .site-nav a {
+  pointer-events: auto;
+}
+.map-main {
+  position: absolute;
+  inset: 0;
+}
+.map {
+  position: absolute;
+  inset: 0;
+  background: var(--map-sea);
+}
+
+/* Labels: region names, ordinary text placed at coordinates
+   (public/map/labels.json). They never catch a tap. */
+.map-label {
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+}
+.map-region {
+  font-size: var(--size-map-region);
+  letter-spacing: var(--track-map-region);
+  color: var(--map-region);
+  text-transform: uppercase;
+}
+/* Cinema dots (B54): an 11px yellow dot in a 28px button; the selected one gets
+   a 2px blue ring and sits above the others. Labels stay underneath. */
+.map-label {
+  z-index: 0;
+}
+.cinema-dot {
+  z-index: 1;
+  border-radius: 50%; /* a round focus ring */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.cinema-dot span {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.cinema-dot[aria-pressed="true"] {
+  z-index: 2;
+}
+.cinema-dot[aria-pressed="true"] span {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--blue);
+}
+
+/* The card (frames phone-map / desktop-map): floats at the bottom on phones,
+   on the right on desktop; above everything on the map. */
+.cinema-card {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: var(--box-pad);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-rest);
+}
+.cinema-card[hidden] {
+  display: none;
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-head > div {
+  min-width: 0;
+}
+.cinema-card h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  font-weight: var(--weight);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.card-area,
+.card-label,
+.card-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 20px;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.card-close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.card-close:hover {
+  color: var(--ink);
+}
+.card-close svg {
+  width: 20px;
+  height: 20px;
+}
+.card-label {
+  flex: none;
+  margin-top: 12px;
+}
+.card-note {
+  margin-top: 12px;
+}
+.card-films {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.card-films a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+}
+/* Lines divide films: none above the first or under the last (Harvey,
+   2026-11-30, v3.1 (12)); "Next 7 days" above is enough of a heading. */
+.card-films li + li a {
+  border-top: 1px solid var(--line);
+}
+.card-films a:hover .card-film {
+  text-decoration: underline;
+}
+.card-film {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-count {
+  flex: none;
+  font-size: var(--size-small);
+  color: var(--ink-62);
+}
+.card-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+  box-shadow: var(--shadow-rest);
+}
+.card-link svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 900px) {
+  .cinema-card {
+    left: auto;
+    top: 95px; /* just under the header */
+    bottom: 28px;
+    width: 380px;
+  }
+  .card-label {
+    margin: 16px 0 0;
+  }
+  .card-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-films {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .card-films,
+  .card-note {
+    margin-bottom: 16px;
+  }
+  .card-link {
+    margin-top: auto; /* the button sits at the card's foot */
+  }
+}
+
+/* One page, three views (B62): a view's wrapper takes no part in the layout, so
+   each view's own rules apply as they did on its preview page. */
+.view {
+  display: contents;
+}
+.view[hidden] {
+  display: none;
+}
+</style>
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -175,14 +1633,6 @@
 </div>
 
 <script>
-  // data.json is fetched once and shared by Showings and the Map (B62).
-  window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
-    if (!r.ok) throw new Error(r.status);
-    return r.json();
-  });
-</script>
-
-<script>
 (() => {
   const $ = (sel) => document.querySelector(sel);
   const listings = $("#listings");
@@ -328,7 +1778,26 @@
   }
 
   // poster_path and runtime live in films.json, loaded alongside data.json (B14).
-  const POSTER = "https://image.tmdb.org/t/p/w185"; // sharp at 60×90 (DECISIONS v3 (9b))
+  // Posters (B74): a 60×90 box takes 60, 120 or 180 pixels across at 1×, 2× or 3×;
+  // the browser picks the smallest of TMDB's w92, w154 and w185 that is still sharp.
+  // The first page's posters are fetched at once, the first four first; the rest
+  // when scrolled near.
+  const TMDB_IMG = "https://image.tmdb.org/t/p/";
+  function posterImg(path, place) {
+    const attrs = {
+      class: "poster",
+      srcset: ["w92 92w", "w154 154w", "w185 185w"].map((w) => `${TMDB_IMG}${w.split(" ")[0]}${path} ${w.split(" ")[1]}`).join(", "),
+      sizes: "60px",
+      src: `${TMDB_IMG}w185${path}`,
+      alt: "",
+      width: "60",
+      height: "90",
+      loading: place == null ? "lazy" : "eager",
+      decoding: "async",
+    };
+    if (place != null && place < 4) attrs.fetchpriority = "high";
+    return el("img", attrs);
+  }
   let details = {};
 
   // A row: poster; title; `year · director` (`· runtime` while open); "N sessions ·
@@ -337,10 +1806,11 @@
   // row is open at a time; tapping again or Esc closes it (B45).
   let rowCount = 0;
   let openRow = null; // { id, close(), button } of the row that is open
-  function filmRow(film, showings) {
+  // place: the row's position on the first page (0, 1, …), or null on other pages.
+  function filmRow(film, showings, place = null) {
     const extra = details[film.id] || {};
     const poster = extra.poster_path
-      ? el("img", { class: "poster", src: POSTER + extra.poster_path, alt: "", width: "60", height: "90", loading: "lazy", decoding: "async" })
+      ? posterImg(extra.poster_path, place)
       : el("span", { class: "poster", "aria-hidden": "true" });
     // `year · director`, then `· runtime` while open, then `· ★ 4.1` (B70): only
     // the year and director give way when the line is too long.
@@ -650,7 +2120,7 @@
       const from = (current - 1) * perPage;
       const shown = ordered.slice(from, from + perPage);
       openRow = null; // the open row, if any, leaves with its page
-      rows.replaceChildren(...shown.map(({ film, showings }) => filmRow(film, showings)));
+      rows.replaceChildren(...shown.map(({ film, showings }, i) => filmRow(film, showings, current === 1 ? i : null)));
       range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
       prev.disabled = current === 1;
       next.disabled = current === pages;
@@ -1300,10 +2770,9 @@
   typeAhead(form.elements.cinema, $("#cinema-list"), "cinema", () => cinemaNames,
     (a, b) => a.rank - b.rank, () => Promise.resolve());
 
-  // films.json is optional: without it, rows show the poster placeholder.
-  const filmDetails = fetch("/films.json", { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}));
+  // films.json is optional: without it, rows show the poster placeholder. Both files
+  // were asked for at the top of the page.
+  const filmDetails = window.sydneyFilms;
   window.sydneyData
     .then((json) => filmDetails.then((extra) => [json, extra]))
     .then(([json, extra]) => {
@@ -1361,7 +2830,7 @@
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
-      document.head.insertBefore(link, document.querySelector('link[href^="/site.css"]'));
+      document.head.insertBefore(link, document.getElementById("site-css")); // ours win
       mapReady = Promise.all([
         import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs"),
         loadScript("/vendor/pmtiles-4.5.0/pmtiles.js"),
