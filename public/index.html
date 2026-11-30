@@ -2804,6 +2804,13 @@ body.map-page {
       populateRegions();
       render();
       openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
+      // Showings is up once the first page's posters are in (or have failed): the
+      // map script may then fetch its program in the background (B75).
+      const posters = [...listings.querySelectorAll("img.poster")];
+      Promise.all(posters.map((img) => (img.complete ? null : new Promise((done) => {
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      })))).then(() => document.dispatchEvent(new Event("sydney:showings-ready")));
     })
     .catch(() => {
       listings.replaceChildren(boxTitle, el("p", { class: "empty", text: "Couldn't load showings. Try again later." }));
@@ -2825,19 +2832,44 @@ body.map-page {
       document.head.append(s);
     });
   }
+  const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
+  const MAPLIBRE_CSS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+  const PMTILES_JS = "/vendor/pmtiles-4.5.0/pmtiles.js";
   function loadMap() {
     if (!mapReady) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+      link.href = MAPLIBRE_CSS;
       document.head.insertBefore(link, document.getElementById("site-css")); // ours win
-      mapReady = Promise.all([
-        import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs"),
-        loadScript("/vendor/pmtiles-4.5.0/pmtiles.js"),
-      ]).then(([maplibregl]) => initMap(maplibregl));
+      mapReady = Promise.all([import(MAPLIBRE_JS), loadScript(PMTILES_JS)]).then(([maplibregl]) => initMap(maplibregl));
     }
     return mapReady;
   }
+
+  // The map program fetched ahead (B75; DECISIONS v3.2): downloaded only, not run, so
+  // it is in the browser's cache when Map is tapped and loadMap() above starts at
+  // once. In the background once Showings is up (its posters in, the browser idle),
+  // never when the browser asks to save data or reports a 2G-like connection; and,
+  // for everyone, the moment a finger or pointer goes down on the Map link.
+  let prefetched = false;
+  function prefetchMap() {
+    if (prefetched || mapReady) return;
+    prefetched = true;
+    for (const [rel, href, as] of [["modulepreload", MAPLIBRE_JS], ["preload", PMTILES_JS, "script"], ["preload", MAPLIBRE_CSS, "style"]]) {
+      const link = document.createElement("link");
+      link.rel = rel;
+      link.href = href;
+      if (as) link.as = as;
+      document.head.append(link);
+    }
+  }
+  const savingData = () => {
+    const c = navigator.connection;
+    return Boolean(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")));
+  };
+  const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+  document.addEventListener("sydney:showings-ready", () => savingData() || whenIdle(prefetchMap), { once: true });
+  document.querySelector('.site-nav a[data-view="map"]').addEventListener("pointerdown", prefetchMap);
 
   function initMap(maplibregl) {
     // Map tiles: one PMTiles file of OpenStreetMap data cut from a Protomaps build

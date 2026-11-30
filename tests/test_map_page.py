@@ -59,5 +59,18 @@ def test_map_loads_only_when_first_shown():
     head = HTML[: HTML.index("</head>")]
     head = re.sub(r'<style id="site-css">.*?</style>', "", head, flags=re.DOTALL)  # B74
     assert "maplibre" not in head and "pmtiles" not in head
-    assert 'import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs")' in HTML
+    assert 'const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs"' in HTML
+    assert "import(MAPLIBRE_JS)" in HTML
     assert "<script src=" not in HTML and '<script type="module"' not in HTML
+
+
+def test_map_program_fetched_ahead_but_not_run():
+    """B75: after Showings is up, the map program is downloaded (not run), unless the
+    browser asks to save data or is on a 2G-like connection; a press on Map starts
+    it too."""
+    assert '"sydney:showings-ready"' in HTML
+    assert '["modulepreload", MAPLIBRE_JS]' in HTML
+    assert "c.saveData" in HTML and "2g" in HTML
+    assert 'addEventListener("pointerdown", prefetchMap)' in HTML
+    # the program is still only run by loadMap(): one import of it in the page
+    assert HTML.count("import(MAPLIBRE_JS)") == 1
