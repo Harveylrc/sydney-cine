@@ -90,7 +90,9 @@ def test_map_is_small_kept_files():
     assert max(f.stat().st_size for f in files) < 25 * 1024 * 1024
     assert (build / "0" / "0" / "0.pbf.gz").read_bytes()[:2] == b"\x1f\x8b"  # gzip
     assert settings["maxzoom"] == 14 and len(settings["bounds"]) == 4
-    assert "DecompressionStream" in HTML and "for (const url of openingTiles())" in HTML
+    assert "DecompressionStream" in HTML and "openingTiles().forEach" in HTML
+    # the tiles wait for the program, so the dots are never held back
+    assert 'links[0].addEventListener("load", tiles' in HTML
 
 
 def test_cut_tiles_reader():

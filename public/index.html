@@ -2972,14 +2972,19 @@ body.map-page {
   function prefetchMap() {
     if (prefetched || mapReady) return;
     prefetched = true;
-    for (const [rel, href, as] of [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]]) {
+    const links = [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]].map(([rel, href, as]) => {
       const link = document.createElement("link");
       link.rel = rel;
       link.href = href;
       if (as) link.as = as;
       document.head.append(link);
-    }
-    for (const url of openingTiles()) fetch(url, { priority: "low" }).catch(() => {});
+      return link;
+    });
+    // The tiles once the program is in, so they never hold it back (the dots wait for
+    // the program; on a slow connection the two would share it).
+    const tiles = () => openingTiles().forEach((url) => fetch(url, { priority: "low" }).catch(() => {}));
+    links[0].addEventListener("load", tiles, { once: true });
+    links[0].addEventListener("error", tiles, { once: true });
   }
   const savingData = () => {
     const c = navigator.connection;
