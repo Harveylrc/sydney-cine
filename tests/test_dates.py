@@ -91,3 +91,33 @@ def test_rating_range_goes_by_the_nearest_half_star():
     assert rating_in(3.6, 3.5, 5) and rating_in(5.0, 3.5, 5)
     assert not rating_in(3.2, 3.5, 5)
     assert not rating_in(None, 0.5, 5)  # no rating: never in a range
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "letterboxd_watchlist_tdore_2026-12-01.html"
+
+
+def watchlist_count(films, slugs):
+    html = PAGE.read_text()
+    block = html[html.index("// watchlist:start") : html.index("// watchlist:end")]
+    script = (
+        block + f"\nconsole.log(watchlistCount({json.dumps(films)}, new Set({json.dumps(slugs)})));"
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return int(out.stdout)
+
+
+def test_watchlist_matches_by_letterboxd_name():
+    """B72: the films we list whose Letterboxd name is on the member's watchlist
+    (Harvey's first page, saved for B71)."""
+    import re
+
+    grid = FIXTURE.read_text().split('class="poster-grid"', 1)[1]
+    slugs = re.findall(r'data-item-slug="([^"]+)"', grid)
+    films = [
+        {"title": "La Bola Negra", "letterboxd": "la-bola-negra"},  # on page 1
+        {"title": "The Third Man", "letterboxd": "the-third-man"},  # on page 1
+        {"title": "Dune: Part Two", "letterboxd": "dune-part-two"},  # not on it
+        {"title": "Unmatched event", "letterboxd": None},  # no Letterboxd name
+    ]
+    assert watchlist_count(films, slugs) == 2
+    assert watchlist_count(films, []) == 0

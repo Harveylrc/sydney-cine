@@ -420,6 +420,71 @@ body.page-surface {
 .combo {
   position: relative;
 }
+/* My watchlist (B72): the whole width of the fields, under them. */
+.fields .letterboxd {
+  grid-column: 1 / -1;
+}
+.lb-connect,
+.lb-connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lb-connect[hidden],
+.lb-connected[hidden] {
+  display: none;
+}
+.lb-connect input {
+  flex: 1;
+  min-width: 0;
+}
+.lb-button,
+.lb-toggle {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lb-button:disabled {
+  color: var(--ink-30);
+  cursor: default;
+}
+.lb-toggle[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.lb-text {
+  flex: none;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.lb-text:hover {
+  color: var(--ink);
+}
+.lb-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.35;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.lb-note[data-error] {
+  color: var(--ink);
+}
+
 /* Rating: five stars in a field (Harvey, 2026-12-01). Grey halves, blue when
    chosen; dragging never scrolls the page. */
 .defs {
