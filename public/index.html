@@ -2898,48 +2898,88 @@ body.map-page {
 
 <script>
 (() => {
-  // ---- The Map, set up the first time it is shown (B62): the map library, the
-  // PMTiles reader, their stylesheet and the map file are not requested before.
+  // ---- The Map, set up the first time it is shown (B62); its program and opening
+  // tiles may be fetched ahead (B75, B77).
   let mapReady = null;
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = reject;
-      document.head.append(s);
-    });
-  }
+  // The map's tiles (B77): written by scripts/cut_tiles.py, do not edit by hand.
+  // tiles:start
+  const TILES = {"build": "3c0bd77a62", "minzoom": 0, "maxzoom": 14, "bounds": [150.15, -34.2, 151.45, -33.5]};
+  // tiles:end
   const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
   const MAPLIBRE_CSS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
-  const PMTILES_JS = "/vendor/pmtiles-4.5.0/pmtiles.js";
+  const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
+
+  // Map tiles (B77): small files cut from one OpenStreetMap file (scripts/build_map,
+  // then scripts/cut_tiles.py), one per tile, under a folder named for the build so
+  // a browser can keep them. Each is stored gzip-compressed, as the host serves it
+  // byte for byte, and unpacked here; a tile the map has no file for is empty.
+  const tileUrl = (z, x, y) => `/map/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
+  async function gzTile(params, abortController) {
+    const url = params.url.replace(/^gz:\/\//, `${location.protocol}//`);
+    const response = await fetch(url, { signal: abortController.signal });
+    if (response.status === 404) return { data: new ArrayBuffer(0) };
+    if (!response.ok) throw new Error(`Map tile: HTTP ${response.status}`);
+    const plain = response.body.pipeThrough(new DecompressionStream("gzip"));
+    return { data: await new Response(plain).arrayBuffer() };
+  }
+
+  // The tiles the opening view draws: the same sums as the map's own fitBounds
+  // (512-pixel tiles, the box fitted below the header, the zoom's whole-number
+  // tiles across the window), so they can be fetched with the program.
+  function openingTiles() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const top = document.querySelector(".site-header").getBoundingClientRect().bottom;
+    const lx = (lon) => (lon + 180) / 360;
+    const ly = (lat) => {
+      const s = Math.sin((lat * Math.PI) / 180);
+      return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+    };
+    const [[west, south], [east, north]] = OPENING;
+    const zoom = Math.log2(Math.min(width / ((lx(east) - lx(west)) * 512), (height - top) / ((ly(south) - ly(north)) * 512)));
+    const z = Math.max(TILES.minzoom, Math.min(TILES.maxzoom, Math.floor(zoom)));
+    const world = 512 * 2 ** zoom;
+    const cx = ((lx(west) + lx(east)) / 2) * world;
+    const cy = ((ly(north) + ly(south)) / 2) * world - top / 2;
+    const tile = world / 2 ** z; // one tile of zoom z, in pixels at this zoom
+    const [bw, bs, be, bn] = TILES.bounds;
+    const range = (a, b, lo, hi) => {
+      const out = [];
+      for (let i = Math.max(Math.floor(a / tile), Math.floor(lo * 2 ** z)); i <= Math.min(Math.floor(b / tile), Math.floor(hi * 2 ** z)); i++) out.push(i);
+      return out;
+    };
+    const xs = range(cx - width / 2, cx + width / 2, lx(bw), lx(be));
+    const ys = range(cy - height / 2, cy + height / 2, ly(bn), ly(bs));
+    return xs.flatMap((x) => ys.map((y) => tileUrl(z, x, y)));
+  }
   function loadMap() {
     if (!mapReady) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = MAPLIBRE_CSS;
       document.head.insertBefore(link, document.getElementById("site-css")); // ours win
-      mapReady = Promise.all([import(MAPLIBRE_JS), loadScript(PMTILES_JS)]).then(([maplibregl]) => initMap(maplibregl));
+      mapReady = import(MAPLIBRE_JS).then((maplibregl) => initMap(maplibregl));
     }
     return mapReady;
   }
 
-  // The map program fetched ahead (B75; DECISIONS v3.2): downloaded only, not run, so
-  // it is in the browser's cache when Map is tapped and loadMap() above starts at
-  // once. In the background once Showings is up (its posters in, the browser idle),
+  // The map program fetched ahead (B75; DECISIONS v3.2), and the opening view's tiles
+  // with it (B77): downloaded only, not run, so they are in the browser's cache when
+  // Map is tapped and loadMap() above starts at once. In the background once Showings is up (its posters in, the browser idle),
   // never when the browser asks to save data or reports a 2G-like connection; and,
   // for everyone, the moment a finger or pointer goes down on the Map link.
   let prefetched = false;
   function prefetchMap() {
     if (prefetched || mapReady) return;
     prefetched = true;
-    for (const [rel, href, as] of [["modulepreload", MAPLIBRE_JS], ["preload", PMTILES_JS, "script"], ["preload", MAPLIBRE_CSS, "style"]]) {
+    for (const [rel, href, as] of [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]]) {
       const link = document.createElement("link");
       link.rel = rel;
       link.href = href;
       if (as) link.as = as;
       document.head.append(link);
     }
+    for (const url of openingTiles()) fetch(url, { priority: "low" }).catch(() => {});
   }
   const savingData = () => {
     const c = navigator.connection;
@@ -2950,18 +2990,14 @@ body.map-page {
   document.querySelector('.site-nav a[data-view="map"]').addEventListener("pointerdown", prefetchMap);
 
   function initMap(maplibregl) {
-    // Map tiles: one PMTiles file of OpenStreetMap data cut from a Protomaps build
-    // (scripts/build_map; DECISIONS 2026-11-28 "Map data"). The browser asks the
-    // server for just the parts of the file it needs (HTTP range requests).
-    const protocol = new pmtiles.Protocol();
-    maplibregl.addProtocol("pmtiles", protocol.tile);
-    const FILE = `pmtiles://${location.origin}/map/sydney.pmtiles`;
-    const FILE_AREA = [[150.15, -34.2], [151.45, -33.5]]; // the box scripts/build_map cuts
+    // OpenStreetMap data cut from a Protomaps build (scripts/build_map; DECISIONS
+    // 2026-11-28 "Map data"), as small tile files (B77; gzTile above).
+    maplibregl.addProtocol("gz", gzTile);
+    const FILE_AREA = [TILES.bounds.slice(0, 2), TILES.bounds.slice(2)]; // the box scripts/build_map cuts
     // How far the map can be dragged: the file's box, except that east of it lies
     // only open sea, drawn in the same colour, so a wide window can keep the
     // opening view centred where the phone's is (otherwise it would be pushed west).
     const LIMITS = [FILE_AREA[0], [152.0, FILE_AREA[1][1]]];
-    const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
 
     // Colours come from site.css, so none is written here (B43).
     const css = getComputedStyle(document.documentElement);
@@ -2986,7 +3022,15 @@ body.map-page {
     // land use or boundaries. Smaller roads are drawn first, bigger ones on top.
     const style = {
       version: 8,
-      sources: { osm: { type: "vector", url: FILE } },
+      sources: {
+        osm: {
+          type: "vector",
+          tiles: [`gz://${location.host}${tileUrl("{z}", "{x}", "{y}")}`],
+          minzoom: TILES.minzoom,
+          maxzoom: TILES.maxzoom,
+          bounds: TILES.bounds,
+        },
+      },
       layers: [
         { id: "sea", type: "background", paint: { "background-color": token("--map-sea") } },
         {

@@ -36,16 +36,18 @@ def test_no_location_request_no_count_no_controls():
 
 
 def test_map_assets_are_local():
-    # The library, its stylesheet and the PMTiles reader come from our own /vendor/.
+    # The library and its stylesheet come from our own /vendor/ (B77: no PMTiles reader).
     for path in (
         "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs",
         "/vendor/maplibre-gl-6.18.0/maplibre-gl.css",
-        "/vendor/pmtiles-4.5.0/pmtiles.js",
     ):
         assert path in HTML and (PUBLIC / path.lstrip("/")).is_file(), path
     for cdn in ("unpkg", "jsdelivr", "cdnjs", "googleapis", "protomaps.com"):
         assert cdn not in HTML, cdn
-    assert (PUBLIC / "map" / "sydney.pmtiles").stat().st_size < 50 * 1024 * 1024
+    assert (
+        not (PUBLIC / "map" / "sydney.pmtiles").exists()
+        and not (PUBLIC / "vendor" / "pmtiles-4.5.0").exists()
+    )
 
 
 def test_one_road_version():
@@ -74,3 +76,27 @@ def test_map_program_fetched_ahead_but_not_run():
     assert 'addEventListener("pointerdown", prefetchMap)' in HTML
     # the program is still only run by loadMap(): one import of it in the page
     assert HTML.count("import(MAPLIBRE_JS)") == 1
+
+
+def test_map_is_small_kept_files():
+    """B77: the map as tile files under a build folder the page names; every file
+    small, the whole site within Cloudflare's limits (20,000 files, 25 MB each)."""
+    m = re.search(r"const TILES = (\{.*?\});", HTML)
+    settings = json.loads(m.group(1))
+    build = PUBLIC / "map" / "tiles" / settings["build"]
+    assert [p.name for p in (PUBLIC / "map" / "tiles").iterdir()] == [settings["build"]]
+    files = [f for f in PUBLIC.rglob("*") if f.is_file()]
+    assert len(files) < 20000
+    assert max(f.stat().st_size for f in files) < 25 * 1024 * 1024
+    assert (build / "0" / "0" / "0.pbf.gz").read_bytes()[:2] == b"\x1f\x8b"  # gzip
+    assert settings["maxzoom"] == 14 and len(settings["bounds"]) == 4
+    assert "DecompressionStream" in HTML and "for (const url of openingTiles())" in HTML
+
+
+def test_cut_tiles_reader():
+    """The PMTiles reader: tile ids map to z/x/y along the Hilbert curve."""
+    from scripts.cut_tiles import tile_zxy
+
+    assert tile_zxy(0) == (0, 0, 0)
+    assert [tile_zxy(i) for i in range(1, 5)] == [(1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0)]
+    assert tile_zxy(5) == (2, 0, 0)

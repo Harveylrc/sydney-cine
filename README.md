@@ -24,7 +24,7 @@ build step; it reads `data.json` once.
   on the page's link so phones fetch the new copy.
 - `public/fonts/`: Inter, served from the site.
 - Map: MapLibre GL JS and the PMTiles reader in `public/vendor/`, and one map file
-  of OpenStreetMap data, `public/map/sydney.pmtiles`, cut by `scripts/build_map`
+  of OpenStreetMap data, `map/sydney.pmtiles` (outside `public/`), cut by `scripts/build_map` and then into small tile files under `public/map/tiles/<build id>/` by `scripts/cut_tiles.py` (B77)
   (run by hand). They load only when the Map is first opened. Region names on the
   map are in `public/map/labels.json`.
 - `public/data.json` (sessions, films, cinemas), `films.json` (posters and running
