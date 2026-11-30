@@ -103,13 +103,14 @@ LANGUAGES = (
 PRESENTATION = (
     r"Anniv(?:ersary)?|Restoration|Q&A|Preview|Advance Screenings?|Limited|Special Event"
     r"|70mm|in 4K|in 3D|on 35mm|Exclusive|Sing-A-Long|Directors? Cut|Opening Night"
-    r"|Re-?issue|Christmas (?:Event|Screening)|Gala Screening"  # B69b
+    r"|Re-?issue|(?:Christmas|Valentine['’]s Day|Halloween) (?:Event|Screening)|Gala Screening"
 )
 TITLE_SUFFIX = re.compile(
     r"\s+[-–]\s+(?:Digital|\d{2}mm|\d+(?:st|nd|rd|th) Anniversary)$"  # " - Digital"
     r"|\s*\([^()]*,\s*Eng Sub\)$"  # Hoyts language: " (Hindi, Eng Sub)"
     r"|[\s:(]+Encore\)?$"  # Hoyts re-runs: ": Encore", " (Encore)"
     r"|,\s*\d+\s*['’]$"  # Roseville running time: "Monet, 90'"
+    r"|\s*\[[^\[\]]*Subtit\w*\]$"  # Palace: " [Chinese Simplifed Subtitled]"
     rf"|\s*\((?:{LANGUAGES})(?: with English subs)?\)$"  # "(Tamil)", "(Hindi with English subs)"
     rf"|\s+[-–]\s+(?:{LANGUAGES})$"  # Event: "- Telugu"
     rf"|\s+[-–]\s*[^-–]*\b(?:{PRESENTATION})\b[^-–]*$",  # " - 30th Anniversary in 4K"
@@ -144,6 +145,9 @@ def search_terms(film_title: str) -> tuple[str, int | None]:
     if m := TITLE_YEAR.search(title):
         year = int(m.group(1))
         title = title[: m.start()]
+        # A note before the year: "Ramayana (Hindi with English subs) (2026)".
+        while (stripped := TITLE_SUFFIX.sub("", title.strip())) != title.strip():
+            title = stripped
     return title.strip(), year
 
 
