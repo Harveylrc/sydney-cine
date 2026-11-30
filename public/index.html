@@ -59,11 +59,11 @@
       <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
       <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Our picks</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="best" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Best rated</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Popular</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">A–Z</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="newest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Newest</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="oldest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Oldest</span></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="best" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Best rated</span></button>
       </div>
     </div>
 
@@ -92,14 +92,6 @@
               <input id="f-cinema" name="cinema" type="text" placeholder="Any cinema" enterkeyhint="done" role="combobox"
                 aria-autocomplete="list" aria-expanded="false" aria-controls="cinema-list">
               <ul id="cinema-list" class="suggestions" role="listbox" aria-label="Cinemas" hidden></ul>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label" id="f-type-label">Type</span>
-            <div class="menu-wrap">
-              <button type="button" class="pick" id="f-type" aria-haspopup="menu" aria-expanded="false" aria-controls="type-menu"
-                aria-labelledby="f-type-label f-type"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
-              <div class="menu menu-fixed" id="type-menu" role="menu" aria-label="Type" hidden></div>
             </div>
           </div>
           <div class="field">
@@ -206,7 +198,6 @@
   const form = $("#filters");
   const selectedRegions = new Set();
   const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
-  let filterType = ""; // Type: one choice; "" is any type
   let minRating = ""; // Rating (B70): "", "3", "3.5" or "4"
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
@@ -215,7 +206,6 @@
       film: fold(f.film.value.trim()),
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
-      type: filterType,
       minRating: minRating ? Number(minRating) : 0,
       days: selectedDays,
       sort: sortField,
@@ -294,7 +284,6 @@
     if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
-    if (f.type && s.type !== f.type) return false;
     if (f.minRating && !(film.rating >= f.minRating)) return false; // no rating: left out
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (!dayMatches(s.day, f.days)) return false;
@@ -496,15 +485,12 @@
 
   // Unpublished days (B10d, B34; DECISIONS v3 (3), Q5), rules unchanged.
   const PARTIAL_NOTE = "Most cinemas publish the following week's sessions on Wednesday.";
-  // Not for retrospectives, festivals or special events (the Type filter on one of
-  // those): they're programmed well ahead, not on the chains' Wednesday cycle.
+  // Not for retrospectives, festivals or special events: they're programmed well
+  // ahead, not on the chains' Wednesday cycle.
   const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
-  const plannedAheadOnly = () => PLANNED_AHEAD.has(filterType);
-  const isPartial = (day) =>
-    !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
+  const isPartial = (day) => Boolean(data.days && data.days[day] && data.days[day].partial);
   // The view's days not fully published yet: partial, or with no sessions at all.
   function unpublishedDays(v) {
-    if (plannedAheadOnly()) return [];
     const last = v === "all" ? addDays(firstDay, HORIZON_DAYS - 1) : weekEnd;
     const found = [];
     for (let d = firstDay; d <= last; d = addDays(d, 1)) {
@@ -691,7 +677,7 @@
   // Popups: the View, Sort and per-page menus (B46, B67) and the Filters panel (B47).
   // Only one is open at a time; Esc or a tap outside closes it and the keyboard goes
   // back to its button. `openPopup` is { wrap, close(focusButton) } of the one that is
-  // open. A drop-down inside the Filters panel (Type, Date) is `openInner`: it closes
+  // open. A drop-down inside the Filters panel (Date, Rating, Region) is `openInner`: it closes
   // first and leaves the panel open.
   let openPopup = null;
   let openInner = null;
@@ -876,7 +862,6 @@
   $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-clear").addEventListener("click", () => {
     form.reset();
-    filterType = "";
     minRating = "";
     selectedDays.clear();
     selectedRegions.clear();
@@ -891,7 +876,7 @@
   // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), filterType, selectedDays.size, minRating]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, minRating]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -903,19 +888,15 @@
     $("#filters-show").textContent = `Show ${plural(films, "film")}`;
   }
 
-  // Type and Date (B67): drop-downs in the one form. Type is one choice; Date ticks
-  // several of the current view's days that have sessions.
-  const TYPES = [["", "Any type"], ["new_release", "New release"], ["retrospective", "Retrospective"],
-    ["festival", "Festival"], ["special", "Special"]];
+  // Date (B67) and Rating (B70): drop-downs in the one form. Date ticks several of
+  // the current view's days that have sessions; Rating is one choice. (Type was
+  // removed 2026-12-01.)
   // Phones show each field's label inside it, as its placeholder (B68); desktops
   // keep the label above and "Any …" inside.
   const wide = matchMedia("(min-width: 900px)");
   const PLACEHOLDERS = { film: "Film", director: "Director", cinema: "Cinema" };
-  const typeButton = $("#f-type");
-  const typeMenu = $("#type-menu");
   const dayButton = $("#f-day");
   const dayMenu = $("#day-menu");
-  typeMenu.append(...TYPES.map(([value, label]) => option("menuitemradio", value, label)));
   const RATINGS = [["", "Any rating"], ["3", "3+"], ["3.5", "3.5+"], ["4", "4+"]];
   const ratingButton = $("#f-rating");
   const ratingMenu = $("#rating-menu");
@@ -941,7 +922,6 @@
     for (const [name, label] of Object.entries(PLACEHOLDERS)) {
       form.elements[name].placeholder = w ? `Any ${label.toLowerCase()}` : label;
     }
-    fieldValue(typeButton, filterType || w ? TYPES.find(([v]) => v === filterType)[1] : "Type", !filterType);
     fieldValue(dayButton, dateSummary(selectedDays, w ? "Any date" : "Date"), !selectedDays.size);
     fieldValue(regionButton, regionSummary(w ? "Any region" : "Region"), !selectedRegions.size);
     fieldValue(ratingButton, minRating || w ? RATINGS.find(([v]) => v === minRating)[1] : "Rating", !minRating);
@@ -951,11 +931,6 @@
     refreshFields();
     fitPanel();
   });
-  dropdown(typeButton, typeMenu, { inner: true, current: () => filterType, choose: (v) => {
-    filterType = v;
-    refreshFields();
-    if (data) render();
-  } });
   dropdown(dayButton, dayMenu, { inner: true, multi: true, current: () => selectedDays, choose: (d) => {
     if (selectedDays.has(d)) selectedDays.delete(d);
     else selectedDays.add(d);

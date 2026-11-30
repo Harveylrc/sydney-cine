@@ -985,7 +985,14 @@ def test_film_details_fetched_once_and_cached(tmdb, cache):
     tmdb.movies[101] = leon
     client = TMDBClient("token", session=tmdb, this_year=2026)
     found = film_details([101, 101], client, cache, date(2026, 10, 19))
-    assert found == {101: {"poster_path": "/leon.jpg", "overview": "A hitman.", "runtime": 110}}
+    assert found == {
+        101: {
+            "poster_path": "/leon.jpg",
+            "overview": "A hitman.",
+            "runtime": 110,
+            "release_date": "1994-09-14",
+        }
+    }
     fresh = TMDBClient("token", session=FakeTMDB(), this_year=2026)  # would fail if asked
     assert film_details([101], fresh, cache, date(2026, 11, 1)) == found
 
@@ -999,8 +1006,23 @@ def test_film_details_refetched_after_30_days(tmdb, cache):
 
 
 def test_film_details_missing_fields_are_none(tmdb, cache):
+    tmdb.movies[101] = dict(LEON, release_date="")
     [details] = film_details([101], TMDBClient("token", session=tmdb), cache).values()
-    assert details == {"poster_path": None, "overview": None, "runtime": None}
+    assert details == {"poster_path": None, "overview": None, "runtime": None, "release_date": None}
+    # No date is remembered as such, so it is not fetched again every night.
+    again = film_details([101], TMDBClient("token", session=FakeTMDB()), cache)
+    assert again[101]["release_date"] is None
+
+
+def test_details_cached_before_release_dates_are_fetched_once_more(tmdb, cache):
+    """B69d: rows from before release dates were kept have none; fetch them again."""
+    cache.db.execute(
+        "INSERT INTO details (tmdb_id, poster_path, overview, runtime, fetched)"
+        " VALUES (101, '/p.jpg', NULL, 110, ?)",
+        (date.today().isoformat(),),
+    )
+    [details] = film_details([101], TMDBClient("token", session=tmdb), cache).values()
+    assert details["release_date"] == "1994-09-14"
 
 
 # --- superhero films (B39) -------------------------------------------------------

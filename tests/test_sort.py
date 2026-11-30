@@ -113,7 +113,7 @@ def test_sort_menu_order_and_no_release_date():
     html = PAGE.read_text()
     menu = html[html.index('id="sort-menu"') : html.index("</div>", html.index('id="sort-menu"'))]
     labels = re.findall(r'<span class="option-text">([^<]+)</span>', menu)
-    assert labels == ["Our picks", "Popular", "A–Z", "Newest", "Oldest", "Best rated"]
+    assert labels == ["Our picks", "Best rated", "Popular", "A–Z", "Newest", "Oldest"]
     assert "Release date" not in html
 
 

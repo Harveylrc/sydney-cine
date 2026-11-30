@@ -231,3 +231,35 @@ def test_apply_ratings_counts_sources_and_reads_old_data():
     assert [f["rating"] for f in films] == [4.0, 3.0, None]
     assert films[2]["tmdb_rating"] == 6.0
     assert sources == {"letterboxd": 1, "tmdb": 1, "none": 1}
+
+
+def test_recent_film_with_no_rating_is_read_again_after_two_days():
+    """Harvey, 2026-12-01: a film out in the last 3 months (or not out yet) that
+    Letterboxd shows no rating for is read every 2 days, not every 14."""
+    s = store()
+    two_days_ago = TODAY - timedelta(days=2)
+    s.put(1, Film("new-no-rating"), two_days_ago)  # released last month: due
+    s.put(2, Film("coming-soon"), two_days_ago)  # not released yet: due
+    s.put(3, Film("old-no-rating"), two_days_ago)  # released years ago: 14 days
+    s.put(4, Film("new-rated", 3.5, 900), two_days_ago)  # has a rating: 14 days
+    s.put(5, Film("new-no-rating-yesterday"), TODAY - timedelta(days=1))  # too soon
+    released = {
+        1: TODAY - timedelta(days=30),
+        2: TODAY + timedelta(days=10),
+        3: date(2019, 5, 1),
+        4: TODAY - timedelta(days=30),
+        5: TODAY - timedelta(days=30),
+    }
+    answers = site({1: "new-no-rating", 2: "coming-soon"})
+    c, _ = client(answers)
+    _, report = gather([1, 2, 3, 4, 5], s, c, TODAY, released)
+    assert c.session.asked == ["/robots.txt", "/film/new-no-rating/", "/film/coming-soon/"]
+    assert report.read == 2
+
+
+def test_no_release_date_keeps_fourteen_days():
+    s = store()
+    s.put(1, Film("unknown-date"), TODAY - timedelta(days=5))
+    c, _ = client(site({1: "unknown-date"}))
+    gather([1], s, c, TODAY, {1: None})
+    assert c.session.asked == []
