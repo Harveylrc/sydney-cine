@@ -7,7 +7,9 @@
   // Asked for before anything else on the page (B74; DECISIONS v3.2): data.json,
   // shared by Showings and the Map (B62), and films.json (posters and running times;
   // optional). These are the only requests for them: the page's scripts use these.
-  window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
+  // At low priority (B79 trial, option (b)): the first ten films are already in the
+  // page, so the page itself comes first.
+  window.sydneyData = fetch("/data.json", { cache: "no-cache", priority: "low" }).then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
   });

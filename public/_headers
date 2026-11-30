@@ -11,13 +11,15 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Re-checked on every visit: the page (it carries the first films) and the data.
+# The page: kept 10 minutes, as GitHub Pages does (B79 trial, option (a): Cloudflare
+# sends no ETag, so "re-check every time" meant downloading it on every visit). The
+# data is still re-checked every time, so the films are never older than the data.
 /
-  Cache-Control: no-cache
+  Cache-Control: public, max-age=600
   Link: </fonts/inter-400-latin.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
   Link: <https://image.tmdb.org>; rel=preconnect
 /index.html
-  Cache-Control: no-cache
+  Cache-Control: public, max-age=600
 /data.json
   Cache-Control: no-cache
 /films.json
