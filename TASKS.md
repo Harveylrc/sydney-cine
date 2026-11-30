@@ -270,7 +270,7 @@ Nothing a visitor sees or can do changes in these tasks, except that it arrives 
   **Done when:** `make check`; a push that changes only the page is live in about two minutes (give the time), with the same films as before.
   **Harvey checks:** (1) Nothing to look at; Claude Code's summary gives the publish time.
 
-- [ ] **B75 The map program is fetched in the background.**
+- [x] **B75 The map program is fetched in the background.**
   **Build:** once Showings is drawn and its first posters are in, and the browser is idle, fetch the map program (MapLibre and its helper) so it is already there when Map is tapped. Not when the visitor's browser asks for reduced data (Save-Data) or reports a very slow connection; in that case, and always as a head start, begin the fetch the moment a finger or pointer goes down on the Map link. It must never delay the film list or the posters (show this in the measurements).
   **Done when:** `make check`; before and after for the map after a tap, first visit; films readable and posters in unchanged.
   **Harvey checks:** (1) Private window on your phone: open the site, wait three seconds, tap Map: the dots are there at once and the map follows sooner than before.
