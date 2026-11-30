@@ -63,3 +63,12 @@ One small Cloudflare Worker at `watchlist.sydneycinema.com` reads one page of a
 member's public Letterboxd watchlist for the site (B71). It keeps nothing and
 logs nothing. To change it: edit `worker/src/`, run `make check`, then
 `cd worker && npx wrangler deploy` (signed in once with `npx wrangler login`).
+
+## Publishing
+
+Two GitHub Actions workflows put `public/` live. **Nightly** scrapes every cinema,
+writes the data and publishes. **Publish** (B83) publishes a change to the page in a
+couple of minutes without scraping: it runs by itself on every push to main that
+touches `public/`, `scripts/` or the workflows, takes the data files from the live
+site as they are, and stamps the page. They share one queue, so they never publish
+at once. Run Nightly by hand only when a change affects the data.

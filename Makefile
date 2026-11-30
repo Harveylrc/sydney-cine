@@ -15,8 +15,8 @@ test:
 
 check: lint test
 
-# After editing public/site.css: point every page's stylesheet link at the new
-# fingerprint (first 8 hex of its md5), so phones never mix new pages with an old copy.
+# After editing public/site.css: copy it into public/index.html (B74). The Publish
+# workflow runs this too, and later the first ten films are stamped here (B76).
 stamp:
 	$(PY) -m scripts.stamp
 

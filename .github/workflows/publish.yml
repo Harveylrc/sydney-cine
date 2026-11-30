@@ -1,0 +1,71 @@
+# Publish (B83): puts public/ live without scraping, a couple of minutes after a
+# push that changes the page. The data files are taken from the live site as they
+# are, so the films stay exactly as the last nightly run left them. The nightly job
+# (nightly.yml) is still what refreshes the data; run it by hand only when a task
+# changes the data.
+#
+# Shares the nightly job's queue ("nightly"), so the two never publish at once.
+
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements-dev.txt
+
+      - name: Check
+        run: make check PY=python
+
+      # The live data, as it is. Without data.json and films.json there is nothing
+      # to publish: stop rather than put up a page with no films.
+      - name: Take the data files from the live site
+        run: |
+          scripts/fetch_live.sh data.json
+          scripts/fetch_live.sh films.json
+          scripts/fetch_live.sh directors.json || echo "::warning::No directors.json; the Director field suggests from the list's own directors"
+          scripts/fetch_live.sh directors-month.txt || true
+
+      - name: Stamp the page
+        run: make stamp PY=python
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
