@@ -1,6 +1,8 @@
 #!/bin/sh
-# Build public/map/sydney.pmtiles (B52): vector map tiles from OpenStreetMap data,
-# cut out of a Protomaps daily build for a box around every cinema plus a margin.
+# Build the map (B52, B77): vector map tiles from OpenStreetMap data, cut out of a
+# Protomaps daily build for a box around every cinema plus a margin, into one file,
+# map/sydney.pmtiles (the source, kept outside public/), which scripts/cut_tiles.py
+# then cuts into small tile files under public/map/tiles/<build id>/ for the page.
 # Run by hand (never by the nightly job):   scripts/build_map
 #
 # Source and rules (DECISIONS 2026-11-28 "Map data"): Protomaps daily builds,
@@ -10,7 +12,8 @@
 set -eu
 BBOX="150.15,-34.20,151.45,-33.50"   # west,south,east,north
 LIMIT=$((50 * 1000 * 1000))
-OUT="$(cd "$(dirname "$0")/.." && pwd)/public/map/sydney.pmtiles"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="$ROOT/map/sydney.pmtiles"
 VERSION=1.31.2   # github.com/protomaps/go-pmtiles, checked by SHA-256 below
 
 case "$(uname -s)_$(uname -m)" in
@@ -44,6 +47,7 @@ for Z in 15 14 13 12 11; do
     mv "$WORK/sydney.pmtiles" "$OUT"
     "$PMTILES" show "$OUT" | head -20
     echo "Wrote $OUT: deepest zoom $Z, $((SIZE / 1000000)) MB, from $BUILD"
+    (cd "$ROOT" && .venv/bin/python -m scripts.cut_tiles "$OUT")  # B77: the page's tile files
     exit 0
   fi
 done
