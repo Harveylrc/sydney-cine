@@ -2,10 +2,12 @@
 
     python -m scripts.cut_tiles [map/sydney.pmtiles]
 
-Reads the one PMTiles file that scripts/build_map makes (kept outside public/) and
-writes each tile, exactly as stored, to public/map/tiles/<build id>/<z>/<x>/<y>.pbf.gz.
-The build id is the first 10 hex of the source file's SHA-256, so it changes only
-when the map is rebuilt and a browser can keep a tile for good. Earlier builds'
+Reads the one PMTiles file that scripts/build_map makes (kept outside public/),
+cuts out of each tile whatever the page never draws (scripts/lean_tiles.py, B78),
+and writes it to public/map/tiles/<build id>/<z>/<x>/<y>.pbf.gz; a tile left with
+nothing to draw is not written (the page treats a missing tile as empty). The build
+id is the first 10 hex of the SHA-256 of the source file and the lean rules'
+version, so it changes only when either does and a browser can keep a tile for good. Earlier builds'
 folders are removed. The page's tile settings (between the `tiles:start` and
 `tiles:end` markers in public/index.html) are rewritten to match.
 
@@ -26,6 +28,8 @@ import shutil
 import struct
 import sys
 from pathlib import Path
+
+from scripts.lean_tiles import LEAN_VERSION, lean
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "map" / "sydney.pmtiles"
@@ -126,7 +130,7 @@ def tiles(data: bytes):
 def cut(source: Path = SOURCE, out: Path = TILES, page: Path = PAGE) -> dict:
     data = source.read_bytes()
     h = header(data)
-    build = hashlib.sha256(data).hexdigest()[:10]
+    build = hashlib.sha256(data + LEAN_VERSION.encode()).hexdigest()[:10]
     if out.exists():
         for old in out.iterdir():
             if old.name != build:
@@ -134,10 +138,14 @@ def cut(source: Path = SOURCE, out: Path = TILES, page: Path = PAGE) -> dict:
     target = out / build
     if target.exists():
         shutil.rmtree(target)
-    count = size = biggest = 0
-    for z, x, y, body in tiles(data):
-        if h["tile_compression"] != GZIP:
-            body = gzip.compress(body, 9)
+    count = size = biggest = empty = 0
+    for z, x, y, stored in tiles(data):
+        plain = gzip.decompress(stored) if h["tile_compression"] == GZIP else stored
+        kept = lean(plain, z)
+        if not kept:
+            empty += 1
+            continue
+        body = gzip.compress(kept, 9, mtime=0)
         path = target / str(z) / str(x) / f"{y}.pbf.gz"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
@@ -156,7 +164,13 @@ def cut(source: Path = SOURCE, out: Path = TILES, page: Path = PAGE) -> dict:
     if n != 1:
         raise SystemExit("index.html has no tiles:start/tiles:end markers")
     page.write_text(new)
-    return {**settings, "tiles": count, "bytes": size, "biggest": biggest}
+    return {
+        **settings,
+        "tiles": count,
+        "empty, not written": empty,
+        "bytes": size,
+        "biggest": biggest,
+    }
 
 
 if __name__ == "__main__":
