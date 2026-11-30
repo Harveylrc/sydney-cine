@@ -1,0 +1,15 @@
+# The watchlist helper (B71; DECISIONS v3.1 (8)). Free plan. Deployed from this
+# folder with `npx wrangler deploy` after `npx wrangler login`.
+name = "sydney-cine-watchlist"
+main = "src/index.js"
+compatibility_date = "2025-03-01"
+workers_dev = false
+
+# Its own address under our domain: Cloudflare's cache (ten minutes per answer)
+# only works on a custom domain, not on *.workers.dev. The domain's other records
+# (the site on GitHub Pages) are not touched.
+routes = [{ pattern = "watchlist.sydneycinema.com", custom_domain = true }]
+
+# Keeps nothing and logs no usernames: no logs collected, no storage bound.
+[observability]
+enabled = false

@@ -230,3 +230,7 @@ public/data.json
 public/films.json
 public/directors.json
 public/directors-month.txt
+
+# Cloudflare Worker (B71): installed tools and wrangler state
+worker/node_modules/
+worker/.wrangler/
