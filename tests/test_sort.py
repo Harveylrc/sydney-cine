@@ -3,6 +3,7 @@ and sort:end markers), run in node so it is tested where it lives. One direction
 sort, no reverse (B46; DECISIONS v3 (3))."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -69,13 +70,51 @@ def test_missing_votes_count_as_none():
     assert order(films) == ["Voted", "Unmatched"]
 
 
-def test_release_date_newest_first_undated_last():
+def dated(title, year):
+    return {"film": {"title": title, "year": year}, "showings": []}
+
+
+def test_newest_latest_year_first_undated_last():
+    films = [dated("Undated", None), dated("Old", 1950), dated("New", 2026), dated("Mid", 1999)]
+    assert order(films, "newest") == ["New", "Mid", "Old", "Undated"]
+
+
+def test_oldest_earliest_year_first_undated_last():
+    films = [dated("Undated", None), dated("New", 2026), dated("Old", 1950), dated("Mid", 1999)]
+    assert order(films, "oldest") == ["Old", "Mid", "New", "Undated"]
+
+
+def test_same_year_goes_a_to_z():
+    films = [dated("Beta", 2000), dated("Alpha", 2000)]
+    assert order(films, "newest") == ["Alpha", "Beta"]
+    assert order(films, "oldest") == ["Alpha", "Beta"]
+
+
+def rated(title, rating, count=None):
+    return {"film": {"title": title, "rating": rating, "rating_count": count}, "showings": []}
+
+
+def test_best_rated_highest_first_unrated_last():
+    films = [rated("Unrated", None), rated("Fine", 3.2, 50), rated("Great", 4.4, 10)]
+    assert order(films, "best") == ["Great", "Fine", "Unrated"]
+
+
+def test_best_rated_ties_by_number_of_ratings_then_title():
     films = [
-        {"film": {"title": "Undated", "year": None}, "showings": []},
-        {"film": {"title": "Old", "year": 1950}, "showings": []},
-        {"film": {"title": "New", "year": 2026}, "showings": []},
+        rated("Few", 4.0, 100),
+        rated("Many", 4.0, 90000),
+        rated("Beta", 3.0, 5),
+        rated("Alpha", 3.0, 5),
     ]
-    assert order(films, "year") == ["New", "Old", "Undated"]
+    assert order(films, "best") == ["Many", "Few", "Alpha", "Beta"]
+
+
+def test_sort_menu_order_and_no_release_date():
+    html = PAGE.read_text()
+    menu = html[html.index('id="sort-menu"') : html.index("</div>", html.index('id="sort-menu"'))]
+    labels = re.findall(r'<span class="option-text">([^<]+)</span>', menu)
+    assert labels == ["Our picks", "Popular", "A–Z", "Newest", "Oldest", "Best rated"]
+    assert "Release date" not in html
 
 
 def test_picks_highest_score_first():
