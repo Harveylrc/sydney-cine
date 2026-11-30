@@ -21,7 +21,8 @@ Matching order (policy in DECISIONS.md):
    title rules found nothing and Claude says it isn't (a live tribute band, a
    talk), the showing is marked is_film=False and export.py drops it. With no
    TMDB results at all, Claude is asked that question alone.
-Every final lookup, hit or miss, is cached in SQLite so it is only made once.
+Every final lookup, hit or miss, is cached in SQLite so it is only made once; a
+miss (other than "not a film") is tried again after MISS_MAX_AGE (B69b).
 A hit's rating and vote count are re-fetched when older than RATING_MAX_AGE (its
 TMDB id, year and director are kept).
 film_details() adds what the page's film panel shows (poster, overview, runtime),
@@ -66,6 +67,9 @@ CLAUDE_MAX_TOKENS = 2000  # room to think before the final "Answer:" line
 OVERVIEW_CHARS = 300
 SYNOPSIS_CHARS = 800
 RATING_MAX_AGE = timedelta(days=30)  # ratings move; ids, years and directors don't
+# A film TMDB had no match for is looked up again after this (B69b): new films reach
+# TMDB after their first sessions are listed, and the title rules improve.
+MISS_MAX_AGE = timedelta(days=3)
 
 # Superhero films (ids checked on TMDB 2026-11-16; DECISIONS 2026-11-16 (1)).
 SUPERHERO_KEYWORD = 9715  # "superhero"
@@ -82,9 +86,11 @@ PREFER_RECENT_TYPES = {"new_release", "festival"}
 # Venue decorations that are not part of the film's title.
 # "35mm ", "JIFF: ", "(LFF) ", and Palace festival codes such as "BFF26 ", "GFF26 ".
 # Orpheum strands: "Hitchcock Retro - Psycho", "JFF 2026 - Pitfall".
+# Festivals by name: "Polish Film Festival - Brother"; Event: "Disney's Hexed" (B69b).
 TITLE_PREFIX = re.compile(
     r"^(?:\d{2}mm\s+|(?:JIFF|SFF)(?:\s*\d{2})?:\s*|\(LFF\)\s*|[A-Z]{1,4}FF\d{2}\s+"
-    r"|(?:Hitchcoc?k Retro|[A-Z]{1,4}FF \d{4})\s+[-–]\s+|3D\s+)+",  # Event: "3D A Beautiful Planet"
+    r"|(?:Hitchcoc?k Retro|[A-Z]{1,4}FF \d{4}|(?:[A-Z][\w'’]*\s+){1,3}Film Festival)\s+[-–]\s+"
+    r"|Disney['’]s\s+|3D\s+)+",  # Event: "3D A Beautiful Planet"
     re.IGNORECASE,
 )
 # How a film is presented, not part of its title (Orpheum: " - 4K Restoration",
@@ -92,25 +98,28 @@ TITLE_PREFIX = re.compile(
 # live show named after a film ("Two of Us - … Live") must not match that film.
 LANGUAGES = (
     "Tamil|Telugu|Hindi|Malayalam|Kannada|Punjabi|Bengali|Marathi|Gujarati|Urdu|Nepali"
-    "|Mandarin|Cantonese|Korean|Japanese"
+    "|Mandarin|Cantonese|Korean|Japanese|Arabic|Turkish|Persian|Polish"
 )
 PRESENTATION = (
     r"Anniv(?:ersary)?|Restoration|Q&A|Preview|Advance Screenings?|Limited|Special Event"
     r"|70mm|in 4K|in 3D|on 35mm|Exclusive|Sing-A-Long|Directors? Cut|Opening Night"
+    r"|Re-?issue|Christmas (?:Event|Screening)|Gala Screening"  # B69b
 )
 TITLE_SUFFIX = re.compile(
     r"\s+[-–]\s+(?:Digital|\d{2}mm|\d+(?:st|nd|rd|th) Anniversary)$"  # " - Digital"
     r"|\s*\([^()]*,\s*Eng Sub\)$"  # Hoyts language: " (Hindi, Eng Sub)"
     r"|[\s:(]+Encore\)?$"  # Hoyts re-runs: ": Encore", " (Encore)"
     r"|,\s*\d+\s*['’]$"  # Roseville running time: "Monet, 90'"
-    rf"|\s*\((?:{LANGUAGES})\)$|\s+[-–]\s+(?:{LANGUAGES})$"  # Event: "Jailer 2 (Tamil)", "- Telugu"
+    rf"|\s*\((?:{LANGUAGES})(?: with English subs)?\)$"  # "(Tamil)", "(Hindi with English subs)"
+    rf"|\s+[-–]\s+(?:{LANGUAGES})$"  # Event: "- Telugu"
     rf"|\s+[-–]\s*[^-–]*\b(?:{PRESENTATION})\b[^-–]*$",  # " - 30th Anniversary in 4K"
     re.IGNORECASE,
 )
 # Stripped before TITLE_SUFFIX, so "GIANT – The Play Preview Event" keeps "The Play".
 TITLE_TRAILING = re.compile(
     r"(?<![-–\s])\s+(?:on 35mm Film|in 4K(?: Laser)?|in 3D|3D|4K Restoration|Preview Event"
-    r"|Special Event|\d+(?:st|nd|rd|th) Anniv(?:ersary)?\b.*)$",  # "La La Land 10th Anniv + …"
+    r"|Special Event|\d+(?:st|nd|rd|th) Anniv(?:ersary)?\b.*"  # "La La Land 10th Anniv + …"
+    r"|(?:Sydney )?Gala Screening|Christmas Event\b.*|Cinema Experience)$",  # B69b
     re.IGNORECASE,
 )
 TITLE_YEAR = re.compile(r"\s*\((\d{4})\)$")
@@ -458,12 +467,12 @@ class Cache:
         )
         self.db.commit()
 
-    def stale(self, key: str, today: date | None = None) -> bool:
-        """True when the row's TMDB fields are older than RATING_MAX_AGE (or undated)."""
+    def stale(self, key: str, today: date | None = None, age: timedelta = RATING_MAX_AGE) -> bool:
+        """True when the row's TMDB fields are older than age (or undated)."""
         row = self.db.execute("SELECT fetched FROM lookups WHERE key = ?", (key,)).fetchone()
         if not row or not row[0]:
             return True
-        return date.fromisoformat(row[0]) < (today or date.today()) - RATING_MAX_AGE
+        return date.fromisoformat(row[0]) < (today or date.today()) - age
 
 
 def prefers_recent(s: Showing) -> bool:
@@ -559,8 +568,12 @@ def enrich(
             fetch = partial(look_up, s)
         if key not in matches:
             match = cache.get(key)
-            # A miss cached before Claude judged films (B3e) is asked again once.
-            if match is None or (chooser and match.tmdb_id is None and match.is_film is None):
+            # A miss cached before Claude judged films (B3e) is asked again once; any
+            # other miss (not one judged "not a film") once it is MISS_MAX_AGE old.
+            retry = match is not None and match.tmdb_id is None and match.is_film is not False
+            if retry and not (chooser and match.is_film is None):
+                retry = cache.stale(key, today, MISS_MAX_AGE)
+            if match is None or retry:
                 match, final = fetch()
                 if final:
                     cache.put(key, match, today)
