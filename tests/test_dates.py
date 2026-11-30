@@ -74,23 +74,20 @@ def test_a_day_outside_the_view_is_dropped():
     assert run("return listed([]);") == ["Thursday only", "Weekend", "Sunday only"]
 
 
-def rating_in(rating, low, high):
+def at_least(rating, stars):
     html = PAGE.read_text()
     block = html[html.index("// rating:start") : html.index("// rating:end")]
-    script = (
-        block + f"\nconsole.log(JSON.stringify(ratingIn({json.dumps(rating)}, [{low}, {high}])));"
-    )
+    script = block + f"\nconsole.log(JSON.stringify(ratingAtLeast({json.dumps(rating)}, {stars})));"
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
-def test_rating_range_goes_by_the_nearest_half_star():
-    """Harvey, 2026-12-01: a tap picks one rating, a drag a range."""
-    assert rating_in(4.2, 4, 4) and rating_in(3.8, 4, 4)  # both round to 4
-    assert not rating_in(4.3, 4, 4)  # rounds to 4½
-    assert rating_in(3.6, 3.5, 5) and rating_in(5.0, 3.5, 5)
-    assert not rating_in(3.2, 3.5, 5)
-    assert not rating_in(None, 0.5, 5)  # no rating: never in a range
+def test_rating_is_that_many_stars_or_more():
+    """Harvey, 2026-12-01: tap a star for "this many or more", to the nearest half star."""
+    assert at_least(4.2, 4) and at_least(4.6, 4) and at_least(3.8, 4)  # 3.8 rounds to 4
+    assert not at_least(3.7, 4)  # rounds to 3½
+    assert at_least(0.6, 0.5)
+    assert not at_least(None, 0.5)  # no rating: never shown under a rating filter
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "letterboxd_watchlist_tdore_2026-12-01.html"
