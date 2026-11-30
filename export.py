@@ -510,6 +510,10 @@ if __name__ == "__main__":
         letterboxd.Store(cache.db),
         letterboxd.Letterboxd(max_requests=limit),
         today,
+        {
+            i: date.fromisoformat(d["release_date"]) if d.get("release_date") else None
+            for i, d in details.items()
+        },
     )
     letterboxd.log_report(lb_report)
     sources = apply_ratings(

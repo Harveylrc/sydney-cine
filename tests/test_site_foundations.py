@@ -209,22 +209,22 @@ def test_favicon_is_the_projected_screen():
 
 def test_filters_fields_and_drop_downs():
     """B67: no built-in pickers left; every drop-down is the one form. B68: the
-    fields run two to a row on phones (Film | Director, Cinema | Type, Date | Region),
+    fields run two to a row on phones (Film | Director, Cinema | Date, Region | Rating),
     and Region is a drop-down there."""
     assert "<select" not in HTML
     form = HTML[HTML.index('<form id="filters"') : HTML.index("</form>")]
     ids = re.findall(r'<(?:input|button) [^>]*id="(f-[a-z-]+)"', form)
-    # B70: Rating follows, so phones read Rating | (Watchlist, B72) on the fourth row.
-    assert ids[:7] == [
+    # Phones: Film | Director, Cinema | Date, Region | Rating (Type removed 2026-12-01).
+    assert ids[:6] == [
         "f-film",
         "f-director",
         "f-cinema",
-        "f-type",
         "f-day",
         "f-region-pick",
         "f-rating",
     ]
-    for menu in ("type-menu", "day-menu", "region-menu", "rating-menu"):
+    assert "f-type" not in HTML and "Any type" not in HTML  # Type removed (Harvey, 2026-12-01)
+    for menu in ("day-menu", "region-menu", "rating-menu"):
         assert f'class="menu menu-fixed" id="{menu}" role="menu"' in HTML, menu
     assert 'id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true"' in HTML
     assert '.menu [role^="menuitem"] + ' not in CSS  # no lines between options

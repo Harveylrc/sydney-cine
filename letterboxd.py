@@ -9,7 +9,10 @@ projects like this one. So the rules below are all kept, every night:
   so they are matched here);
 - our usual User-Agent, and at most one request a second;
 - a film is read again at most once every MAX_AGE (14 days); answers live in the
-  lookup cache (cache/tmdb.sqlite, table `letterboxd`);
+  lookup cache (cache/tmdb.sqlite, table `letterboxd`). Except (Harvey, 2026-12-01):
+  a film released within RECENT (about 3 months), or not released yet, for which
+  Letterboxd shows no rating, is read again after MAX_AGE_NO_RATING (2 days), so a
+  new film's rating appears soon after Letterboxd releases it;
 - at most MAX_REQUESTS requests in one night, films never read before first;
 - **if Letterboxd refuses us (403 or 429, a challenge or block page) the run stops
   reading at once and keeps what it has.** Nothing here works around a refusal:
@@ -41,6 +44,8 @@ log = logging.getLogger("letterboxd")
 BASE = "https://letterboxd.com"
 AGENT = "sydney-cine"  # our User-Agent's product token, as robots.txt names agents
 MAX_AGE = timedelta(days=14)
+MAX_AGE_NO_RATING = timedelta(days=2)  # recent films with no rating yet
+RECENT = timedelta(days=92)  # "released within the last 3 months"
 MAX_REQUESTS = 150  # a night, robots.txt included
 MIN_INTERVAL = 1.0  # seconds between requests
 REDIRECTS = {301, 302, 303, 307, 308}
@@ -259,21 +264,34 @@ class Report:
     left: int = 0  # due but not read tonight
 
 
+def recent(release: date | None, today: date) -> bool:
+    """Released within RECENT, or not released yet. No date: not recent."""
+    return release is not None and release >= today - RECENT
+
+
 def gather(
     tmdb_ids: list[int],
     store: Store,
     client: Letterboxd,
     today: date,
+    released: dict[int, date | None] | None = None,
 ) -> tuple[dict[int, Film], Report]:
     """Read the films that are due, in the order given, films never read first; then
     tmdb id -> Film for every listed film we have an answer for, however old.
-    Stops at once when Letterboxd refuses us, and at the night's request limit."""
+    released: tmdb id -> TMDB release date, for the two-day re-read of recent films
+    with no rating. Stops at once when Letterboxd refuses us, and at the night's
+    request limit."""
+    released = released or {}
     known = store.all()
+
+    def due(i: int) -> bool:
+        film, fetched = known[i]
+        if film.rating is None and recent(released.get(i), today):
+            return fetched <= today - MAX_AGE_NO_RATING
+        return fetched <= today - MAX_AGE
+
     new = [i for i in tmdb_ids if i not in known]
-    stale = sorted(
-        (i for i in tmdb_ids if i in known and known[i][1] <= today - MAX_AGE),
-        key=lambda i: known[i][1],
-    )
+    stale = sorted((i for i in tmdb_ids if i in known and due(i)), key=lambda i: known[i][1])
     due = new + stale
     report = Report(left=len(due))
     if due:

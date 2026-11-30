@@ -373,7 +373,8 @@ class Cache:
             CREATE TABLE IF NOT EXISTS details (  -- per TMDB id, for the film panel (B10)
                 tmdb_id INTEGER PRIMARY KEY,
                 poster_path TEXT, overview TEXT, runtime INTEGER,
-                fetched TEXT
+                fetched TEXT,
+                release_date TEXT  -- ISO date, "" when TMDB has none (B69d)
             );
             CREATE TABLE IF NOT EXISTS traits (  -- per TMDB id, for superhero_flags()
                 tmdb_id INTEGER PRIMARY KEY,
@@ -393,6 +394,9 @@ class Cache:
         for column, kind in (("is_film", "INTEGER"), ("fetched", "TEXT")):
             if column not in columns:  # caches made before B3e / B6
                 self.db.execute(f"ALTER TABLE lookups ADD COLUMN {column} {kind}")
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(details)")}
+        if "release_date" not in columns:  # caches made before B69d
+            self.db.execute("ALTER TABLE details ADD COLUMN release_date TEXT")
 
     def get(self, key: str) -> Match | None:
         row = self.db.execute(
@@ -426,23 +430,31 @@ class Cache:
     def get_details(self, tmdb_id: int, today: date | None = None) -> dict | None:
         """The cached panel fields, or None when missing or older than RATING_MAX_AGE."""
         row = self.db.execute(
-            "SELECT poster_path, overview, runtime, fetched FROM details WHERE tmdb_id = ?",
+            "SELECT poster_path, overview, runtime, release_date, fetched"
+            " FROM details WHERE tmdb_id = ?",
             (tmdb_id,),
         ).fetchone()
-        if not row or date.fromisoformat(row[3]) < (today or date.today()) - RATING_MAX_AGE:
+        if not row or date.fromisoformat(row[4]) < (today or date.today()) - RATING_MAX_AGE:
             return None
-        return dict(zip(("poster_path", "overview", "runtime"), row[:3], strict=True))
+        if row[3] is None:  # cached before release dates were kept: fetch once more
+            return None
+        fields = ("poster_path", "overview", "runtime", "release_date")
+        details = dict(zip(fields, row[:4], strict=True))
+        details["release_date"] = details["release_date"] or None
+        return details
 
     def put_details(self, tmdb_id: int, details: dict, today: date | None = None) -> None:
         self.db.execute(
-            "INSERT OR REPLACE INTO details (tmdb_id, poster_path, overview, runtime, fetched)"
-            " VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO details"
+            " (tmdb_id, poster_path, overview, runtime, fetched, release_date)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (
                 tmdb_id,
                 details["poster_path"],
                 details["overview"],
                 details["runtime"],
                 (today or date.today()).isoformat(),
+                details.get("release_date") or "",
             ),
         )
         self.db.commit()
@@ -619,8 +631,9 @@ def enrich(
 def film_details(
     tmdb_ids, client: TMDBClient, cache: Cache, today: date | None = None
 ) -> dict[int, dict]:
-    """tmdb id -> {poster_path, overview, runtime} for the film panel. Films looked
-    up this run are already in the client's memo, so most cost no extra request."""
+    """tmdb id -> {poster_path, overview, runtime, release_date} for the film panel
+    (and, release_date, for Letterboxd's re-read rule). Films looked up this run are
+    already in the client's memo, so most cost no extra request."""
     found = {}
     for tmdb_id in sorted(set(tmdb_ids)):
         details = cache.get_details(tmdb_id, today)
@@ -630,6 +643,7 @@ def film_details(
                 "poster_path": movie.get("poster_path") or None,
                 "overview": movie.get("overview") or None,
                 "runtime": movie.get("runtime") or None,
+                "release_date": movie.get("release_date") or None,
             }
             cache.put_details(tmdb_id, details, today)
         found[tmdb_id] = details
