@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=3fb7e823">
+<link rel="stylesheet" href="/site.css?v=d6c881c2">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -50,18 +50,18 @@
     <div class="menu-wrap">
       <button type="button" class="control" id="view-button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">View<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
       <div class="menu" id="view-menu" role="menu" aria-label="View" hidden>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="week" aria-checked="true"><span>Next 7 days</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><span>All showings</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="week" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Next 7 days</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">All showings</span></button>
       </div>
     </div>
     <button type="button" class="control" id="filters-button" aria-expanded="false" aria-controls="filters-panel"><span id="filters-label">Filters</span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
     <div class="menu-wrap">
       <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
       <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><span>Our picks</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><span>Popular</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><span>A–Z</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><span>Release date</span><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Our picks</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Popular</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">A–Z</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Release date</span></button>
       </div>
     </div>
 
@@ -93,23 +93,19 @@
             </div>
           </div>
           <div class="field">
-            <label for="f-type">Type</label>
-            <div class="select">
-              <select id="f-type" name="type">
-                <option value="">Any type</option>
-                <option value="new_release">New release</option>
-                <option value="retrospective">Retrospective</option>
-                <option value="festival">Festival</option>
-                <option value="special">Special</option>
-              </select>
-              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            <span class="label" id="f-type-label">Type</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-type" aria-haspopup="menu" aria-expanded="false" aria-controls="type-menu"
+                aria-labelledby="f-type-label f-type"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="type-menu" role="menu" aria-label="Type" hidden></div>
             </div>
           </div>
           <div class="field">
-            <label for="f-day">Date</label>
-            <div class="select">
-              <select id="f-day" name="day"><option value="">Any date</option></select>
-              <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            <span class="label" id="f-day-label">Date</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-day" aria-haspopup="menu" aria-expanded="false" aria-controls="day-menu"
+                aria-labelledby="f-day-label f-day"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true" hidden></div>
             </div>
           </div>
         </div>
@@ -190,6 +186,8 @@
   // Empty means "any".
   const form = $("#filters");
   const selectedRegions = new Set();
+  const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
+  let filterType = ""; // Type: one choice; "" is any type
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
     const f = form.elements;
@@ -197,8 +195,8 @@
       film: fold(f.film.value.trim()),
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
-      type: f.type.value,
-      day: f.day.value,
+      type: filterType,
+      days: selectedDays,
       sort: sortField,
       regions: selectedRegions,
     };
@@ -272,7 +270,7 @@
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
     if (f.type && s.type !== f.type) return false;
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
-    if (f.day && s.day !== f.day) return false;
+    if (!dayMatches(s.day, f.days)) return false;
     return true;
   }
 
@@ -281,14 +279,14 @@
   const countText = (showings) =>
     `${plural(showings.length, "session")} · ${plural(new Set(showings.map((s) => s.venue)).size, "cinema")}`;
 
-  function chevron(path, cls) {
+  function chevron(path, cls, width = "1.5") {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 16 16");
     svg.setAttribute("aria-hidden", "true");
     if (cls) svg.setAttribute("class", cls);
     const line = document.createElementNS(ns, "path");
-    for (const [k, v] of Object.entries({ d: path, fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) {
+    for (const [k, v] of Object.entries({ d: path, fill: "none", stroke: "currentColor", "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" })) {
       line.setAttribute(k, v);
     }
     svg.append(line);
@@ -367,11 +365,25 @@
     return list;
   }
 
-  const tabLabel = (iso) =>
+  // dates:start — the Date filter (B67); tests/test_dates.py runs this block in node.
+  const shortDay = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", timeZone: "UTC" });
+  // None ticked means every day; otherwise only sessions on a ticked day count, so a
+  // film is listed if it plays on any of them.
+  const dayMatches = (day, chosen) => !chosen.size || chosen.has(day);
+  // A change of view keeps the ticked days that are in the new view.
+  const keepDays = (chosen, days) => new Set([...chosen].filter((d) => days.includes(d)));
+  // What the closed field reads: "Any date", "Sat 5", "Sat 5, Sun 6", "3 dates".
+  function dateSummary(chosen, none = "Any date") {
+    const days = [...chosen].sort();
+    if (!days.length) return none;
+    return days.length <= 2 ? days.map(shortDay).join(", ") : `${days.length} dates`;
+  }
+  // dates:end
 
   // The times box: a tab per day that has sessions in the current view (with a
-  // cinema chosen, only its sessions, as before: B19b), first one selected; under the
+  // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
+  // days: B67), first one selected; under the
   // tabs that day's sessions. A day not fully published yet gets a dot on its tab and
   // the Wednesday note above its sessions (DECISIONS v3 (3), Q5).
   function timesBox(film, id) {
@@ -380,6 +392,7 @@
     for (const s of byFilm.get(film.id) || []) {
       if (!inView(s, view)) continue;
       if (cinema && !cinemaMatches(s.venue, cinema)) continue;
+      if (!dayMatches(s.day, selectedDays)) continue;
       if (!byDay.has(s.day)) byDay.set(s.day, []);
       byDay.get(s.day).push(s);
     }
@@ -396,7 +409,7 @@
       if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
       panel.append(sessionList(byDay.get(d)));
       panels.append(panel);
-      const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, tabLabel(d));
+      const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, shortDay(d));
       if (dotted) {
         tab.append(el("span", { class: "dot", "aria-hidden": "true" }),
           el("span", { class: "sr-only", text: " (not fully published yet)" }));
@@ -450,7 +463,7 @@
   // Not for retrospectives, festivals or special events (the Type filter on one of
   // those): they're programmed well ahead, not on the chains' Wednesday cycle.
   const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
-  const plannedAheadOnly = () => PLANNED_AHEAD.has(form.elements.type.value);
+  const plannedAheadOnly = () => PLANNED_AHEAD.has(filterType);
   const isPartial = (day) =>
     !plannedAheadOnly() && Boolean(data.days && data.days[day] && data.days[day].partial);
   // The view's days not fully published yet: partial, or with no sessions at all.
@@ -554,29 +567,30 @@
     perPage = n;
     try { localStorage.setItem(PER_PAGE_KEY, String(n)); } catch { /* private mode */ }
     render();
-    const select = listings.querySelector(".pager select");
-    if (select) select.focus(); // the select was rebuilt; keep the keyboard where it was
+    const button = listings.querySelector("#per-page");
+    if (button) button.focus({ focusVisible: false }); // rebuilt; keep the keyboard where it was
   }
 
   // The box's rows, a page at a time, and the pager under them.
   function pagedList(section, ordered) {
     const rows = el("div", { class: "rows" });
-    const id = "per-page";
-    const select = el("select", { id });
-    for (const n of PER_PAGE_CHOICES) {
-      const option = el("option", { value: String(n), text: String(n) });
-      if (n === perPage) option.selected = true;
-      select.append(option);
-    }
-    select.addEventListener("change", () => setPerPage(Number(select.value)));
+    const perPageButton = el("button", { type: "button", class: "per-page-button", id: "per-page", "aria-haspopup": "menu",
+      "aria-expanded": "false", "aria-controls": "per-page-menu", "aria-labelledby": "per-page-label per-page" },
+    el("span", { text: String(perPage) }), chevron("M3.5 5.5l3.5 3.5 3.5-3.5"));
+    const perPageMenu = el("div", { class: "menu menu-up", id: "per-page-menu", role: "menu",
+      "aria-label": "Movies shown per page", hidden: "" },
+    ...PER_PAGE_CHOICES.map((n) => option("menuitemradio", String(n), String(n))));
     const range = el("span", { class: "range", "aria-live": "polite" });
     const prev = el("button", { type: "button", "aria-label": "Previous page" }, chevron("M10 3.5L5.5 8l4.5 4.5"));
     const next = el("button", { type: "button", "aria-label": "Next page" }, chevron("M6 3.5L10.5 8 6 12.5"));
     const nav = el("nav", { class: "pager", "aria-label": "Pages" },
-      el("span", { class: "per-page" }, el("label", { for: id, text: "Movies shown per page:" }),
-        el("span", { class: "select-wrap" }, select, chevron("M3.5 5.5l3.5 3.5 3.5-3.5"))),
+      el("span", { class: "per-page" }, el("span", { id: "per-page-label", text: "Movies shown per page:" }),
+        el("span", { class: "menu-wrap" }, perPageButton, perPageMenu)),
       el("span", { class: "pages" }, range, prev, next));
     section.append(rows, nav);
+    // Wired once the button sits in its wrap (the wrap is what a tap outside is
+    // measured against).
+    dropdown(perPageButton, perPageMenu, { current: () => String(perPage), choose: (v) => setPerPage(Number(v)) });
 
     const pages = Math.max(1, Math.ceil(ordered.length / perPage));
     let current = 1;
@@ -638,21 +652,35 @@
     render(); // a change of view goes back to page 1
   }
 
-  // Popups: the View and Sort menus (B46) and the Filters panel (B47). Only one is
-  // open at a time; Esc or a tap outside closes it and the keyboard goes back to its
-  // button. `openPopup` is { wrap, close(focusButton) } of the one that is open.
+  // Popups: the View, Sort and per-page menus (B46, B67) and the Filters panel (B47).
+  // Only one is open at a time; Esc or a tap outside closes it and the keyboard goes
+  // back to its button. `openPopup` is { wrap, close(focusButton) } of the one that is
+  // open. A drop-down inside the Filters panel (Type, Date) is `openInner`: it closes
+  // first and leaves the panel open.
   let openPopup = null;
+  let openInner = null;
   function closePopup(focusButton = false) {
+    if (openInner) openInner.close(false);
     if (openPopup) openPopup.close(focusButton);
   }
   document.addEventListener("click", (e) => {
+    if (openInner && !openInner.wrap.contains(e.target)) openInner.close(false);
     if (openPopup && !openPopup.wrap.contains(e.target)) closePopup();
   });
+  // A drop-down in Filters sits in the window, not the panel, so it closes when
+  // anything under it scrolls or the window changes size (its own list may scroll).
+  window.addEventListener("scroll", (e) => {
+    if (openInner && e.target !== openInner.list) openInner.close(false);
+  }, true);
+  window.addEventListener("resize", () => openInner && openInner.close(false));
   // Esc closes the open popup first, otherwise the open row (B45).
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     if (document.body.dataset.view !== "showings") return; // another view is shown (B62)
-    if (openPopup) {
+    if (openInner) {
+      e.preventDefault();
+      openInner.close(true);
+    } else if (openPopup) {
       e.preventDefault();
       closePopup(true);
     } else if (openRow) {
@@ -662,61 +690,113 @@
     }
   });
 
-  // A menu of radio items: ↑ ↓ Home End move, Enter or Space chooses, Tab closes;
-  // the chosen item is blue with a tick; choosing closes the menu.
-  function menu(button, list, current, choose) {
-    const items = [...list.querySelectorAll('[role="menuitemradio"]')];
+  // One drop-down form everywhere (B67; DECISIONS v3.1 (3)): a white box, options
+  // with no lines between them, the chosen one blue with a tick at its left (every
+  // row keeps room for the tick). ↑ ↓ Home End move, Enter or Space chooses, Esc or
+  // Tab closes, and the keyboard goes back to the control. One choice closes the
+  // menu; `multi` (Date) ticks and unticks and stays open until Esc or a tap outside.
+  // `inner`: a drop-down inside the Filters panel, placed in the window so the
+  // panel never cuts it off.
+  const TICK = "M3.5 8.5l3 3 6-7";
+  function option(role, value, label, sub) {
+    const text = el("span", { class: "option-text" }, el("span", { text: label }));
+    if (sub) text.append(el("span", { class: "sub", text: sub }));
+    return el("button", { type: "button", role, tabindex: "-1", "data-value": value, "aria-checked": "false" },
+      chevron(TICK, "tick", "1.6"), text);
+  }
+  // Under its field, or above it when there is more room there; never past the
+  // window's edges, scrolling inside when long.
+  function place(button, list) {
+    const r = button.getBoundingClientRect();
+    const gap = 4;
+    const edge = 8;
+    const below = window.innerHeight - r.bottom - gap - edge;
+    const above = r.top - gap - edge;
+    const up = below < 200 && above > below;
+    list.style.minWidth = `${r.width}px`;
+    list.style.maxHeight = `${Math.floor(up ? above : below)}px`;
+    list.style.top = up ? "" : `${r.bottom + gap}px`;
+    list.style.bottom = up ? `${window.innerHeight - r.top + gap}px` : "";
+    const width = list.offsetWidth;
+    list.style.left = `${Math.max(edge, Math.min(r.left, document.documentElement.clientWidth - width - edge))}px`;
+  }
+  function dropdown(button, list, { current, choose, multi = false, inner = false }) {
     const wrap = button.parentElement;
-    const checked = () => Math.max(0, items.findIndex((i) => i.dataset.value === current()));
+    const role = multi ? "menuitemcheckbox" : "menuitemradio";
+    const items = () => [...list.querySelectorAll(`[role="${role}"]`)];
+    const isOn = (item) => (multi ? current().has(item.dataset.value) : item.dataset.value === current());
+    const sync = () => items().forEach((i) => i.setAttribute("aria-checked", String(isOn(i))));
     function close(focusButton) {
       list.hidden = true;
       button.setAttribute("aria-expanded", "false");
-      if (openPopup && openPopup.wrap === wrap) openPopup = null;
+      if (inner && openInner && openInner.list === list) openInner = null;
+      if (!inner && openPopup && openPopup.wrap === wrap) openPopup = null;
       // focusButton: "mouse" (no focus ring), true or "keyboard" (ring), false (stay)
       if (focusButton) button.focus({ focusVisible: focusButton !== "mouse" });
     }
     function open(focusIndex, byPointer = false) {
-      closePopup();
-      items.forEach((i) => i.setAttribute("aria-checked", String(i.dataset.value === current())));
+      if (inner) {
+        if (openInner) openInner.close(false);
+      } else {
+        closePopup();
+      }
+      sync();
       list.hidden = false;
       button.setAttribute("aria-expanded", "true");
-      openPopup = { wrap, close };
-      items[focusIndex ?? checked()].focus({ focusVisible: !byPointer }); // no ring after a tap
+      if (inner) {
+        openInner = { wrap, list, close };
+        place(button, list);
+      } else {
+        openPopup = { wrap, close };
+      }
+      const all = items();
+      const at = focusIndex === -1 ? all.length - 1 : focusIndex ?? Math.max(0, all.findIndex(isOn));
+      if (all.length) all[at].focus({ focusVisible: !byPointer, preventScroll: true }); // no ring after a tap
     }
     function pick(item, byKeyboard) {
+      if (multi) {
+        choose(item.dataset.value);
+        sync();
+        return;
+      }
       close(byKeyboard ? "keyboard" : "mouse");
       if (item.dataset.value !== current()) choose(item.dataset.value);
-      items.forEach((i) => i.setAttribute("aria-checked", String(i === item)));
+      sync();
     }
-    button.addEventListener("click", (e) => (list.hidden ? open(undefined, e.detail > 0) : close()));
+    button.addEventListener("click", (e) => (list.hidden ? open(undefined, e.detail > 0) : close(false)));
     button.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
-      open(e.key === "ArrowUp" ? items.length - 1 : undefined);
+      open(e.key === "ArrowUp" ? -1 : undefined);
     });
     list.addEventListener("click", (e) => {
-      const item = e.target.closest('[role="menuitemradio"]');
+      const item = e.target.closest(`[role="${role}"]`);
       if (item) pick(item, e.detail === 0);
     });
     list.addEventListener("keydown", (e) => {
-      const at = items.indexOf(document.activeElement);
-      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+      const all = items();
+      const at = all.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
       if (to !== undefined) {
         e.preventDefault();
-        items[(to + items.length) % items.length].focus();
-      } else if (e.key === "Enter" || e.key === " ") {
+        all[(to + all.length) % all.length].focus();
+      } else if ((e.key === "Enter" || e.key === " ") && at >= 0) {
         e.preventDefault();
-        pick(items[at], true);
+        pick(all[at], true);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); // this menu only; Filters stays open around an inner one
+        close(true);
       } else if (e.key === "Tab") {
         close(false);
       }
     });
+    return { sync };
   }
-  menu($("#view-button"), $("#view-menu"), () => view, (v) => data && setView(v));
-  menu($("#sort-button"), $("#sort-menu"), () => sortField, (v) => {
+  dropdown($("#view-button"), $("#view-menu"), { current: () => view, choose: (v) => data && setView(v) });
+  dropdown($("#sort-button"), $("#sort-menu"), { current: () => sortField, choose: (v) => {
     sortField = v;
     if (data) render(); // a change of sort goes back to page 1
-  });
+  } });
 
 
   // The Filters panel (B47): phones get a white card at the bottom, desktops a box
@@ -729,6 +809,7 @@
   function closeFilters(focusButton) {
     panel.hidden = true;
     filtersButton.setAttribute("aria-expanded", "false");
+    if (openInner) openInner.close(false);
     setRegionInfo(false);
     if (openPopup && openPopup.wrap === controls) openPopup = null;
     if (focusButton) filtersButton.focus({ focusVisible: focusButton !== "mouse" });
@@ -745,18 +826,21 @@
   $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-clear").addEventListener("click", () => {
     form.reset();
+    filterType = "";
+    selectedDays.clear();
     selectedRegions.clear();
     syncRegionButtons();
+    refreshFields();
     if (data) render();
   });
   form.addEventListener("input", () => data && render());
   form.addEventListener("submit", (e) => e.preventDefault());
 
-  // How many filters are on, counted as before (each region counts once): the closed
-  // button reads "Filters | 2"; the panel's button "Show 41 films".
+  // How many filters are on (each region counts once; any number of dates counts
+  // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), f.type.value, f.day.value]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), filterType, selectedDays.size]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -768,19 +852,47 @@
     $("#filters-show").textContent = `Show ${plural(films, "film")}`;
   }
 
-  // Date: the current view's days that have sessions; a chosen day outside the view
-  // is dropped.
+  // Type and Date (B67): drop-downs in the one form. Type is one choice; Date ticks
+  // several of the current view's days that have sessions.
+  const TYPES = [["", "Any type"], ["new_release", "New release"], ["retrospective", "Retrospective"],
+    ["festival", "Festival"], ["special", "Special"]];
+  const typeButton = $("#f-type");
+  const typeMenu = $("#type-menu");
+  const dayButton = $("#f-day");
+  const dayMenu = $("#day-menu");
+  typeMenu.append(...TYPES.map(([value, label]) => option("menuitemradio", value, label)));
+  function fieldValue(button, text, empty) {
+    button.querySelector(".value").textContent = text;
+    button.classList.toggle("empty", empty);
+  }
+  function refreshFields() {
+    fieldValue(typeButton, TYPES.find(([v]) => v === filterType)[1], !filterType);
+    fieldValue(dayButton, dateSummary(selectedDays), !selectedDays.size);
+  }
+  dropdown(typeButton, typeMenu, { inner: true, current: () => filterType, choose: (v) => {
+    filterType = v;
+    refreshFields();
+    if (data) render();
+  } });
+  dropdown(dayButton, dayMenu, { inner: true, multi: true, current: () => selectedDays, choose: (d) => {
+    if (selectedDays.has(d)) selectedDays.delete(d);
+    else selectedDays.add(d);
+    refreshFields();
+    if (data) render();
+  } });
+  refreshFields();
+
   const dayShort = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {
       weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
     });
   function populateDays() {
-    const select = form.elements.day;
-    const chosen = select.value;
     const days = [...new Set(data.showings.filter((s) => inView(s, view)).map((s) => s.day))].sort();
-    select.replaceChildren(el("option", { value: "", text: "Any date" }),
-      ...days.map((d) => el("option", { value: d, text: dayShort(d) })));
-    select.value = days.includes(chosen) ? chosen : "";
+    const kept = keepDays(selectedDays, days);
+    selectedDays.clear();
+    for (const d of kept) selectedDays.add(d);
+    dayMenu.replaceChildren(...days.map((d) => option("menuitemcheckbox", d, dayShort(d))));
+    refreshFields();
   }
 
   // Region: the eight regions from data.json, several can be on; ⓘ lists each
