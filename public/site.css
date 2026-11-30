@@ -716,10 +716,22 @@ body.page-surface {
   letter-spacing: var(--track-small);
   color: var(--ink-62);
 }
+/* The details line (B70): year and director give way ("…"); runtime and rating
+   never do. */
 .film-row .meta {
+  display: flex;
+  min-width: 0;
   white-space: nowrap;
+}
+.film-row .meta-main {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.film-row .meta .runtime,
+.film-row .meta .rating {
+  flex: none;
+  white-space: pre;
 }
 .film-row .count {
   flex: none;

@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=f80d6f6b">
+<link rel="stylesheet" href="/site.css?v=363fe0ab">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -61,7 +61,9 @@
         <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Our picks</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Popular</span></button>
         <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">A–Z</span></button>
-        <button type="button" role="menuitemradio" tabindex="-1" data-value="year" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Release date</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="newest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Newest</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="oldest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Oldest</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="best" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Best rated</span></button>
       </div>
     </div>
 
@@ -115,6 +117,14 @@
               <button type="button" class="pick" id="f-region-pick" aria-haspopup="menu" aria-expanded="false" aria-controls="region-menu"
                 aria-labelledby="f-region-pick-label f-region-pick"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
               <div class="menu menu-fixed" id="region-menu" role="menu" aria-label="Region" aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label" id="f-rating-label">Rating</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-rating" aria-haspopup="menu" aria-expanded="false" aria-controls="rating-menu"
+                aria-labelledby="f-rating-label f-rating"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="rating-menu" role="menu" aria-label="Rating" hidden></div>
             </div>
           </div>
         </div>
@@ -197,6 +207,7 @@
   const selectedRegions = new Set();
   const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
   let filterType = ""; // Type: one choice; "" is any type
+  let minRating = ""; // Rating (B70): "", "3", "3.5" or "4"
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
     const f = form.elements;
@@ -205,6 +216,7 @@
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
       type: filterType,
+      minRating: minRating ? Number(minRating) : 0,
       days: selectedDays,
       sort: sortField,
       regions: selectedRegions,
@@ -231,15 +243,20 @@
   // rank:end
   // sort:start — tests/test_sort.py runs this block in node.
   const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "en", { sensitivity: "base" });
-  // Sort (B25, B35, B46; DECISIONS v3 (3)): one direction per field.
+  // Sort (B25, B35, B46, B70; DECISIONS v3 (3), v3.1 (7)): one direction per field.
   // Our picks: highest score first. Popular: the film's sessions in the view, as its
   // row counts them (after filters), most first; ties go to the film at more cinemas,
-  // then with more TMDB votes (B40). Release date: newest first, films with no year
-  // last. Remaining ties go A–Z.
+  // then with more TMDB votes (B40). Newest: latest year first; Oldest: earliest
+  // first; films with no year last in both. Best rated: highest rating (out of 5)
+  // first, then more ratings; films with no rating last. Remaining ties go A–Z.
+  // Each key is a list of numbers, larger first; null sorts last.
+  const negate = (x) => (x == null ? null : -x);
   const SORT_KEYS = {
     picks: (o) => [o.score],
     popular: (o) => [o.showings.length, new Set(o.showings.map((s) => s.venue)).size, o.film.vote_count || 0],
-    year: (o) => [o.film.year],
+    newest: (o) => [o.film.year],
+    oldest: (o) => [negate(o.film.year)],
+    best: (o) => [o.film.rating, o.film.rating_count ?? 0],
   };
   function comparer(sort) {
     if (sort === "az") return byTitle;
@@ -278,6 +295,7 @@
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
     if (f.type && s.type !== f.type) return false;
+    if (f.minRating && !(film.rating >= f.minRating)) return false; // no rating: left out
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (!dayMatches(s.day, f.days)) return false;
     return true;
@@ -317,11 +335,20 @@
     const poster = extra.poster_path
       ? el("img", { class: "poster", src: POSTER + extra.poster_path, alt: "", width: "60", height: "90", loading: "lazy", decoding: "async" })
       : el("span", { class: "poster", "aria-hidden": "true" });
-    const meta = el("span", { class: "meta", text: [film.year, film.director].filter(Boolean).join(" · ") });
+    // `year · director`, then `· runtime` while open, then `· ★ 4.1` (B70): only
+    // the year and director give way when the line is too long.
+    const main = [film.year, film.director].filter(Boolean).join(" · ");
+    const meta = el("span", { class: "meta" });
+    if (main) meta.append(el("span", { class: "meta-main", text: main }));
     const runtime = extra.runtime
-      ? el("span", { class: "runtime", text: `${meta.textContent ? " · " : ""}${extra.runtime} min`, hidden: "" })
+      ? el("span", { class: "runtime", text: `${main ? " · " : ""}${extra.runtime} min`, hidden: "" })
       : null;
     if (runtime) meta.append(runtime);
+    if (film.rating != null) {
+      meta.append(el("span", { class: "rating" }, main ? " · " : "",
+        el("span", { "aria-hidden": "true", text: "★ " }), el("span", { class: "sr-only", text: "rated " }),
+        film.rating.toFixed(1)));
+    }
     const count = countText(showings);
     const text = el("span", { class: "text" }, el("span", { class: "title", text: film.title }));
     if (meta.textContent) text.append(meta);
@@ -850,6 +877,7 @@
   $("#filters-clear").addEventListener("click", () => {
     form.reset();
     filterType = "";
+    minRating = "";
     selectedDays.clear();
     selectedRegions.clear();
     syncRegionButtons();
@@ -863,7 +891,7 @@
   // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), filterType, selectedDays.size]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), filterType, selectedDays.size, minRating]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -888,6 +916,10 @@
   const dayButton = $("#f-day");
   const dayMenu = $("#day-menu");
   typeMenu.append(...TYPES.map(([value, label]) => option("menuitemradio", value, label)));
+  const RATINGS = [["", "Any rating"], ["3", "3+"], ["3.5", "3.5+"], ["4", "4+"]];
+  const ratingButton = $("#f-rating");
+  const ratingMenu = $("#rating-menu");
+  ratingMenu.append(...RATINGS.map(([value, label]) => option("menuitemradio", value, label)));
   const regionButton = $("#f-region-pick");
   const regionMenu = $("#region-menu");
   // The closed field: what is chosen, or its placeholder. A phone's placeholder is
@@ -912,6 +944,7 @@
     fieldValue(typeButton, filterType || w ? TYPES.find(([v]) => v === filterType)[1] : "Type", !filterType);
     fieldValue(dayButton, dateSummary(selectedDays, w ? "Any date" : "Date"), !selectedDays.size);
     fieldValue(regionButton, regionSummary(w ? "Any region" : "Region"), !selectedRegions.size);
+    fieldValue(ratingButton, minRating || w ? RATINGS.find(([v]) => v === minRating)[1] : "Rating", !minRating);
   }
   wide.addEventListener("change", () => {
     if (openInner) openInner.close(false);
@@ -926,6 +959,11 @@
   dropdown(dayButton, dayMenu, { inner: true, multi: true, current: () => selectedDays, choose: (d) => {
     if (selectedDays.has(d)) selectedDays.delete(d);
     else selectedDays.add(d);
+    refreshFields();
+    if (data) render();
+  } });
+  dropdown(ratingButton, ratingMenu, { inner: true, current: () => minRating, choose: (v) => {
+    minRating = v;
     refreshFields();
     if (data) render();
   } });
