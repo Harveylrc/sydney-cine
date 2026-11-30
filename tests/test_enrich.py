@@ -209,6 +209,9 @@ def showing(title, vista_movie_id=None, hour=19, film_type=None, venue="ritz-ran
         ("Festive Fun with Peppa Cinema Experience", ("Festive Fun with Peppa", None)),
         ("Hadoota  (Arabic)", ("Hadoota", None)),
         ("Ramayana (Hindi with English subs)", ("Ramayana", None)),
+        ("Ramayana (Hindi with English subs) (2026)", ("Ramayana", 2026)),
+        ("Avengers: Doomsday [Chinese Simplifed Subtitled]", ("Avengers: Doomsday", None)),
+        ("Breakfast At Tiffany's - Valentine's Day Event", ("Breakfast At Tiffany's", None)),
         # Not one film: left as it is, so it stays unmatched.
         ("Dune - Double Feature", ("Dune - Double Feature", None)),
         ("Heated Rivalry: Season 1 Marathon", ("Heated Rivalry: Season 1 Marathon", None)),
