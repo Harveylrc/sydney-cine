@@ -963,7 +963,7 @@ body.about-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 560px; /* against the left edge, in line with the header (B66) */
+  max-width: 560px;
 }
 .about-copy p {
   margin: 0;
@@ -989,10 +989,14 @@ body.about-page {
 }
 
 @media (min-width: 900px) {
+  /* Centred on desktop (Harvey, 2026-11-30, after B66 had it against the left). */
   .about {
+    align-items: center;
+    justify-content: center;
     padding: 32px var(--gutter) 56px;
   }
   .about-copy {
+    width: 100%;
     gap: 24px;
   }
   .updated {
