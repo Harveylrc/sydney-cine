@@ -18,11 +18,12 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=363fe0ab">
+<link rel="stylesheet" href="/site.css?v=dee171e0">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
      one view at a time; each keeps its state while hidden. -->
+<svg class="defs" aria-hidden="true"><defs><clipPath id="star-shape"><path d="M12 2.6l2.85 6.05 6.6.78-4.88 4.55 1.3 6.55L12 17.25l-5.87 3.28 1.3-6.55L2.55 9.43l6.6-.78z"/></clipPath></defs></svg>
 <header class="site-header">
 <nav class="site-nav" aria-label="Main">
 <a href="#showings" data-view="showings" aria-current="page">Showings</a>
@@ -111,13 +112,11 @@
               <div class="menu menu-fixed" id="region-menu" role="menu" aria-label="Region" aria-multiselectable="true" hidden></div>
             </div>
           </div>
+          <!-- Rating (Harvey, 2026-12-01): tap a half star for that rating, drag for a range. -->
           <div class="field">
             <span class="label" id="f-rating-label">Rating</span>
-            <div class="menu-wrap">
-              <button type="button" class="pick" id="f-rating" aria-haspopup="menu" aria-expanded="false" aria-controls="rating-menu"
-                aria-labelledby="f-rating-label f-rating"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
-              <div class="menu menu-fixed" id="rating-menu" role="menu" aria-label="Rating" hidden></div>
-            </div>
+            <div class="stars" id="f-rating" role="slider" tabindex="0" aria-labelledby="f-rating-label"
+              aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="Any rating"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg></div>
           </div>
         </div>
         <div class="region" role="group" aria-labelledby="f-region" hidden>
@@ -198,7 +197,7 @@
   const form = $("#filters");
   const selectedRegions = new Set();
   const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
-  let minRating = ""; // Rating (B70): "", "3", "3.5" or "4"
+  let ratingRange = null; // Rating: [low, high] in half stars (0.5 … 5); null is any
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
     const f = form.elements;
@@ -206,7 +205,7 @@
       film: fold(f.film.value.trim()),
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
-      minRating: minRating ? Number(minRating) : 0,
+      rating: ratingRange,
       days: selectedDays,
       sort: sortField,
       regions: selectedRegions,
@@ -284,7 +283,7 @@
     if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
-    if (f.minRating && !(film.rating >= f.minRating)) return false; // no rating: left out
+    if (f.rating && !ratingIn(film.rating, f.rating)) return false; // no rating: left out
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (!dayMatches(s.day, f.days)) return false;
     return true;
@@ -405,6 +404,11 @@
     return days.length <= 2 ? days.map(shortDay).join(", ") : `${days.length} dates`;
   }
   // dates:end
+  // rating:start — tests/test_dates.py runs this block in node too.
+  // A film's rating is in a chosen range when, to the nearest half star, it lies
+  // between the range's ends; a film with no rating never is.
+  const ratingIn = (rating, [low, high]) => rating != null && Math.round(rating * 2) / 2 >= low && Math.round(rating * 2) / 2 <= high;
+  // rating:end
 
   // The times box: a tab per day that has sessions in the current view (with a
   // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
@@ -677,7 +681,7 @@
   // Popups: the View, Sort and per-page menus (B46, B67) and the Filters panel (B47).
   // Only one is open at a time; Esc or a tap outside closes it and the keyboard goes
   // back to its button. `openPopup` is { wrap, close(focusButton) } of the one that is
-  // open. A drop-down inside the Filters panel (Date, Rating, Region) is `openInner`: it closes
+  // open. A drop-down inside the Filters panel (Date, Region) is `openInner`: it closes
   // first and leaves the panel open.
   let openPopup = null;
   let openInner = null;
@@ -862,7 +866,7 @@
   $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-clear").addEventListener("click", () => {
     form.reset();
-    minRating = "";
+    setRating(null, false);
     selectedDays.clear();
     selectedRegions.clear();
     syncRegionButtons();
@@ -876,7 +880,7 @@
   // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, minRating]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, ratingRange]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -888,19 +892,14 @@
     $("#filters-show").textContent = `Show ${plural(films, "film")}`;
   }
 
-  // Date (B67) and Rating (B70): drop-downs in the one form. Date ticks several of
-  // the current view's days that have sessions; Rating is one choice. (Type was
-  // removed 2026-12-01.)
+  // Date (B67): a drop-down in the one form; it ticks several of the current view's
+  // days that have sessions. (Type was removed 2026-12-01; Rating is the stars below.)
   // Phones show each field's label inside it, as its placeholder (B68); desktops
   // keep the label above and "Any …" inside.
   const wide = matchMedia("(min-width: 900px)");
   const PLACEHOLDERS = { film: "Film", director: "Director", cinema: "Cinema" };
   const dayButton = $("#f-day");
   const dayMenu = $("#day-menu");
-  const RATINGS = [["", "Any rating"], ["3", "3+"], ["3.5", "3.5+"], ["4", "4+"]];
-  const ratingButton = $("#f-rating");
-  const ratingMenu = $("#rating-menu");
-  ratingMenu.append(...RATINGS.map(([value, label]) => option("menuitemradio", value, label)));
   const regionButton = $("#f-region-pick");
   const regionMenu = $("#region-menu");
   // The closed field: what is chosen, or its placeholder. A phone's placeholder is
@@ -924,7 +923,6 @@
     }
     fieldValue(dayButton, dateSummary(selectedDays, w ? "Any date" : "Date"), !selectedDays.size);
     fieldValue(regionButton, regionSummary(w ? "Any region" : "Region"), !selectedRegions.size);
-    fieldValue(ratingButton, minRating || w ? RATINGS.find(([v]) => v === minRating)[1] : "Rating", !minRating);
   }
   wide.addEventListener("change", () => {
     if (openInner) openInner.close(false);
@@ -937,11 +935,6 @@
     refreshFields();
     if (data) render();
   } });
-  dropdown(ratingButton, ratingMenu, { inner: true, current: () => minRating, choose: (v) => {
-    minRating = v;
-    refreshFields();
-    if (data) render();
-  } });
   dropdown(regionButton, regionMenu, { inner: true, multi: true, current: () => selectedRegions, choose: (r) => {
     if (selectedRegions.has(r)) selectedRegions.delete(r);
     else selectedRegions.add(r);
@@ -950,6 +943,98 @@
     if (data) render();
   } });
   refreshFields();
+
+  // Rating (Harvey, 2026-12-01, after Letterboxd's own filter, in our colours): five
+  // stars in halves. Tap a half star for that rating, drag across for a range; tap
+  // the same single rating again to clear it. Chosen halves are blue, the rest grey.
+  // Keyboard: ← → move the low end (the high end stays), Shift+← → the high end,
+  // Home or Delete clears, End is 5 stars.
+  const starsControl = $("#f-rating");
+  const starEls = [...starsControl.querySelectorAll(".star")];
+  const halves = [...starsControl.querySelectorAll(".half")];
+  const halfStars = (v) => (v % 1 ? `${Math.floor(v) || ""}½` : String(v));
+  function ratingText(range) {
+    if (!range) return "Any rating";
+    const [low, high] = range.map(halfStars);
+    return low === high ? `${low} stars` : `${low} to ${high} stars`;
+  }
+  // One rating shows as a rating does, filled from the first star; a range is
+  // filled from its low end to its high end.
+  function paintRating(range) {
+    const from = range && range[0] === range[1] ? 0.5 : range && range[0];
+    halves.forEach((h, k) => {
+      const v = (k + 1) / 2;
+      h.classList.toggle("on", Boolean(range) && v >= from && v <= range[1]);
+    });
+  }
+  function setRating(range, rerender = true) {
+    ratingRange = range;
+    paintRating(range);
+    starsControl.setAttribute("aria-valuenow", String(range ? range[0] : 0));
+    starsControl.setAttribute("aria-valuetext", ratingText(range));
+    starsControl.classList.toggle("chosen", Boolean(range));
+    if (rerender && data) render();
+  }
+  // The half star under a pointer at x: the left half of star n is n - ½, the right n.
+  function ratingAt(x) {
+    const boxes = starEls.map((el) => el.getBoundingClientRect());
+    for (let i = 0; i < boxes.length; i++) {
+      if (x < boxes[i].left + boxes[i].width / 2) return i + 0.5;
+      if (i === boxes.length - 1 || x < boxes[i + 1].left) return i + 1;
+    }
+    return 5;
+  }
+  let dragFrom = null;
+  let rangeBefore = null;
+  starsControl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // no text selection, no scrolling while dragging
+    starsControl.setPointerCapture(e.pointerId);
+    starsControl.focus({ focusVisible: false });
+    rangeBefore = ratingRange;
+    dragFrom = ratingAt(e.clientX);
+    paintRating([dragFrom, dragFrom]);
+  });
+  starsControl.addEventListener("pointermove", (e) => {
+    if (dragFrom === null) return;
+    const v = ratingAt(e.clientX);
+    paintRating([Math.min(dragFrom, v), Math.max(dragFrom, v)]);
+  });
+  starsControl.addEventListener("pointerup", (e) => {
+    if (dragFrom === null) return;
+    const v = ratingAt(e.clientX);
+    let range = [Math.min(dragFrom, v), Math.max(dragFrom, v)];
+    const same = rangeBefore && range[0] === range[1] && rangeBefore[0] === range[0] && rangeBefore[1] === range[1];
+    if (same) range = null; // tapping the chosen rating again clears it
+    dragFrom = null;
+    setRating(range);
+  });
+  starsControl.addEventListener("pointercancel", () => {
+    dragFrom = null;
+    paintRating(ratingRange);
+  });
+  starsControl.addEventListener("keydown", (e) => {
+    const [low, high] = ratingRange || [0, 5];
+    const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+    let range;
+    if (step !== undefined) {
+      if (e.shiftKey) {
+        const h = Math.min(5, Math.max(0.5, high + step));
+        range = [Math.min(low || 0.5, h), h];
+      } else {
+        const l = Math.min(5, Math.max(0, low + step));
+        range = l ? [l, Math.max(l, high)] : null;
+      }
+    } else if (e.key === "Home" || e.key === "Delete" || e.key === "Backspace") {
+      range = null;
+    } else if (e.key === "End") {
+      range = [5, 5];
+    } else {
+      return;
+    }
+    e.preventDefault();
+    setRating(range);
+  });
 
   const dayShort = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {

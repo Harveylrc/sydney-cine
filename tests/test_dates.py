@@ -72,3 +72,22 @@ def test_a_day_outside_the_view_is_dropped():
     none = run('return [...keepDays(new Set(["2026-12-14"]), ["2026-12-05"])];')
     assert none == []
     assert run("return listed([]);") == ["Thursday only", "Weekend", "Sunday only"]
+
+
+def rating_in(rating, low, high):
+    html = PAGE.read_text()
+    block = html[html.index("// rating:start") : html.index("// rating:end")]
+    script = (
+        block + f"\nconsole.log(JSON.stringify(ratingIn({json.dumps(rating)}, [{low}, {high}])));"
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def test_rating_range_goes_by_the_nearest_half_star():
+    """Harvey, 2026-12-01: a tap picks one rating, a drag a range."""
+    assert rating_in(4.2, 4, 4) and rating_in(3.8, 4, 4)  # both round to 4
+    assert not rating_in(4.3, 4, 4)  # rounds to 4½
+    assert rating_in(3.6, 3.5, 5) and rating_in(5.0, 3.5, 5)
+    assert not rating_in(3.2, 3.5, 5)
+    assert not rating_in(None, 0.5, 5)  # no rating: never in a range
