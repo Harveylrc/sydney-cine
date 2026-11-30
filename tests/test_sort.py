@@ -25,7 +25,7 @@ def order(films, sort="popular"):
         + f"\nfilms.sort(comparer({json.dumps(sort)}));"
         + "\nconsole.log(JSON.stringify(films.map((o) => o.film.title)));"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 

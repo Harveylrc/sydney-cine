@@ -22,7 +22,7 @@ def scores(cases, this_year=2026):
         + f"\nconst cases = {json.dumps(cases)};"
         + f"\nconsole.log(JSON.stringify(cases.map(([f, s]) => rankScore(f, s, {this_year}))));"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 

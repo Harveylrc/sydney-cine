@@ -38,7 +38,7 @@ def shown(view, today, partial=True):
     unpublished = window(today, 7 if view == "week" else 14) if partial else []
     args = json.dumps([unpublished, today])
     script = block + f"\nconsole.log(JSON.stringify(showListNote(...{args})));"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
@@ -60,7 +60,7 @@ def test_next_7_days_not_for_days_already_out():
     block = html[html.index("// note:start") : html.index("// note:end")]
     args = json.dumps([["2026-11-30", "2026-12-01", "2026-12-02"], "2026-11-28"])
     script = block + f"\nconsole.log(JSON.stringify(showListNote(...{args})));"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) is False
 
 
@@ -76,7 +76,7 @@ def day_note(day, today):
         block
         + f"\nconsole.log(JSON.stringify(showDayNote({json.dumps(day)}, {json.dumps(today)})));"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 

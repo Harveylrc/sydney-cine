@@ -44,8 +44,10 @@ const ask = (query, origin = "https://sydneycinema.com") =>
 """
         f"console.log(JSON.stringify(await (async () => {{ {body} }})()));"
     )
+    # Through standard input: the saved page is bigger than Linux allows in one
+    # command-line argument (128 KB), which is how GitHub's runner first failed (B83).
     out = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True
+        ["node", "--input-type=module"], input=script, capture_output=True, text=True, check=True
     )
     return json.loads(out.stdout)
 
