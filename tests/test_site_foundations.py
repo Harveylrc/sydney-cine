@@ -215,16 +215,18 @@ def test_filters_fields_and_drop_downs():
     form = HTML[HTML.index('<form id="filters"') : HTML.index("</form>")]
     ids = re.findall(r'<(?:input|button) [^>]*id="(f-[a-z-]+)"', form)
     # Phones: Film | Director, Cinema | Date, Region | Rating (Type removed 2026-12-01).
-    assert ids[:6] == [
+    assert ids[:5] == [
         "f-film",
         "f-director",
         "f-cinema",
         "f-day",
         "f-region-pick",
-        "f-rating",
     ]
     assert "f-type" not in HTML and "Any type" not in HTML  # Type removed (Harvey, 2026-12-01)
-    for menu in ("day-menu", "region-menu", "rating-menu"):
+    # Rating is five stars, not a drop-down (Harvey, 2026-12-01).
+    assert 'class="stars" id="f-rating" role="slider"' in HTML and "rating-menu" not in HTML
+    assert HTML.count('<svg class="star"') == 5
+    for menu in ("day-menu", "region-menu"):
         assert f'class="menu menu-fixed" id="{menu}" role="menu"' in HTML, menu
     assert 'id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true"' in HTML
     assert '.menu [role^="menuitem"] + ' not in CSS  # no lines between options

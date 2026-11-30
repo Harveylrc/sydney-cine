@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=363fe0ab">
+<link rel="stylesheet" href="/site.css?v=dee171e0">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -404,9 +404,11 @@
     return days.length <= 2 ? days.map(shortDay).join(", ") : `${days.length} dates`;
   }
   // dates:end
+  // rating:start — tests/test_dates.py runs this block in node too.
   // A film's rating is in a chosen range when, to the nearest half star, it lies
   // between the range's ends; a film with no rating never is.
   const ratingIn = (rating, [low, high]) => rating != null && Math.round(rating * 2) / 2 >= low && Math.round(rating * 2) / 2 <= high;
+  // rating:end
 
   // The times box: a tab per day that has sessions in the current view (with a
   // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
@@ -956,10 +958,13 @@
     const [low, high] = range.map(halfStars);
     return low === high ? `${low} stars` : `${low} to ${high} stars`;
   }
+  // One rating shows as a rating does, filled from the first star; a range is
+  // filled from its low end to its high end.
   function paintRating(range) {
+    const from = range && range[0] === range[1] ? 0.5 : range && range[0];
     halves.forEach((h, k) => {
       const v = (k + 1) / 2;
-      h.classList.toggle("on", Boolean(range) && v >= range[0] && v <= range[1]);
+      h.classList.toggle("on", Boolean(range) && v >= from && v <= range[1]);
     });
   }
   function setRating(range, rerender = true) {
