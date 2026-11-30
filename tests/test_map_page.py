@@ -102,3 +102,38 @@ def test_cut_tiles_reader():
     assert tile_zxy(0) == (0, 0, 0)
     assert [tile_zxy(i) for i in range(1, 5)] == [(1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0)]
     assert tile_zxy(5) == (2, 0, 0)
+
+
+def test_lean_tiles_keep_only_what_is_drawn():
+    """B78: tiles carry land and water polygons and the roads the style draws, at the
+    zooms it draws them; what is kept is copied byte for byte."""
+    import gzip
+
+    from scripts.cut_tiles import SOURCE, tiles
+    from scripts.lean_tiles import fields, keep, lean
+
+    assert keep("roads", {"kind": "highway"}, 2, 9)
+    assert keep("roads", {"kind": "major_road", "kind_detail": "tertiary"}, 2, 10)
+    assert not keep(
+        "roads", {"kind": "major_road", "kind_detail": "primary", "is_tunnel": True}, 2, 12
+    )
+    assert not keep("roads", {"kind": "minor_road", "kind_detail": "residential"}, 2, 13)
+    assert keep("roads", {"kind": "minor_road", "kind_detail": "residential"}, 2, 14)
+    assert not keep("roads", {"kind": "path", "kind_detail": "footway"}, 2, 14)
+    assert not keep("buildings", {}, 3, 14) and not keep("water", {}, 2, 14)
+    assert keep("earth", {}, 3, 0) and keep("water", {}, 3, 0)
+
+    data = SOURCE.read_bytes()
+    checked = 0
+    for z, _x, _y, stored in tiles(data):
+        if z not in (10, 14) or checked >= 6:
+            continue
+        before, after = gzip.decompress(stored), lean(gzip.decompress(stored), z)
+        layers = [bytes(v) for n, _, v, _ in fields(after) if n == 3]
+        names = {bytes(v).decode() for layer in layers for n, _, v, _ in fields(layer) if n == 1}
+        assert names <= {"earth", "water", "roads"}
+        kept = [raw for layer in layers for n, _, _, raw in fields(layer) if n == 2]
+        assert all(raw in before for raw in kept)  # shapes untouched
+        assert len(after) < len(before)
+        checked += 1
+    assert checked == 6

@@ -285,7 +285,7 @@ Nothing a visitor sees or can do changes in these tasks, except that it arrives 
   **Done when:** `make check`; before and after for the map after a tap, first and repeat visits, and the bytes fetched on a repeat visit.
   **Harvey checks:** (1) Open the Map, close the site, open it again and tap Map: it is there almost at once. (2) Drag and zoom around Sydney, out to Penrith and into the city: nothing missing, nothing looks different.
 
-- [ ] **B78 Map tiles carry only what we draw.**
+- [x] **B78 Map tiles carry only what we draw.**
   **Build:** in `scripts/build_map`, remove from every tile whatever the map's style never uses (buildings, land use, places, points of interest, rail, names and so on), and at each zoom keep only the roads the style draws at that zoom; simplify the coastline at far zooms only as far as cannot be seen. Rebuild the tiles under a new build id. Produce before-and-after screenshots at three zooms (all of Sydney, the opening view, street level in the city) on phone and laptop, side by side in `design/v3/map-lean/`.
   **Done when:** `make check`; before and after: bytes for the opening view (aim: under 150 KB), total size of the tiles, map after a tap on a first visit (aim, with B75 and B77: under 2 s without the background fetch, under 0.5 s with it).
   **Harvey checks:** (1) Open the side-by-side pictures: each pair looks the same to you. (2) On your phone, private window: tap Map straight away: it draws clearly faster than before.
