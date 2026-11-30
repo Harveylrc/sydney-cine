@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -133,9 +133,9 @@ def cache(tmp_path):
     return Cache(tmp_path / "tmdb.sqlite")
 
 
-def run(showings, tmdb, cache, overrides=None):
+def run(showings, tmdb, cache, overrides=None, today=None):
     client = TMDBClient("token", session=tmdb, this_year=2026)
-    return enrich(showings, client, cache, overrides)
+    return enrich(showings, client, cache, overrides, today=today)
 
 
 def showing(title, vista_movie_id=None, hour=19, film_type=None, venue="ritz-randwick"):
@@ -198,6 +198,20 @@ def showing(title, vista_movie_id=None, hour=19, film_type=None, venue="ritz-ran
         ),
         ("Rocky (1976) - 50th Anniversary", ("Rocky", 1976)),
         ("Always Yours, Never Mine (Tagalog, Eng Sub)", ("Always Yours, Never Mine", None)),
+        # B69b: event and festival wrappers around a known film.
+        ("Polish Film Festival - The Altar Boys", ("The Altar Boys", None)),
+        ("Disney's Hexed", ("Hexed", None)),
+        ("Dune: Part Two - Re-issue", ("Dune: Part Two", None)),
+        ("Die Hard - Christmas Event", ("Die Hard", None)),
+        ("It's A Wonderful Life - Christmas Screening", ("It's A Wonderful Life", None)),
+        ("Home Alone Christmas Event + Choir Performance", ("Home Alone", None)),
+        ("Behemoth! Sydney Gala Screening", ("Behemoth!", None)),
+        ("Festive Fun with Peppa Cinema Experience", ("Festive Fun with Peppa", None)),
+        ("Hadoota  (Arabic)", ("Hadoota", None)),
+        ("Ramayana (Hindi with English subs)", ("Ramayana", None)),
+        # Not one film: left as it is, so it stays unmatched.
+        ("Dune - Double Feature", ("Dune - Double Feature", None)),
+        ("Heated Rivalry: Season 1 Marathon", ("Heated Rivalry: Season 1 Marathon", None)),
     ],
 )
 def test_search_terms(raw, expected):
@@ -275,6 +289,35 @@ def test_misses_cached_too(tmdb, cache):
     run([showing("Unknown Film")], tmdb, cache)
     assert len(tmdb.searches()) == 1
     assert cache.get("title:unknown film|") == Match(tmdb_id=None)
+
+
+def test_a_miss_is_looked_up_again_after_three_days(tmdb, cache):
+    """B69b: a film TMDB lacked when it was first listed is found later."""
+    first = date(2026, 11, 1)
+    run([showing("La Bola Negra", vista_movie_id="HO1")], FakeTMDB(), cache, today=first)
+    assert (
+        run(
+            [showing("La Bola Negra", vista_movie_id="HO1")],
+            tmdb,
+            cache,
+            today=first + timedelta(days=3),
+        )[0].tmdb_id
+        is None
+    )
+    assert tmdb.searches() == []
+    [s] = run(
+        [showing("La Bola Negra", vista_movie_id="HO1")],
+        tmdb,
+        cache,
+        today=first + timedelta(days=4),
+    )
+    assert s.tmdb_id == 202
+
+
+def test_not_a_film_is_not_asked_again(tmdb, cache):
+    cache.put("title:a tribute band live|", Match(tmdb_id=None, is_film=False), date(2026, 1, 1))
+    run([showing("A Tribute Band Live")], tmdb, cache, today=date(2026, 11, 1))
+    assert tmdb.searches() == []
 
 
 def test_retries_after_429(tmdb, cache):
@@ -906,9 +949,10 @@ def test_recent_rating_not_refreshed(tmdb, cache):
     assert s.rating == 6.0 and tmdb.calls == []
 
 
-def test_misses_are_not_refreshed(tmdb, cache):
+def test_misses_are_not_refreshed_within_three_days(tmdb, cache):
+    """A miss waits MISS_MAX_AGE before it is looked up again (B69b)."""
     show = showing("Unknown Film")
-    cache.put(lookup_key(show), Match(tmdb_id=None), today=date(2026, 1, 1))
+    cache.put(lookup_key(show), Match(tmdb_id=None), today=date(2026, 10, 16))
     client = TMDBClient("token", session=tmdb, this_year=2026)
     [s] = enrich([show], client, cache, today=date(2026, 10, 19))
     assert s.tmdb_id is None and tmdb.calls == []
