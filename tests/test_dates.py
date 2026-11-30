@@ -33,7 +33,7 @@ def run(body: str):
         + ".filter((s) => dayMatches(s.day, new Set(days))).map((s) => s.film))];"
         + f"\nconsole.log(JSON.stringify((() => {{ {body} }})()));"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
@@ -78,7 +78,7 @@ def at_least(rating, stars):
     html = PAGE.read_text()
     block = html[html.index("// rating:start") : html.index("// rating:end")]
     script = block + f"\nconsole.log(JSON.stringify(ratingAtLeast({json.dumps(rating)}, {stars})));"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
@@ -99,7 +99,7 @@ def watchlist_count(films, slugs):
     script = (
         block + f"\nconsole.log(watchlistCount({json.dumps(films)}, new Set({json.dumps(slugs)})));"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
     return int(out.stdout)
 
 
