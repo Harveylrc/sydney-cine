@@ -17,6 +17,11 @@ on:
     - cron: "0 16 * * *" # 03:00 in Sydney during daylight saving (UTC+11)
     - cron: "0 17 * * *" # 03:00 in Sydney in winter (UTC+10)
   workflow_dispatch:
+    inputs:
+      letterboxd_limit:
+        description: "Most Letterboxd requests this run (empty: the nightly 150)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -82,6 +87,7 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LETTERBOXD_LIMIT: ${{ github.event.inputs.letterboxd_limit }}
         run: python export.py
 
       # Director suggestions (B11, ~10 min): rebuilt once a month. Each rebuild
