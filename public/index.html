@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=dee171e0">
+<link rel="stylesheet" href="/site.css?v=1fb7d53c">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -118,6 +118,21 @@
             <div class="stars" id="f-rating" role="slider" tabindex="0" aria-labelledby="f-rating-label"
               aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="Any rating"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg></div>
           </div>
+          <!-- My watchlist (B72): read through our Worker, kept in this browser only. -->
+          <div class="field letterboxd" id="letterboxd">
+            <label for="f-letterboxd">Letterboxd</label>
+            <div class="lb-connect" id="lb-connect">
+              <input id="f-letterboxd" type="text" placeholder="Letterboxd username" autocomplete="off"
+                autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40">
+              <button type="button" class="lb-button" id="lb-connect-button">Connect</button>
+            </div>
+            <div class="lb-connected" id="lb-connected" hidden>
+              <button type="button" class="lb-toggle" id="lb-toggle" aria-pressed="false">My watchlist</button>
+              <button type="button" class="lb-text" id="lb-refresh">Refresh</button>
+              <button type="button" class="lb-text" id="lb-disconnect">Disconnect</button>
+            </div>
+            <p class="lb-note" id="lb-note" aria-live="polite">Your Letterboxd profile must be public.</p>
+          </div>
         </div>
         <div class="region" role="group" aria-labelledby="f-region" hidden>
           <div class="region-head">
@@ -198,6 +213,8 @@
   const selectedRegions = new Set();
   const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
   let ratingRange = null; // Rating: [low, high] in half stars (0.5 … 5); null is any
+  let watchlistOn = false; // My watchlist (B72): only films on the visitor's watchlist
+  let watchSlugs = new Set(); // the Letterboxd names on it
   let sortField = "picks"; // set by the Sort menu
   function currentFilters() {
     const f = form.elements;
@@ -206,6 +223,7 @@
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
       rating: ratingRange,
+      watchlist: watchlistOn ? watchSlugs : null,
       days: selectedDays,
       sort: sortField,
       regions: selectedRegions,
@@ -284,6 +302,7 @@
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
     if (f.rating && !ratingIn(film.rating, f.rating)) return false; // no rating: left out
+    if (f.watchlist && !onWatchlist(film, f.watchlist)) return false;
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (!dayMatches(s.day, f.days)) return false;
     return true;
@@ -409,6 +428,12 @@
   // between the range's ends; a film with no rating never is.
   const ratingIn = (rating, [low, high]) => rating != null && Math.round(rating * 2) / 2 >= low && Math.round(rating * 2) / 2 <= high;
   // rating:end
+  // watchlist:start — tests/test_dates.py runs this block in node too.
+  // A film is on a watchlist when its Letterboxd name (B69) is on it.
+  const onWatchlist = (film, slugs) => Boolean(film.letterboxd) && slugs.has(film.letterboxd);
+  // How many of these films are on it.
+  const watchlistCount = (films, slugs) => films.filter((film) => onWatchlist(film, slugs)).length;
+  // watchlist:end
 
   // The times box: a tab per day that has sessions in the current view (with a
   // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
@@ -670,6 +695,7 @@
       listings.append(el("p", { class: "empty", text: msg }));
     }
     updateFiltersButton(films.size);
+    showWatchlist(); // its count follows the view
   }
 
   function setView(next) {
@@ -867,20 +893,21 @@
   $("#filters-clear").addEventListener("click", () => {
     form.reset();
     setRating(null, false);
+    setWatchlistOn(false, false); // off, but still connected
     selectedDays.clear();
     selectedRegions.clear();
     syncRegionButtons();
     refreshFields();
     if (data) render();
   });
-  form.addEventListener("input", () => data && render());
+  form.addEventListener("input", (e) => e.target.id !== "f-letterboxd" && data && render());
   form.addEventListener("submit", (e) => e.preventDefault());
 
   // How many filters are on (each region counts once; any number of dates counts
   // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, ratingRange]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, ratingRange, watchlistOn]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -1035,6 +1062,140 @@
     e.preventDefault();
     setRating(range);
   });
+
+  // My watchlist (B72; DECISIONS v3.1 (8)). The visitor types their Letterboxd
+  // username and taps Connect; the page reads their public watchlist one page a
+  // second through our Worker (the only thing sent anywhere is the username, to it),
+  // then keeps the username and the watchlist's film names in this browser only.
+  // The switch "My watchlist · 7" then lists only films on it.
+  const WORKER = "https://watchlist.sydneycinema.com/";
+  const LB_KEY = "sydney-cine.letterboxd";
+  const lbInput = $("#f-letterboxd");
+  const lbConnectButton = $("#lb-connect-button");
+  const lbConnect = $("#lb-connect");
+  const lbConnected = $("#lb-connected");
+  const lbToggle = $("#lb-toggle");
+  const lbNote = $("#lb-note");
+  const LB_PUBLIC = "Your Letterboxd profile must be public.";
+  const LB_MESSAGES = {
+    "not-found": "There is no Letterboxd member with that username.",
+    "bad-request": "That isn't a Letterboxd username: letters, numbers and _ only.",
+    private: "That watchlist is private. Make your Letterboxd profile public, then try again.",
+    empty: "That watchlist is empty.",
+    failed: "Couldn't read the watchlist just now. Please try again later.",
+  };
+  let lbUser = null;
+  let reading = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LB_KEY) || "null");
+    if (saved && saved.user && Array.isArray(saved.films)) {
+      lbUser = saved.user;
+      watchSlugs = new Set(saved.films);
+    }
+  } catch { /* private mode or nothing saved: not connected */ }
+
+  function showWatchlist() {
+    const connected = Boolean(lbUser);
+    lbConnect.hidden = connected;
+    lbConnected.hidden = !connected;
+    if (connected) {
+      const inView = data ? data.films.filter((film) => (unfiltered.get(view) || new Map()).has(film.id)) : [];
+      const n = watchlistCount(inView, watchSlugs);
+      lbToggle.textContent = `My watchlist · ${n}`;
+      lbToggle.setAttribute("aria-pressed", String(watchlistOn));
+      lbToggle.setAttribute("aria-label", `My watchlist, ${n} ${n === 1 ? "film" : "films"} showing, ${lbUser}`);
+      if (!reading) lbNote.textContent = `Connected as ${lbUser}.`;
+    } else if (!reading && !lbNote.dataset.error) {
+      lbNote.textContent = LB_PUBLIC;
+    }
+  }
+  function setWatchlistOn(on, rerender = true) {
+    watchlistOn = on && Boolean(lbUser);
+    showWatchlist();
+    if (rerender && data) render();
+  }
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  async function readWatchlist(user) {
+    if (reading) return;
+    reading = true;
+    delete lbNote.dataset.error;
+    lbConnectButton.disabled = true;
+    $("#lb-refresh").disabled = true;
+    const films = [];
+    let failure = null;
+    lbNote.textContent = "Reading your watchlist…";
+    try {
+      for (let page = 1, next = true; next && page <= 200; page++) {
+        const started = Date.now();
+        const response = await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`);
+        const answer = await response.json();
+        if (answer.error) {
+          failure = LB_MESSAGES[answer.error] ? answer.error : "failed";
+          break;
+        }
+        films.push(...answer.films);
+        next = answer.next;
+        lbNote.textContent = `Reading your watchlist… ${plural(films.length, "film")}`;
+        if (next) await pause(Math.max(0, 1000 - (Date.now() - started))); // one page a second at most
+      }
+    } catch {
+      failure = "failed";
+    }
+    if (!failure && !films.length) failure = "empty";
+    reading = false;
+    lbConnectButton.disabled = false;
+    $("#lb-refresh").disabled = false;
+    if (failure) {
+      lbNote.textContent = LB_MESSAGES[failure];
+      lbNote.dataset.error = failure;
+      showWatchlist();
+      return;
+    }
+    lbUser = user;
+    watchSlugs = new Set(films);
+    try {
+      localStorage.setItem(LB_KEY, JSON.stringify({ user, films }));
+    } catch { /* private mode: connected until the page is closed */ }
+    showWatchlist();
+    if (data) render();
+  }
+  function connect() {
+    const user = lbInput.value.trim().replace(/^@/, "");
+    if (!user) {
+      lbInput.focus();
+      return;
+    }
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(user)) {
+      lbNote.textContent = LB_MESSAGES["bad-request"];
+      lbNote.dataset.error = "bad-request";
+      return;
+    }
+    readWatchlist(user);
+  }
+  lbConnectButton.addEventListener("click", connect);
+  lbInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    connect();
+  });
+  lbInput.addEventListener("input", () => {
+    if (!lbNote.dataset.error) return;
+    delete lbNote.dataset.error;
+    lbNote.textContent = LB_PUBLIC;
+  });
+  lbToggle.addEventListener("click", () => setWatchlistOn(!watchlistOn));
+  $("#lb-refresh").addEventListener("click", () => lbUser && readWatchlist(lbUser));
+  $("#lb-disconnect").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(LB_KEY);
+    } catch { /* nothing to remove */ }
+    lbUser = null;
+    watchSlugs = new Set();
+    lbInput.value = "";
+    setWatchlistOn(false);
+    lbInput.focus();
+  });
+  showWatchlist();
 
   const dayShort = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {
