@@ -34,6 +34,13 @@ Rules from DECISIONS.md:
   keeps last night's sessions for one night (health.py), flagged "stale".
 - Superhero films (B39): each film carries "superhero" (enrich.superhero_flags());
   the page ranks them down in the "Our picks" sort.
+- Ratings (B69; DECISIONS v3.1 (5), (6)): "rating" is out of 5 to one decimal:
+  Letterboxd's average when the nightly job could read it (letterboxd.py), else
+  TMDB's rating halved when TMDB has MIN_TMDB_VOTES or more votes, else null;
+  "rating_source" says which ("letterboxd", "tmdb" or null) and "rating_count" how
+  many ratings it rests on. "letterboxd" is the film's Letterboxd name (B72).
+  TMDB's own score stays as "tmdb_rating" (out of 10) with "vote_count": the
+  "Our picks" ranking uses those, unchanged.
 First-seen dates are carried forward from the previous data.json.
 """
 
@@ -42,6 +49,7 @@ import logging
 import os
 from collections import Counter
 from datetime import date, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -186,6 +194,46 @@ def effective_type(s: Showing, this_year: int) -> str | None:
     return "retrospective" if s.year <= this_year - RETRO_AGE else "new_release"
 
 
+MIN_TMDB_VOTES = 20  # fewer and TMDB's rating is not shown (DECISIONS v3.1 (6))
+
+
+def one_decimal(value: float) -> float:
+    return float(Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
+def rating_fields(film: dict, letterboxd: dict | None) -> dict:
+    """The film's shown rating (out of 5), where it came from, how many ratings it
+    rests on, and its Letterboxd name. letterboxd: {slug, rating, count} or None."""
+    letterboxd = letterboxd or {}
+    out = {"letterboxd": letterboxd.get("slug")}
+    if letterboxd.get("rating") is not None:
+        return out | {
+            "rating": one_decimal(letterboxd["rating"]),
+            "rating_source": "letterboxd",
+            "rating_count": letterboxd.get("count"),
+        }
+    tmdb, votes = film.get("tmdb_rating"), film.get("vote_count") or 0
+    if tmdb and votes >= MIN_TMDB_VOTES:
+        return out | {
+            "rating": one_decimal(tmdb / 2),
+            "rating_source": "tmdb",
+            "rating_count": votes,
+        }
+    return out | {"rating": None, "rating_source": None, "rating_count": None}
+
+
+def apply_ratings(films: list[dict], letterboxd: dict[int, dict]) -> Counter:
+    """Set every film's rating fields; letterboxd: tmdb id -> {slug, rating, count}.
+    Returns how many films got each source."""
+    sources: Counter = Counter()
+    for film in films:
+        if "tmdb_rating" not in film:  # a film kept from a data.json made before B69
+            film["tmdb_rating"] = film.pop("rating", None)
+        film.update(rating_fields(film, letterboxd.get(film.get("tmdb_id"))))
+        sources[film["rating_source"] or "none"] += 1
+    return sources
+
+
 def build_data(
     showings: list[Showing],
     previous: dict | None,
@@ -226,7 +274,7 @@ def build_data(
                 "tmdb_id": s.tmdb_id,
                 "year": s.year,
                 "director": s.director,
-                "rating": s.rating,
+                "tmdb_rating": s.rating,
                 "vote_count": s.vote_count,
                 "superhero": superhero.get(s.tmdb_id, False),
             },
@@ -378,6 +426,7 @@ def write(data: dict, path: Path = DATA_PATH) -> None:
 
 
 if __name__ == "__main__":
+    import letterboxd
     from coverage import coverage
     from enrich import (
         Cache,
@@ -450,6 +499,23 @@ if __name__ == "__main__":
     for row in data["showings"]:
         row["attributes"] = tidy_tags(row["attributes"])
     report_tags(tag_tally)
+    # Letterboxd ratings (B69): listed films, the most sessions first.
+    sessions_per_film = Counter(row["film"] for row in data["showings"])
+    listed = [
+        f["tmdb_id"] for f in sorted(data["films"], key=lambda f: -sessions_per_film[f["id"]])
+    ]
+    limit = int(os.environ.get("LETTERBOXD_LIMIT") or letterboxd.MAX_REQUESTS)
+    found, lb_report = letterboxd.gather(
+        [i for i in dict.fromkeys(listed) if i],
+        letterboxd.Store(cache.db),
+        letterboxd.Letterboxd(max_requests=limit),
+        today,
+    )
+    letterboxd.log_report(lb_report)
+    sources = apply_ratings(
+        data["films"],
+        {i: {"slug": f.slug, "rating": f.rating, "count": f.count} for i, f in found.items()},
+    )
     data["region_lgas"] = load_regions()
     data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(data)
@@ -462,6 +528,18 @@ if __name__ == "__main__":
     print(
         f"Wrote {DATA_PATH}: {len(data['showings'])} showings, "
         f"{len(data['films'])} films, {new} new this week"
+    )
+    print(
+        f"Ratings: Letterboxd {sources['letterboxd']}, TMDB fallback {sources['tmdb']}, "
+        f"none {sources['none']}; Letterboxd "
+        + (
+            f"refused us ({lb_report.refused})"
+            if lb_report.refused
+            else "reachable"
+            if lb_report.reachable
+            else "not asked (nothing due)"
+        )
+        + f", {lb_report.read} read in {lb_report.requests} requests, {lb_report.left} still due"
     )
     flagged = sorted(f"{f['title']} ({f['year']})" for f in data["films"] if f.get("superhero"))
     print(f"Superhero films, ranked down in Our picks: {', '.join(flagged) or 'none'}")

@@ -27,7 +27,7 @@ def scores(cases, this_year=2026):
 
 
 def film(year, rating, votes):
-    return {"year": year, "rating": rating, "vote_count": votes}
+    return {"year": year, "tmdb_rating": rating, "vote_count": votes}
 
 
 def sessions(n, venue="hoyts-broadway", type_=None):
@@ -70,7 +70,7 @@ def test_caps_and_independent_bump():
             [film(2026, 5.0, 0), sessions(80)],
             [film(2026, 5.0, 0), sessions(200)],
             [film(2026, 5.0, 0), sessions(9, "ritz-randwick")],
-            [{"year": None, "rating": None, "vote_count": None}, sessions(1)],
+            [{"year": None, "tmdb_rating": None, "vote_count": None}, sessions(1)],
         ]
     )
     assert capped == pytest.approx(0.15 * 80)
