@@ -1,6 +1,7 @@
 """Map page (B52-B54): checks that need no browser."""
 
 import json
+import re
 from pathlib import Path
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
@@ -56,6 +57,7 @@ def test_one_road_version():
 def test_map_loads_only_when_first_shown():
     # B62: nothing of the map is in the page's head; it is requested by loadMap().
     head = HTML[: HTML.index("</head>")]
+    head = re.sub(r'<style id="site-css">.*?</style>', "", head, flags=re.DOTALL)  # B74
     assert "maplibre" not in head and "pmtiles" not in head
     assert 'import("/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs")' in HTML
     assert "<script src=" not in HTML and '<script type="module"' not in HTML

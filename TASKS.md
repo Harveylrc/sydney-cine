@@ -259,7 +259,7 @@ Same routine as v3: branch, `make check`, merge, push, run the nightly job, tick
 ## v3.2 Speed (Harvey, 2026-11-30; measurements in `design/perf-2026-12.md`; rules in DECISIONS 2026-11-30 v3.2) — in this order, then B57
 Nothing a visitor sees or can do changes in these tasks, except that it arrives sooner. Every task ends by re-running the report's measurements for what it touched (same phone-on-4G and laptop set-up, three runs, medians) and giving before and after in its summary and one LOG line. If a change makes any measured number worse, say so and stop before merging.
 
-- [ ] **B74 Showings arrives sooner: four small changes.**
+- [x] **B74 Showings arrives sooner: four small changes.**
   **Build:** (1) The styles travel inside the page: no separate stylesheet request before the first paint (update the tests that read `site.css`). (2) `data.json` is asked for at the very top of the page, not after the styles; the early request must be the same one the script uses, so it is never downloaded twice (test it). (3) The connection to TMDB's image server is opened in the page's head. (4) Posters: each screen gets the smallest TMDB size that is still sharp for a 60×90 box at its pixel density (`srcset` over w92, w154, w185); the first page's posters are fetched straight away rather than lazily, the first four at high priority; width and height set so nothing shifts.
   **Done when:** `make check`; before and after for first paint, films readable and posters in.
   **Harvey checks:** (1) Open sydneycinema.com on your phone on mobile data, in a private window so nothing is saved: the list and posters appear noticeably sooner than before. (2) Posters look as sharp as before on your phone and laptop.

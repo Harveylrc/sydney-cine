@@ -1,14 +1,16 @@
 """B43, B56: v3 foundations. Tokens live only in site.css :root; one page, public/index.html,
 with three views under one header."""
 
-import hashlib
 import re
 from pathlib import Path
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 CSS = (PUBLIC / "site.css").read_text()
-PAGE = PUBLIC / "index.html"  # B56: the one page; opens on About
-HTML = PAGE.read_text()
+PAGE = PUBLIC / "index.html"  # B56: the one page; opens on Showings (B66)
+HTML_WITH_CSS = PAGE.read_text()
+# B74: site.css travels inside the page; the page's own markup and script are the rest.
+STYLE_BLOCK = re.compile(r'<style id="site-css">\n(.*?)</style>', re.DOTALL)
+HTML = STYLE_BLOCK.sub("", HTML_WITH_CSS)
 
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
 FONT_DECL = re.compile(r"font-family\s*:\s*([^;]+);")
@@ -67,11 +69,13 @@ def test_page_header_and_meta():
     for view in ("Showings", "Map", "About"):
         assert f'"{view} | Sydney Cinema Guide"' in HTML, view
     assert " · Sydney Cinema Guide" not in HTML
-    # The link carries a fingerprint of site.css, so a phone that saved an older copy
-    # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
-    # After editing site.css, run `make stamp`.
-    v = hashlib.md5((PUBLIC / "site.css").read_bytes()).hexdigest()[:8]
-    assert f'<link rel="stylesheet" href="/site.css?v={v}">' in HTML
+    # B74: the styles are inside the page, exactly as site.css has them (after
+    # editing site.css, run `make stamp`); no stylesheet is fetched before first paint.
+    blocks = STYLE_BLOCK.findall(HTML_WITH_CSS)
+    assert blocks == [CSS], "run `make stamp`: the page's copy of site.css is out of date"
+    head = HTML_WITH_CSS[: HTML_WITH_CSS.index("</head>")]
+    assert '<style id="site-css">' in head
+    assert 'rel="stylesheet"' not in HTML_WITH_CSS
     links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', HTML)
     assert [(h, t) for h, _, t in links] == [
         ("#showings", "Showings"),
@@ -230,3 +234,25 @@ def test_filters_fields_and_drop_downs():
         assert f'class="menu menu-fixed" id="{menu}" role="menu"' in HTML, menu
     assert 'id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true"' in HTML
     assert '.menu [role^="menuitem"] + ' not in CSS  # no lines between options
+
+
+def test_data_asked_for_first_and_once():
+    """B74: data.json (and films.json) are requested by the first script in the page,
+    before the styles, and nowhere else, so neither is ever downloaded twice."""
+    head = HTML_WITH_CSS[: HTML_WITH_CSS.index("</head>")]
+    first_script = head.index("<script>")
+    assert first_script < head.index("<title>") < head.index('<style id="site-css">')
+    assert head.index('fetch("/data.json"') < head.index("</script>")
+    for name in ("data.json", "films.json"):
+        assert HTML_WITH_CSS.count(f'fetch("/{name}"') == 1, name
+        assert f'rel="preload" href="/{name}"' not in HTML_WITH_CSS, name
+
+
+def test_tmdb_connection_opened_early_and_posters_sized():
+    """B74: preconnect to TMDB's image server; posters pick w92/w154/w185 by screen."""
+    head = HTML_WITH_CSS[: HTML_WITH_CSS.index("</head>")]
+    assert '<link rel="preconnect" href="https://image.tmdb.org">' in head
+    for width in ("w92", "w154", "w185"):
+        assert f'"{width} {width[1:]}w"' in HTML, width
+    assert 'sizes: "60px"' in HTML and 'width: "60"' in HTML and 'height: "90"' in HTML
+    assert 'attrs.fetchpriority = "high"' in HTML
