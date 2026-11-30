@@ -16,7 +16,9 @@
 import { MAX_PAGE, USERNAME, USER_AGENT, allowed, parseWatchlist, refusal, robotsRules, watchlistPath } from "./letterboxd.js";
 
 const LETTERBOXD = "https://letterboxd.com";
-const ORIGINS = new Set(["https://sydneycinema.com", "https://www.sydneycinema.com"]);
+// The site, and its Cloudflare Pages address (B79: the preview; after B80 the same
+// site). Branch previews (<hash>.sydneycinema.pages.dev) are not let in.
+const ORIGINS = new Set(["https://sydneycinema.com", "https://www.sydneycinema.com", "https://sydneycinema.pages.dev"]);
 const CACHE_SECONDS = 600;
 
 // Browsers keep no copy ("no-store"; Cloudflare's own browser-cache setting would
