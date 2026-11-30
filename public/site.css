@@ -486,7 +486,7 @@ body.page-surface {
 }
 
 /* Rating: five stars in a field (Harvey, 2026-12-01). Grey halves, blue when
-   chosen; dragging never scrolls the page. */
+   chosen. */
 .defs {
   position: absolute;
   width: 0;
@@ -502,7 +502,6 @@ body.page-surface {
   border-radius: var(--radius-control);
   background: var(--surface);
   cursor: pointer;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }

@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=1fb7d53c">
+<link rel="stylesheet" href="/site.css?v=20a8f132">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -112,7 +112,7 @@
               <div class="menu menu-fixed" id="region-menu" role="menu" aria-label="Region" aria-multiselectable="true" hidden></div>
             </div>
           </div>
-          <!-- Rating (Harvey, 2026-12-01): tap a half star for that rating, drag for a range. -->
+          <!-- Rating (Harvey, 2026-12-01): tap a half star for that many stars or more. -->
           <div class="field">
             <span class="label" id="f-rating-label">Rating</span>
             <div class="stars" id="f-rating" role="slider" tabindex="0" aria-labelledby="f-rating-label"
@@ -212,7 +212,7 @@
   const form = $("#filters");
   const selectedRegions = new Set();
   const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
-  let ratingRange = null; // Rating: [low, high] in half stars (0.5 … 5); null is any
+  let minRating = null; // Rating: at least this many stars, in halves (0.5 … 5); null is any
   let watchlistOn = false; // My watchlist (B72): only films on the visitor's watchlist
   let watchSlugs = new Set(); // the Letterboxd names on it
   let sortField = "picks"; // set by the Sort menu
@@ -222,7 +222,7 @@
       film: fold(f.film.value.trim()),
       director: fold(f.director.value.trim()),
       cinema: fold(f.cinema.value.trim()),
-      rating: ratingRange,
+      rating: minRating,
       watchlist: watchlistOn ? watchSlugs : null,
       days: selectedDays,
       sort: sortField,
@@ -301,7 +301,7 @@
     if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
-    if (f.rating && !ratingIn(film.rating, f.rating)) return false; // no rating: left out
+    if (f.rating && !ratingAtLeast(film.rating, f.rating)) return false; // no rating: left out
     if (f.watchlist && !onWatchlist(film, f.watchlist)) return false;
     if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
     if (!dayMatches(s.day, f.days)) return false;
@@ -424,9 +424,9 @@
   }
   // dates:end
   // rating:start — tests/test_dates.py runs this block in node too.
-  // A film's rating is in a chosen range when, to the nearest half star, it lies
-  // between the range's ends; a film with no rating never is.
-  const ratingIn = (rating, [low, high]) => rating != null && Math.round(rating * 2) / 2 >= low && Math.round(rating * 2) / 2 <= high;
+  // A film passes "N stars or more" when its rating, to the nearest half star, is at
+  // least N (so 3.8 counts as 4); a film with no rating never does.
+  const ratingAtLeast = (rating, stars) => rating != null && Math.round(rating * 2) / 2 >= stars;
   // rating:end
   // watchlist:start — tests/test_dates.py runs this block in node too.
   // A film is on a watchlist when its Letterboxd name (B69) is on it.
@@ -907,7 +907,7 @@
   // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
   function activeCount() {
     const f = form.elements;
-    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, ratingRange, watchlistOn]
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, minRating, watchlistOn]
       .filter(Boolean).length + selectedRegions.size;
   }
   function updateFiltersButton(films) {
@@ -972,34 +972,23 @@
   refreshFields();
 
   // Rating (Harvey, 2026-12-01, after Letterboxd's own filter, in our colours): five
-  // stars in halves. Tap a half star for that rating, drag across for a range; tap
-  // the same single rating again to clear it. Chosen halves are blue, the rest grey.
-  // Keyboard: ← → move the low end (the high end stays), Shift+← → the high end,
-  // Home or Delete clears, End is 5 stars.
+  // stars in halves. Tap a half star for "that many stars or more"; tap it again to
+  // clear. The chosen stars fill blue from the first, the rest stay grey. (A drag
+  // for a range was tried the same day and dropped as too confusing.) Keyboard: ← →
+  // in half stars, Home or Delete clears, End is 5 stars.
   const starsControl = $("#f-rating");
   const starEls = [...starsControl.querySelectorAll(".star")];
   const halves = [...starsControl.querySelectorAll(".half")];
   const halfStars = (v) => (v % 1 ? `${Math.floor(v) || ""}½` : String(v));
-  function ratingText(range) {
-    if (!range) return "Any rating";
-    const [low, high] = range.map(halfStars);
-    return low === high ? `${low} stars` : `${low} to ${high} stars`;
+  const ratingText = (v) => (v ? `${halfStars(v)} stars or more` : "Any rating");
+  function paintRating(v) {
+    halves.forEach((h, k) => h.classList.toggle("on", Boolean(v) && (k + 1) / 2 <= v));
   }
-  // One rating shows as a rating does, filled from the first star; a range is
-  // filled from its low end to its high end.
-  function paintRating(range) {
-    const from = range && range[0] === range[1] ? 0.5 : range && range[0];
-    halves.forEach((h, k) => {
-      const v = (k + 1) / 2;
-      h.classList.toggle("on", Boolean(range) && v >= from && v <= range[1]);
-    });
-  }
-  function setRating(range, rerender = true) {
-    ratingRange = range;
-    paintRating(range);
-    starsControl.setAttribute("aria-valuenow", String(range ? range[0] : 0));
-    starsControl.setAttribute("aria-valuetext", ratingText(range));
-    starsControl.classList.toggle("chosen", Boolean(range));
+  function setRating(v, rerender = true) {
+    minRating = v || null;
+    paintRating(minRating);
+    starsControl.setAttribute("aria-valuenow", String(minRating || 0));
+    starsControl.setAttribute("aria-valuetext", ratingText(minRating));
     if (rerender && data) render();
   }
   // The half star under a pointer at x: the left half of star n is n - ½, the right n.
@@ -1011,56 +1000,20 @@
     }
     return 5;
   }
-  let dragFrom = null;
-  let rangeBefore = null;
-  starsControl.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault(); // no text selection, no scrolling while dragging
-    starsControl.setPointerCapture(e.pointerId);
-    starsControl.focus({ focusVisible: false });
-    rangeBefore = ratingRange;
-    dragFrom = ratingAt(e.clientX);
-    paintRating([dragFrom, dragFrom]);
-  });
-  starsControl.addEventListener("pointermove", (e) => {
-    if (dragFrom === null) return;
+  starsControl.addEventListener("click", (e) => {
+    if (e.detail === 0) return; // a keyboard click: the keys below handle it
     const v = ratingAt(e.clientX);
-    paintRating([Math.min(dragFrom, v), Math.max(dragFrom, v)]);
-  });
-  starsControl.addEventListener("pointerup", (e) => {
-    if (dragFrom === null) return;
-    const v = ratingAt(e.clientX);
-    let range = [Math.min(dragFrom, v), Math.max(dragFrom, v)];
-    const same = rangeBefore && range[0] === range[1] && rangeBefore[0] === range[0] && rangeBefore[1] === range[1];
-    if (same) range = null; // tapping the chosen rating again clears it
-    dragFrom = null;
-    setRating(range);
-  });
-  starsControl.addEventListener("pointercancel", () => {
-    dragFrom = null;
-    paintRating(ratingRange);
+    setRating(v === minRating ? null : v); // the same star again clears it
   });
   starsControl.addEventListener("keydown", (e) => {
-    const [low, high] = ratingRange || [0, 5];
     const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
-    let range;
-    if (step !== undefined) {
-      if (e.shiftKey) {
-        const h = Math.min(5, Math.max(0.5, high + step));
-        range = [Math.min(low || 0.5, h), h];
-      } else {
-        const l = Math.min(5, Math.max(0, low + step));
-        range = l ? [l, Math.max(l, high)] : null;
-      }
-    } else if (e.key === "Home" || e.key === "Delete" || e.key === "Backspace") {
-      range = null;
-    } else if (e.key === "End") {
-      range = [5, 5];
-    } else {
-      return;
-    }
+    let v;
+    if (step !== undefined) v = Math.min(5, Math.max(0, (minRating || 0) + step));
+    else if (e.key === "Home" || e.key === "Delete" || e.key === "Backspace") v = null;
+    else if (e.key === "End") v = 5;
+    else return;
     e.preventDefault();
-    setRating(range);
+    setRating(v);
   });
 
   // My watchlist (B72; DECISIONS v3.1 (8)). The visitor types their Letterboxd
