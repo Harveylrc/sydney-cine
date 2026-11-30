@@ -8,8 +8,11 @@ not in SPEC.md, do not build it.
 ## Stack (confirmed 2026-10-15)
 - Python 3.12 for scrapers and enrichment; `requests` + `beautifulsoup4` for HTML,
   plain `requests` for JSON sources; SQLite as the store.
-- Nightly GitHub Actions job runs the scrapers and TMDB enrichment, writes
-  `public/data.json`, and deploys `public/` to GitHub Pages.
+- Nightly GitHub Actions job runs the scrapers and enrichment, writes
+  `public/data.json`, and deploys `public/` to GitHub Pages (to Cloudflare Pages
+  as well from task B79, and only there once B80's seven days are up).
+- Speed is a feature (DECISIONS 2026-11-30 v3.2): any change that makes a number
+  in `design/perf-2026-12.md` worse needs saying before it is merged.
 - Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
   three views (About, Showings, Map) and `public/site.css`. Vanilla JS that loads
   `data.json` and filters client-side. No framework, no build step. (Until tasks

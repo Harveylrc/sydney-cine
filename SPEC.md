@@ -13,7 +13,7 @@ One page at one address with three views, swapped from one shared header (`Showi
 
 Ratings are out of 5: Letterboxd's average where the nightly job could read it, otherwise TMDB's halved. The watchlist filter uses a visitor's public Letterboxd watchlist, read through one small Cloudflare Worker; their username stays in their own browser.
 Links: `/#map` and `/#about` open those views; `/#film=<id>`, `/#cinema=<slug>` or both open Showings. Otherwise the address stays `sydneycinema.com`.
-Speed is a feature: targets and measurements in `design/perf-2026-12.md` (task B73).
+Speed is a feature: measurements in `design/perf-2026-12.md`, targets and the agreed fixes in DECISIONS 2026-11-30 v3.2 (first ten films written into the page each night; map as small kept files; hosting on Cloudflare Pages once task B80 is done).
 Known gaps: no OpenStreetMap, TMDB or Letterboxd credit yet; Letterboxd ratings are gathered outside Letterboxd's terms by Harvey's decision (DECISIONS v3.1 (5)); small blue text and the yellow dots are below 4.5:1 contrast by choice.
 
 ## Not in v3
