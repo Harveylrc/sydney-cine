@@ -112,6 +112,15 @@ jobs:
             scripts/fetch_live.sh directors.json || true # its old stamp stays, so the next run tries again
           fi
 
+      # The first ten films written into the page (B76), drawn by the page itself in
+      # the runner's Chrome; if it fails the page still draws its list from the data.
+      - name: Write the first films into the page
+        if: steps.clock.outputs.run == 'true'
+        run: |
+          pip install playwright==1.65.2
+          python -m scripts.stamp
+          python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
+
       - name: Save lookup cache
         if: always() && steps.clock.outputs.run == 'true' && hashFiles('cache/tmdb.sqlite') != ''
         uses: actions/cache/save@v4

@@ -1432,6 +1432,12 @@ body.map-page {
   }
 }
 
+/* Arriving on Map or About (B76): the list written into the page stays out of
+   sight until the router has shown the right view. */
+:root[data-arrive] #view-showings {
+  display: none;
+}
+
 /* One page, three views (B62): a view's wrapper takes no part in the layout, so
    each view's own rules apply as they did on its preview page. */
 .view {
