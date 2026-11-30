@@ -16,7 +16,9 @@ not in SPEC.md, do not build it.
   B62 and B56 the views still live as separate preview pages.)
 - The Map page uses the MapLibre library and one map file (PMTiles), both kept
   in the repo (`public/vendor/`, `public/map/`). Fonts are in `public/fonts/`.
-  Nothing is loaded from an outside service except TMDB poster images.
+  Nothing is loaded from an outside service except TMDB poster images and, for
+  the watchlist filter, our own Cloudflare Worker in `worker/` (the only
+  server-side piece; it keeps nothing).
 - Design reference: `design/v3/` (start with its README). Until task B56 the old
   home page stays untouched and the new pages live at preview addresses.
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
