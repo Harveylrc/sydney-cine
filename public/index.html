@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sydney Cinema Guide</title>
+<title>Showings | Sydney Cinema Guide</title>
 <meta name="description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
 <link rel="canonical" href="https://sydneycinema.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sydney Cinema Guide">
-<meta property="og:title" content="Sydney Cinema Guide">
+<meta property="og:title" content="Showings | Sydney Cinema Guide">
 <meta property="og:description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
 <meta property="og:url" content="https://sydneycinema.com/">
 <meta property="og:image" content="https://sydneycinema.com/favicon-512.png">
@@ -18,36 +18,32 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=4a130712">
+<link rel="stylesheet" href="/site.css?v=c8d926ed">
 </head>
-<body class="page-surface about-page" data-view="about">
+<body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
      one view at a time; each keeps its state while hidden. -->
 <header class="site-header">
 <nav class="site-nav" aria-label="Main">
-<a href="#about" data-view="about" aria-current="page">About</a>
-<a href="#showings" data-view="showings">Showings</a>
+<a href="#showings" data-view="showings" aria-current="page">Showings</a>
 <a href="#map" data-view="map">Map</a>
+<a href="#about" data-view="about">About</a>
 </nav>
 </header>
 
-<div class="view" id="view-about">
+<div class="view" id="view-about" hidden>
 <main class="about">
   <div class="about-copy">
     <p>Sydney has dozens of cinemas, and each one posts its sessions on its own site.</p>
     <p>We got tired of sleuthing through them one by one to see what was on. So we made one page for all of them, gathered every night from every cinema we can reach.</p>
     <p>We want more people in more seats, at the independents and film clubs most of all. Find a film or a cinema near you, then book with the cinema.</p>
   </div>
-  <div class="about-links">
-    <a class="about-link" href="#showings">See showings<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-    <a class="about-link" href="#map">Open the map<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-  </div>
 </main>
 
 <p class="updated"><span class="dot" aria-hidden="true"></span>Updated every night at 3 am, Sydney time</p>
 </div>
 
-<div class="view" id="view-showings" hidden>
+<div class="view" id="view-showings">
 <main class="showings">
   <!-- Only one of View, Filters and Sort is open at a time (B46, B47). -->
   <div class="controls">
@@ -1232,9 +1228,9 @@
   // load; the address keeps reading sydneycinema.com, but each swap is a history entry, so
   // Back and Forward step through the views visited.
   const VIEWS = {
-    about: { title: "Sydney Cinema Guide", page: "about-page" },
-    showings: { title: "Showings · Sydney Cinema Guide", page: "" },
-    map: { title: "Map · Sydney Cinema Guide", page: "map-page" },
+    showings: { title: "Showings | Sydney Cinema Guide", page: "" },
+    map: { title: "Map | Sydney Cinema Guide", page: "map-page" },
+    about: { title: "About | Sydney Cinema Guide", page: "about-page" },
   };
   const navLinks = [...document.querySelectorAll(".site-nav a")];
   const scrolls = {}; // each view's scroll position while another is shown
@@ -1256,15 +1252,17 @@
     if (view === "map") loadMap().then((map) => map.resize());
   }
 
-  // #showings and #map name a view; #film=… or #cinema=… open Showings; anything
-  // else is About.
+  // #showings, #map and #about name a view; anything else, including no hash,
+  // #film=… and #cinema=…, is Showings, the page the site opens on (B66).
   function viewOf(hash) {
     const h = hash.replace(/^#/, "");
     if (h in VIEWS) return h;
-    const params = new URLSearchParams(h);
-    return params.has("film") || params.has("cinema") ? "showings" : "about";
+    return "showings";
   }
-  const namesFilm = (hash) => viewOf(hash) === "showings" && !(hash.replace(/^#/, "") in VIEWS);
+  const namesFilm = (hash) => {
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    return params.has("film") || params.has("cinema");
+  };
   const bare = () => location.pathname + location.search;
 
   // Arrival.
@@ -1287,7 +1285,7 @@
     } else if (view === current) {
       if (location.hash) history.replaceState({ view }, "", bare()); // clears any hash
     } else {
-      history.pushState({ view }, "", bare()); // the header and About's buttons
+      history.pushState({ view }, "", bare()); // the header
       show(view);
     }
   });

@@ -58,8 +58,15 @@ def test_page_has_no_inline_colour_or_font():
 
 def test_page_header_and_meta():
     assert "noindex" not in HTML  # B56: the site is live
-    assert "<title>Sydney Cinema Guide</title>" in HTML
-    assert re.search(r'<body class="page-surface about-page" data-view="about">', HTML)
+    # B66: the site opens on Showings; tab titles use a bar.
+    assert "<title>Showings | Sydney Cinema Guide</title>" in HTML
+    assert '<body class="page-surface" data-view="showings">' in HTML
+    assert '<div class="view" id="view-showings">' in HTML
+    assert '<div class="view" id="view-about" hidden>' in HTML
+    assert '<div class="view" id="view-map" hidden>' in HTML
+    for view in ("Showings", "Map", "About"):
+        assert f'"{view} | Sydney Cinema Guide"' in HTML, view
+    assert " · Sydney Cinema Guide" not in HTML
     # The link carries a fingerprint of site.css, so a phone that saved an older copy
     # fetches the new one (GitHub Pages lets browsers reuse files for 10 minutes).
     # After editing site.css, run `make stamp`.
@@ -67,11 +74,11 @@ def test_page_header_and_meta():
     assert f'<link rel="stylesheet" href="/site.css?v={v}">' in HTML
     links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', HTML)
     assert [(h, t) for h, _, t in links] == [
-        ("#about", "About"),
         ("#showings", "Showings"),
         ("#map", "Map"),
+        ("#about", "About"),
     ]
-    assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#about"]
+    assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#showings"]
 
 
 def test_description_and_sharing_tags():
@@ -80,6 +87,7 @@ def test_description_and_sharing_tags():
     for prop in ("og:title", "og:description", "og:url", "og:image", "og:type"):
         assert f'<meta property="{prop}" content="' in HTML, prop
     assert '<meta property="og:url" content="https://sydneycinema.com/">' in HTML
+    assert '<meta property="og:title" content="Showings | Sydney Cinema Guide">' in HTML
 
 
 def test_switch_over_left_nothing_behind():
@@ -125,8 +133,9 @@ def test_about_copy_is_word_for_word_from_decisions():
     html = HTML
     paragraphs = re.findall(r"<p>([^<]+)</p>", html)
     assert paragraphs == [text for _, text in copy]
-    assert 'href="#showings">See showings' in html
-    assert 'href="#map">Open the map' in html
+    # B66: the two buttons are gone; the header does their job.
+    assert "See showings" not in html and "Open the map" not in html
+    assert "about-link" not in html and "about-link" not in CSS
     assert "Updated every night at 3 am, Sydney time" in html
 
 

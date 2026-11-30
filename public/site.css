@@ -941,9 +941,9 @@ body.page-surface {
 }
 
 /* ---- About (frames phone-about / desktop-about) ---- */
-/* The page is a column as tall as the window: header, copy and buttons, then the
-   "Updated" line at the bottom. On a short screen the page scrolls and the line
-   stays below the buttons, never on top of them. */
+/* The page is a column as tall as the window: header, copy, then the "Updated"
+   line at the bottom. On a short screen the page scrolls and the line stays below
+   the copy, never on top of it. */
 body.about-page {
   display: flex;
   flex-direction: column;
@@ -963,40 +963,13 @@ body.about-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  max-width: 560px; /* against the left edge, in line with the header (B66) */
 }
 .about-copy p {
   margin: 0;
   font-size: var(--size-body);
   line-height: 1.65;
   letter-spacing: var(--track-small);
-}
-.about-links {
-  display: flex;
-  gap: 8px;
-  padding-top: 28px;
-}
-.about-link {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-control);
-  background: var(--white); /* white on the grey page, like the Showings buttons */
-  color: var(--ink);
-  font-size: var(--size-control);
-  letter-spacing: var(--track-small);
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: var(--shadow-rest);
-}
-.about-link svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
 }
 .updated {
   flex: none;
@@ -1017,21 +990,10 @@ body.about-page {
 
 @media (min-width: 900px) {
   .about {
-    align-items: center;
-    justify-content: center;
     padding: 32px var(--gutter) 56px;
   }
   .about-copy {
-    width: 100%;
-    max-width: 560px;
     gap: 24px;
-  }
-  .about-links {
-    justify-content: center;
-    padding-top: 40px;
-  }
-  .about-link {
-    flex: none;
   }
   .updated {
     margin: 0 var(--gutter) 28px;

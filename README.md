@@ -10,11 +10,12 @@ or removed, contact harveylrc@proton.me.
 
 ## The page
 
-One static page, `public/index.html`, with three views under one header: **About**,
-**Showings** (the filterable list, with each film's sessions by day) and **Map** (a dot
-per cinema; tap one for what it is showing in the next 7 days). The header swaps the
-view without loading a page and the address stays `sydneycinema.com`; Back and Forward
-step through the views. Links into it: `/#showings`, `/#map`, `/#film=<id>`,
+One static page, `public/index.html`, with three views under one header:
+**Showings** (the filterable list, with each film's sessions by day; the site opens
+here), **Map** (a dot per cinema; tap one for what it is showing in the next 7 days) and
+**About**. The header swaps the view without loading a page and the address stays
+`sydneycinema.com`; Back and Forward step through the views. Links into it: `/#map`,
+`/#about`, `/#showings`, `/#film=<id>`,
 `/#cinema=<slug>` or `/#cinema=<slug>&film=<id>`. Plain JavaScript, no framework or
 build step; it reads `data.json` once.
 
