@@ -56,6 +56,12 @@ jobs:
       - name: Stamp the page
         run: make stamp PY=python
 
+      # The first ten films written into the page (B76), drawn by the page itself in
+      # the runner's Chrome. If it fails the page is published as it is and draws its
+      # list from the data.
+      - name: Write the first films into the page
+        run: python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

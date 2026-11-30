@@ -14,6 +14,9 @@
   window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));
+  // Arriving on Map or About: the list written into the page (B76) is not shown
+  // first; the router clears this once it has shown the right view.
+  if (/^#(map|about)$/.test(location.hash)) document.documentElement.dataset.arrive = "other";
 </script>
 <title>Showings | Sydney Cinema Guide</title>
 <meta name="description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
@@ -1468,6 +1471,12 @@ body.map-page {
   }
 }
 
+/* Arriving on Map or About (B76): the list written into the page stays out of
+   sight until the router has shown the right view. */
+:root[data-arrive] #view-showings {
+  display: none;
+}
+
 /* One page, three views (B62): a view's wrapper takes no part in the layout, so
    each view's own rules apply as they did on its preview page. */
 .view {
@@ -1610,9 +1619,56 @@ body.map-page {
   </div>
 
   <section class="film-box" id="listings" aria-labelledby="films-title">
+    <!-- films:start: the publish step writes the first rows here (B76, scripts/stamp_films.py) -->
     <h2 id="films-title">Next 7 days</h2>
     <p class="empty">Loading showings…</p>
+    <!-- films:end -->
   </section>
+  <script>
+    // The first rows above were written into the page when it was published (B76),
+    // so they show before data.json is in. Until it is: a saved "5 per page" shows
+    // five; a link to a film or cinema shows "Loading showings…" rather than the
+    // wrong list; a tapped film opens with "Loading times…" and the page fills it.
+    (() => {
+      const listings = document.getElementById("listings");
+      const rows = listings.querySelector(".rows");
+      if (!rows) return; // not stamped: the list is drawn from the data, as before
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (params.has("film") || params.has("cinema")) {
+        for (const n of listings.querySelectorAll(".list-note, .rows, .pager")) n.remove();
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "Loading showings…";
+        listings.append(p);
+        return;
+      }
+      let perPage = 10;
+      try {
+        perPage = Number(localStorage.getItem("sydney-cine.perPage")) || 10;
+      } catch { /* private mode: ten */ }
+      if (perPage < rows.children.length) {
+        for (const row of [...rows.children].slice(perPage)) row.remove();
+        const range = listings.querySelector(".pager .range");
+        if (range) range.textContent = range.textContent.replace(/^1–\d+/, `1–${perPage}`);
+      }
+      listings.addEventListener("click", (e) => {
+        const button = e.target.closest(".film-row");
+        if (window.sydneyShowingsLive || !button) return;
+        const film = button.closest(".film");
+        if (film.dataset.pending) return;
+        film.dataset.pending = "1";
+        film.classList.add("open");
+        button.setAttribute("aria-expanded", "true");
+        const box = document.createElement("div");
+        box.className = "times";
+        const note = document.createElement("p");
+        note.className = "note";
+        note.textContent = "Loading times…";
+        box.append(note);
+        film.append(box);
+      });
+    })();
+  </script>
 </main>
 </div>
 
@@ -1637,6 +1693,23 @@ body.map-page {
   const $ = (sel) => document.querySelector(sel);
   const listings = $("#listings");
   const boxTitle = $("#films-title");
+  // The rows written into the page at publish time (B76), taken over by the first
+  // drawing from the data: a row drawn exactly the same keeps the poster already on
+  // screen, so nothing flickers or moves; a row that differs is drawn afresh.
+  let stamped = [...listings.querySelectorAll(".film")];
+  function takeOver(built) {
+    if (!stamped) return null;
+    built.forEach((row, i) => {
+      const old = stamped[i];
+      if (!old || old.outerHTML !== row.outerHTML) return;
+      const img = row.querySelector("img.poster");
+      const shown = old.querySelector("img.poster");
+      if (img && shown) img.replaceWith(shown);
+    });
+    const pending = stamped.find((row) => row.dataset.pending);
+    stamped = null;
+    return pending ? pending.dataset.film : null; // tapped before the data was in
+  }
   let data = null;
   let filmsById = new Map();
   let thisYear = new Date().getFullYear();
@@ -2120,7 +2193,10 @@ body.map-page {
       const from = (current - 1) * perPage;
       const shown = ordered.slice(from, from + perPage);
       openRow = null; // the open row, if any, leaves with its page
-      rows.replaceChildren(...shown.map(({ film, showings }, i) => filmRow(film, showings, current === 1 ? i : null)));
+      const built = shown.map(({ film, showings }, i) => filmRow(film, showings, current === 1 ? i : null));
+      const tapped = takeOver(built);
+      rows.replaceChildren(...built);
+      if (tapped) built.find((row) => row.dataset.film === tapped)?.open();
       range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
       prev.disabled = current === 1;
       next.disabled = current === pages;
@@ -2170,6 +2246,7 @@ body.map-page {
 
   function setView(next) {
     view = next;
+    if (!data) return; // chosen before the data is in: the first drawing uses it (B76)
     populateDays();
     render(); // a change of view goes back to page 1
   }
@@ -2314,7 +2391,7 @@ body.map-page {
     });
     return { sync };
   }
-  dropdown($("#view-button"), $("#view-menu"), { current: () => view, choose: (v) => data && setView(v) });
+  dropdown($("#view-button"), $("#view-menu"), { current: () => view, choose: (v) => setView(v) });
   dropdown($("#sort-button"), $("#sort-menu"), { current: () => sortField, choose: (v) => {
     sortField = v;
     if (data) render(); // a change of sort goes back to page 1
@@ -2803,6 +2880,7 @@ body.map-page {
       populateDays();
       populateRegions();
       render();
+      window.sydneyShowingsLive = true; // the list is the page's own from here (B76)
       openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
       // Showings is up once the first page's posters are in (or have failed): the
       // map script may then fetch its program in the background (B75).
@@ -3125,6 +3203,7 @@ body.map-page {
   let current = null;
 
   function show(view) {
+    delete document.documentElement.dataset.arrive; // B76: the right view is shown now
     if (view === current) return;
     if (current) scrolls[current] = window.scrollY;
     for (const name of Object.keys(VIEWS)) document.getElementById(`view-${name}`).hidden = name !== view;
