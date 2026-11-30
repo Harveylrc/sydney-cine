@@ -18,7 +18,7 @@
 <link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=7">
 <link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=d6c881c2">
+<link rel="stylesheet" href="/site.css?v=86e01037">
 </head>
 <body class="page-surface" data-view="showings">
 <!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
@@ -106,6 +106,15 @@
               <button type="button" class="pick" id="f-day" aria-haspopup="menu" aria-expanded="false" aria-controls="day-menu"
                 aria-labelledby="f-day-label f-day"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
               <div class="menu menu-fixed" id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+          <!-- Phones only (B68): Region as a drop-down; desktops keep the buttons below. -->
+          <div class="field field-region" hidden>
+            <span class="label" id="f-region-pick-label">Region</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-region-pick" aria-haspopup="menu" aria-expanded="false" aria-controls="region-menu"
+                aria-labelledby="f-region-pick-label f-region-pick"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="region-menu" role="menu" aria-label="Region" aria-multiselectable="true" hidden></div>
             </div>
           </div>
         </div>
@@ -701,8 +710,8 @@
   function option(role, value, label, sub) {
     const text = el("span", { class: "option-text" }, el("span", { text: label }));
     if (sub) text.append(el("span", { class: "sub", text: sub }));
-    return el("button", { type: "button", role, tabindex: "-1", "data-value": value, "aria-checked": "false" },
-      chevron(TICK, "tick", "1.6"), text);
+    return el("button", { type: "button", role, tabindex: "-1", "data-value": value, "aria-checked": "false",
+      class: sub ? "has-sub" : "" }, chevron(TICK, "tick", "1.6"), text);
   }
   // Under its field, or above it when there is more room there; never past the
   // window's edges, scrolling inside when long.
@@ -799,8 +808,9 @@
   } });
 
 
-  // The Filters panel (B47): phones get a white card at the bottom, desktops a box
-  // under the buttons; no darkened page. ×, Esc, "Show N films" and a tap outside
+  // The Filters panel (B47, B68): a white box under the buttons, like the menus; no
+  // darkened page. On phones it is compact: no title or ×, two fields to a row with
+  // the label inside, and it scrolls inside when taller than the room below it. ×, Esc, "Show N films" and a tap outside
   // close it and keep the filters; "Clear filters" clears every filter (not View or
   // Sort). The keyboard moves into the panel when it opens and back to the button.
   const panel = $("#filters-panel");
@@ -819,8 +829,21 @@
     panel.hidden = false;
     filtersButton.setAttribute("aria-expanded", "true");
     openPopup = { wrap: controls, close: closeFilters };
-    panel.focus({ focusVisible: !byPointer });
+    fitPanel();
+    panel.focus({ focusVisible: !byPointer, preventScroll: true });
   }
+  // Phones: if the box is taller than the window below its top, it scrolls inside.
+  function fitPanel() {
+    panel.style.maxHeight = "";
+    panel.classList.remove("scrolls");
+    if (wide.matches || panel.hidden) return;
+    const room = Math.max(200, window.innerHeight - panel.getBoundingClientRect().top - 12);
+    if (panel.scrollHeight > room) {
+      panel.style.maxHeight = `${Math.floor(room)}px`;
+      panel.classList.add("scrolls");
+    }
+  }
+  window.addEventListener("resize", fitPanel);
   filtersButton.addEventListener("click", (e) => (panel.hidden ? openFilters(e.detail > 0) : closeFilters()));
   $("#filters-close").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
@@ -856,19 +879,45 @@
   // several of the current view's days that have sessions.
   const TYPES = [["", "Any type"], ["new_release", "New release"], ["retrospective", "Retrospective"],
     ["festival", "Festival"], ["special", "Special"]];
+  // Phones show each field's label inside it, as its placeholder (B68); desktops
+  // keep the label above and "Any …" inside.
+  const wide = matchMedia("(min-width: 900px)");
+  const PLACEHOLDERS = { film: "Film", director: "Director", cinema: "Cinema" };
   const typeButton = $("#f-type");
   const typeMenu = $("#type-menu");
   const dayButton = $("#f-day");
   const dayMenu = $("#day-menu");
   typeMenu.append(...TYPES.map(([value, label]) => option("menuitemradio", value, label)));
+  const regionButton = $("#f-region-pick");
+  const regionMenu = $("#region-menu");
+  // The closed field: what is chosen, or its placeholder. A phone's placeholder is
+  // the label itself, so the label is not spoken twice.
   function fieldValue(button, text, empty) {
     button.querySelector(".value").textContent = text;
     button.classList.toggle("empty", empty);
+    const label = button.getAttribute("aria-labelledby").split(" ")[0];
+    button.setAttribute("aria-labelledby", empty && !wide.matches ? label : `${label} ${button.id}`);
+  }
+  // "City", "City, East", "3 regions" (B68), as Date reads.
+  function regionSummary(none) {
+    const chosen = (data && data.regions ? data.regions : []).filter((r) => selectedRegions.has(r));
+    if (!chosen.length) return none;
+    return chosen.length <= 2 ? chosen.join(", ") : `${chosen.length} regions`;
   }
   function refreshFields() {
-    fieldValue(typeButton, TYPES.find(([v]) => v === filterType)[1], !filterType);
-    fieldValue(dayButton, dateSummary(selectedDays), !selectedDays.size);
+    const w = wide.matches;
+    for (const [name, label] of Object.entries(PLACEHOLDERS)) {
+      form.elements[name].placeholder = w ? `Any ${label.toLowerCase()}` : label;
+    }
+    fieldValue(typeButton, filterType || w ? TYPES.find(([v]) => v === filterType)[1] : "Type", !filterType);
+    fieldValue(dayButton, dateSummary(selectedDays, w ? "Any date" : "Date"), !selectedDays.size);
+    fieldValue(regionButton, regionSummary(w ? "Any region" : "Region"), !selectedRegions.size);
   }
+  wide.addEventListener("change", () => {
+    if (openInner) openInner.close(false);
+    refreshFields();
+    fitPanel();
+  });
   dropdown(typeButton, typeMenu, { inner: true, current: () => filterType, choose: (v) => {
     filterType = v;
     refreshFields();
@@ -877,6 +926,13 @@
   dropdown(dayButton, dayMenu, { inner: true, multi: true, current: () => selectedDays, choose: (d) => {
     if (selectedDays.has(d)) selectedDays.delete(d);
     else selectedDays.add(d);
+    refreshFields();
+    if (data) render();
+  } });
+  dropdown(regionButton, regionMenu, { inner: true, multi: true, current: () => selectedRegions, choose: (r) => {
+    if (selectedRegions.has(r)) selectedRegions.delete(r);
+    else selectedRegions.add(r);
+    syncRegionButtons();
     refreshFields();
     if (data) render();
   } });
@@ -896,7 +952,9 @@
   }
 
   // Region: the eight regions from data.json, several can be on; ⓘ lists each
-  // region's council areas (data.json region_lgas, from venues.yaml).
+  // region's council areas (data.json region_lgas, from venues.yaml). Desktops show
+  // a button per region; phones a drop-down with the council areas under each name,
+  // in place of the ⓘ (B68).
   const regionButtons = $("#region-buttons");
   const syncRegionButtons = () => regionButtons.querySelectorAll("button").forEach((b) =>
     b.setAttribute("aria-pressed", String(selectedRegions.has(b.textContent))));
@@ -907,12 +965,17 @@
         if (selectedRegions.has(region)) selectedRegions.delete(region);
         else selectedRegions.add(region);
         syncRegionButtons();
+        refreshFields();
         render();
       });
       regionButtons.append(button);
     }
     $(".region").hidden = !regionButtons.childNodes.length;
+    $(".field-region").hidden = !regionButtons.childNodes.length;
     const table = data.region_lgas || {};
+    regionMenu.replaceChildren(...(data.regions || []).map((region) =>
+      option("menuitemcheckbox", region, region, (table[region] || []).join(", "))));
+    refreshFields();
     const list = el("dl");
     for (const [region, lgas] of Object.entries(table)) {
       list.append(el("dt", { text: region }), el("dd", { text: lgas.join(", ") }));
