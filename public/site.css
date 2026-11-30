@@ -170,6 +170,13 @@ a {
   color: var(--ink);
 }
 
+/* Blue, one rule (Harvey, 2026-12-01; DECISIONS v3.1 (16)): blue marks what is
+   open, in use or chosen, and is never a fill. Things with a border (the three
+   buttons, fields, region buttons) show it with a 1px blue line, buttons with blue
+   text too; things without one (menu options, day tabs, header links) with blue
+   text and their tick or underline; stars fill blue as a menu option's tick does.
+   The 2px ring below is only for moving around with the keyboard. */
+
 /* Keyboard focus: 2px blue ring set 2px off the control (v3 (9j)). */
 :focus {
   outline: none;
@@ -376,6 +383,12 @@ body.page-surface {
   font-size: var(--size-input);
   letter-spacing: var(--track-small);
 }
+/* Typing in a field: its line turns blue, like an open drop-down (the ring is for
+   keyboard moves between controls, and a field shows it whenever it is focused). */
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
 .field input::placeholder {
   color: var(--ink-62);
 }
@@ -406,6 +419,42 @@ body.page-surface {
 }
 .combo {
   position: relative;
+}
+/* Rating: five stars in a field (Harvey, 2026-12-01). Grey halves, blue when
+   chosen; dragging never scrolls the page. */
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stars:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
+.star {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.star .half {
+  fill: var(--line);
+}
+.star .half.on {
+  fill: var(--blue);
 }
 .suggestions {
   position: absolute;
@@ -511,8 +560,7 @@ body.page-surface {
 }
 .region-buttons button[aria-pressed="true"] {
   border-color: var(--blue);
-  background: var(--blue);
-  color: var(--white);
+  color: var(--blue);
 }
 .panel-actions {
   display: flex;
