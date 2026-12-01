@@ -63,6 +63,10 @@ jobs:
       - name: Write the first films into the page
         run: python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
 
+      # /map and /about are the same page (B86): written again now it has its films.
+      - name: Write the Map and About pages
+        run: python -m scripts.views
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

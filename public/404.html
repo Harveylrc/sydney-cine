@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>
+  // A known address with a stray slash or .html at the end (map/, maps.html): forward to
+  // its true address (B86) rather than show "doesn't exist".
+  (() => {
+    const name = location.pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
+    const to = { map: "/map", maps: "/map", about: "/about", showings: "/", index: "/" }[name];
+    if (to) location.replace(to + location.search + location.hash);
+  })();
+</script>
+<title>Page not found | Sydney Cinema Guide</title>
+<link rel="icon" href="/favicon-32.png?v=7" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/favicon-180.png?v=7">
+<link rel="stylesheet" href="/site.css">
+</head>
+<!-- Shown by GitHub Pages for any address that has no file (B86). -->
+<body class="page-surface about-page">
+<header class="site-header">
+<nav class="site-nav" aria-label="Main">
+<a href="/">Showings</a>
+<a href="/map">Map</a>
+<a href="/about">About</a>
+</nav>
+</header>
+<main class="about">
+  <div class="about-copy">
+    <p>That page doesn't exist. <a href="/">Go to Showings</a></p>
+  </div>
+</main>
+</body>
+</html>

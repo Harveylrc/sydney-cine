@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Asked for before anything else on the page (B74; DECISIONS v3.2): data.json,
+  // shared by Showings and the Map (B62), and films.json (posters and running times;
+  // optional). These are the only requests for them: the page's scripts use these.
+  // sessions:start — data.json's sessions arrive as rows of values (B81; datafile.py
+  // says how); they are made full here, before anything reads them, so the page works
+  // as it did. A data.json from before B81 passes through. tests/test_datafile.py runs this.
+  function expandSessions(data) {
+    const s = data.sessions;
+    if (!s) return data;
+    const label = (h, m) => `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
+    const dayBefore = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+    data.showings = s.rows.map(([film, venue, start, title, type, attributes, link, stale]) => {
+      const slug = s.venues[venue];
+      const hour = Number(start.slice(11, 13));
+      const late = hour < 5; // before 5 am: the evening before (export.py LATE_NIGHT_END)
+      const [head, tail] = s.links[slug] || ["", ""];
+      const row = {
+        film: data.films[film].id,
+        title: title === 0 ? data.films[film].title : title,
+        venue: slug,
+        regions: (data.venues[slug] || {}).regions || [],
+        start,
+        day: late ? dayBefore(start.slice(0, 10)) : start.slice(0, 10),
+        time: label(hour, start.slice(14, 16)),
+        late,
+        type: type || null,
+        attributes: attributes || [],
+        booking_url: link == null ? null : head + link + tail,
+      };
+      if (stale) row.stale = true;
+      return row;
+    });
+    delete data.sessions;
+    return data;
+  }
+  // sessions:end
+  window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then(expandSessions);
+  window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  // Arriving on Map or About by an old #map, #maps or #about link: the list written
+  // into the page (B76) is not shown first; the router clears this once it has shown
+  // the right view and put the true address (/map, /about) in the bar (B86).
+  if (/^#(maps?|about)$/.test(location.hash)) document.documentElement.dataset.arrive = "other";
+</script>
+<title>Map | Sydney Cinema Guide</title>
+<meta name="description" content="A map of every cinema in Sydney and what each one is showing this week.">
+<link rel="canonical" href="https://sydneycinema.com/map">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sydney Cinema Guide">
+<meta property="og:title" content="Map | Sydney Cinema Guide">
+<meta property="og:description" content="A map of every cinema in Sydney and what each one is showing this week.">
+<meta property="og:url" content="https://sydneycinema.com/map">
+<meta property="og:image" content="https://sydneycinema.com/favicon-512.png">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon-32.png?v=7" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-512.png?v=7" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="/favicon-180.png?v=7">
+<!-- Posters come from TMDB: open that connection while the data is on its way (B74). -->
+<link rel="modulepreload" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs">
+<link rel="preload" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.css" as="style">
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="preload" href="/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- public/site.css, copied in by `make stamp`: edit site.css, not this (B74). -->
+<style id="site-css">
+/* sydney-cine v3: shared tokens, font and base rules (DECISIONS 2026-11-28 v3 (2)).
+   Every colour and font value used by the v3 pages lives in :root below. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9,
+    U+20AB;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Font */
+  --font: "Inter", system-ui, sans-serif;
+  --weight: 400;
+
+  /* Colours */
+  --ink: #181d16;
+  --ink-62: rgba(24, 29, 22, 0.62); /* secondary text */
+  --line: rgba(24, 29, 22, 0.13); /* dividers, header rule */
+  --outline: rgba(24, 29, 22, 0.08); /* borders */
+  --surface: #f5f5f4;
+  --white: #ffffff;
+  --blue: #3f8ef7; /* selected only */
+  --yellow: #f8d748; /* cinema dots, status dot, favicon */
+  --ink-30: rgba(24, 29, 22, 0.3); /* disabled controls */
+  /* Map (B53). Roads are the ink at a strength, mixed onto white land in
+     advance (solid, so crossing roads don't darken where they overlap). */
+  --map-land: #ffffff;
+  --map-sea: #f5f5f4;
+  --map-road-10: #e8e8e8; /* ink 10% */
+  --map-road-5: #f3f4f3; /* ink 5% */
+  --map-region: rgba(24, 29, 22, 0.3); /* region names */
+
+  /* Shadows */
+  --shadow-rest: 0 1px 2px rgba(24, 29, 22, 0.06);
+  --shadow-float: 0 16px 40px rgba(24, 29, 22, 0.14);
+
+  /* Sizes */
+  --size-nav: 26px;
+  --size-box-title: 20px;
+  --size-panel-title: 22px; /* Filters title on phones; box-title size on desktop */
+  --size-body: 17px; /* film title, About copy */
+  --size-control: 15px; /* controls, sessions, menu options */
+  --size-small: 14px; /* details, labels, counts */
+  --size-tag: 12px;
+  --size-pager: 13px; /* the pager, phone only, so it fits on one line; 14px on desktop */
+  --size-map-region: 15px; /* region names on the map */
+  --track-map-region: 2.4px;
+  --track-tight: -0.03em; /* nav, box titles */
+  --track-small: -0.01em; /* small text */
+
+  /* Corners */
+  --radius-control: 10px; /* every button and input; times box */
+  --radius-box: 12px; /* film box, menus */
+  --radius-card: 18px; /* floating cards */
+  --radius-poster: 6px;
+
+  /* Layout */
+  --gutter: 20px; /* phone; 32px on desktop */
+  --nav-gap: 24px; /* phone; 28px on desktop */
+  --box-pad: 16px; /* film box: 16px phone, 20px desktop */
+  --poster-gap: 14px; /* poster to text: 14px phone, 18px desktop */
+  --times-pad: 4px 16px; /* times box: 4px 16px phone, 6px 20px desktop */
+  --gap-controls: 12px; /* header line to the Showings buttons: 12px phone, 16px desktop */
+  --gap-box: 12px; /* buttons to the film box, and to the top of every popup */
+  --gap-page-end: 12px; /* under the film box: 12px phone, 16px desktop */
+  --time-width: 66px; /* session time column: 66px phone, 76px desktop */
+  --session-row: 40px; /* one session line; the list shows 6.5 of them, then scrolls */
+  --session-gap: 12px; /* 12px phone, 16px desktop */
+  /* Inputs are 16px on phones: under that, iPhones zoom the page when a field is
+     tapped. 15px (the frames' size) on desktop. */
+  --size-input: 16px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 32px;
+    --nav-gap: 28px;
+    --box-pad: 20px;
+    --poster-gap: 18px;
+    --size-pager: 14px;
+    --times-pad: 6px 20px;
+    --gap-controls: 16px;
+    --gap-page-end: 16px;
+    --time-width: 76px;
+    --session-gap: 16px;
+    --size-input: 15px;
+  }
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* No visible scroll bars anywhere; scrolling still works. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-weight: var(--weight);
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* One weight everywhere: hierarchy by size and colour, never bold. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th,
+button,
+input,
+select,
+textarea {
+  font-weight: var(--weight);
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--ink);
+}
+
+/* Blue, one rule (Harvey, 2026-12-01; DECISIONS v3.1 (16)): blue marks what is
+   open, in use or chosen, and is never a fill. Things with a border (the three
+   buttons, fields, region buttons) show it with a 1px blue line, buttons with blue
+   text too; things without one (menu options, day tabs, header links) with blue
+   text and their tick or underline; stars fill blue as a menu option's tick does.
+   The 2px ring below is only for moving around with the keyboard. */
+
+/* Keyboard focus: 2px blue ring set 2px off the control (v3 (9j)). */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Page backgrounds */
+body.page-surface {
+  background: var(--surface);
+}
+
+/* Shared header (frames phone-showings / desktop-showings) */
+.site-header {
+  margin: 0 var(--gutter);
+  padding-top: 28px;
+  border-bottom: 2px solid var(--line);
+}
+.site-nav {
+  display: flex;
+  gap: var(--nav-gap);
+  align-items: baseline;
+}
+.site-nav a {
+  font-size: var(--size-nav);
+  line-height: 1.2;
+  letter-spacing: var(--track-tight);
+  text-decoration: none;
+  color: var(--ink-62);
+  padding-bottom: 6px;
+  margin-bottom: -2px; /* the underline sits on the rule */
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover {
+  color: var(--ink);
+}
+.site-nav a[aria-current="page"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
+/* Visually hidden, still read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Showings (frames phone-showings / desktop-showings) ---- */
+.showings {
+  padding: 0 var(--gutter) var(--gap-page-end);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--gap-controls);
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px 0 22px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+  box-shadow: var(--shadow-rest);
+}
+.control[aria-expanded="true"] {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+/* The arrow points up while the button's menu or panel is open, the same turn as
+   a film row's arrow (B64); it follows aria-expanded however the popup closed. */
+.control[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.controls {
+  position: relative;
+  z-index: 5;
+}
+.control .bar {
+  margin: 0 8px;
+  color: var(--ink-30);
+}
+
+/* Filters panel (frames *-showings-filters-open). On phones (B68) a compact white
+   box floating under the three buttons, at the menus' top edge: no title row and
+   no ×, two fields to a row with the label inside. If it is taller than the room
+   below, the page's script caps its height and it scrolls inside (.scrolls). */
+.filters-panel {
+  position: absolute;
+  top: calc(100% + var(--gap-box)); /* level with the film box's top, like the menus */
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.filters-panel.scrolls {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.filters-panel[hidden] {
+  display: none;
+}
+.filters-panel:focus {
+  outline: none;
+}
+.panel-head {
+  display: none; /* phones; desktops show it */
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.panel-head .close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.panel-head .close svg {
+  width: 20px;
+  height: 20px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* Film | Director, Cinema | Type, Date | Region */
+  gap: 8px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field[hidden] {
+  display: none;
+}
+.field label,
+.field .label,
+.region-head span {
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+/* Phones: the label is spoken but not shown; the field's placeholder says it. */
+.field > label,
+.field > .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.field input,
+.pick {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-input);
+  letter-spacing: var(--track-small);
+}
+/* Typing in a field: its line turns blue, like an open drop-down (the ring is for
+   keyboard moves between controls, and a field shows it whenever it is focused). */
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
+.field input::placeholder {
+  color: var(--ink-62);
+}
+/* Type and Date (B67): a button that looks like the text fields and opens a
+   drop-down; "Any …" is grey like the fields' placeholders. */
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.pick .value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick.empty .value,
+.pick .chevron {
+  color: var(--ink-62);
+}
+.pick[aria-expanded="true"] {
+  border-color: var(--blue);
+}
+.pick[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.combo {
+  position: relative;
+}
+/* My watchlist (B72): the whole width of the fields, under them. */
+.fields .letterboxd {
+  grid-column: 1 / -1;
+}
+.lb-connect,
+.lb-connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lb-connect[hidden],
+.lb-connected[hidden] {
+  display: none;
+}
+.lb-connect input {
+  flex: 1;
+  min-width: 0;
+}
+.lb-button,
+.lb-toggle {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lb-button:disabled {
+  color: var(--ink-30);
+  cursor: default;
+}
+.lb-toggle[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.lb-text {
+  flex: none;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.lb-text:hover {
+  color: var(--ink);
+}
+.lb-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.35;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.lb-note[data-error] {
+  color: var(--ink);
+}
+
+/* Rating: five stars in a field (Harvey, 2026-12-01). Grey halves, blue when
+   chosen. */
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stars:focus-visible {
+  outline: none;
+  border-color: var(--blue);
+}
+.star {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.star .half {
+  fill: var(--line);
+}
+.star .half.on {
+  fill: var(--blue);
+}
+.suggestions {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.suggestions[hidden] {
+  display: none;
+}
+.suggestions li {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.suggestions li[aria-selected="true"],
+.suggestions li:hover {
+  color: var(--blue);
+}
+.region {
+  display: none; /* phones use the Region drop-down; desktops show the buttons */
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.region[hidden],
+.region-info[hidden] {
+  display: none;
+}
+.region-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.region-head .info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.region-head .info[aria-expanded="true"] {
+  color: var(--blue);
+}
+.region-head .info svg {
+  width: 16px;
+  height: 16px;
+}
+.region-info {
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+}
+.region-info dl {
+  margin: 0;
+}
+.region-info dt {
+  color: var(--ink);
+}
+.region-info dd {
+  margin: 0 0 8px;
+  color: var(--ink-62);
+}
+.region-info dd:last-child {
+  margin-bottom: 0;
+}
+.region-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.region-buttons button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.region-buttons button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.panel-actions button {
+  flex: 1;
+  height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: var(--radius-control);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.panel-actions .clear {
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--ink);
+}
+.panel-actions .show {
+  border: 0;
+  background: var(--ink);
+  color: var(--white);
+}
+
+/* Drop-downs, one form for all (B67; DECISIONS v3.1 (3)): View, Sort, per page,
+   Type, Date. 40px options, no lines between them, the chosen one blue with a tick
+   at its left; every row keeps the tick's room so the words line up. */
+.menu-wrap {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--gap-box)); /* level with the film box's top */
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  padding: 4px 8px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+.menu[hidden] {
+  display: none;
+}
+.menu-right {
+  left: auto;
+  right: 0;
+}
+.menu [role^="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu [aria-checked="true"] {
+  color: var(--blue);
+}
+.menu .tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+}
+.menu [aria-checked="true"] .tick {
+  visibility: visible;
+}
+.option-text {
+  display: flex;
+  flex-direction: column;
+}
+/* Region on phones: each region's council areas under its name (B68). */
+.menu .has-sub {
+  align-items: flex-start;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  white-space: normal;
+}
+.menu .has-sub .tick {
+  margin-top: 2px;
+}
+.option-text .sub {
+  font-size: var(--size-small);
+  line-height: 1.35;
+  color: var(--ink-62);
+}
+#region-menu {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+}
+/* In Filters: placed in the window by the page's script (top, left, height). */
+.menu-fixed {
+  position: fixed;
+  top: auto;
+  left: auto;
+  z-index: 50;
+  min-width: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Movies shown per page: opens upwards from the pager. */
+.menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  min-width: 120px;
+}
+
+.film-box {
+  margin-top: var(--gap-box);
+  overflow: hidden;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-box);
+  background: var(--white);
+}
+.film-box h2 {
+  margin: 0 var(--box-pad);
+  padding: 18px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--size-box-title);
+  line-height: 1.3;
+  letter-spacing: var(--track-tight);
+}
+.film-box .empty {
+  margin: 0;
+  padding: 18px var(--box-pad);
+  font-size: var(--size-control);
+  color: var(--ink-62);
+}
+
+.film-row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  padding: 0 0 0 var(--box-pad);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.poster {
+  flex: none;
+  width: 60px;
+  height: 90px;
+  margin: 12px 0;
+  border-radius: var(--radius-poster);
+  background: var(--surface);
+  object-fit: cover;
+}
+.film-row .body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--box-pad) 0 var(--poster-gap);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line); /* starts after the poster, stops short of the edge */
+}
+/* Lines divide films: none under the last one (Harvey, 2026-11-30, v3.1 (12)). */
+.film:last-child .body,
+.film.open .body {
+  border-bottom: 0;
+}
+.film.open .film-row .chevron {
+  transform: rotate(180deg);
+}
+.film-row .text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.film-row .title {
+  font-size: var(--size-body);
+  line-height: 1.3;
+  letter-spacing: var(--track-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film-row .meta,
+.film-row .count {
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+/* The details line (B70): year and director give way ("…"); runtime and rating
+   never do. */
+.film-row .meta {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.film-row .meta-main {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film-row .meta .runtime,
+.film-row .meta .rating {
+  flex: none;
+  white-space: pre;
+}
+.film-row .count {
+  flex: none;
+}
+.film-row .chevron {
+  color: var(--ink-62);
+}
+.count-wide {
+  display: none;
+}
+
+/* Unpublished-days note (DECISIONS v3 (3), Q5) */
+.list-note,
+.times .note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 1.4;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.list-note {
+  padding: 12px var(--box-pad) 0;
+}
+
+/* Times box (frames *-showings-times-open) */
+.times {
+  margin: 0 var(--box-pad) 12px;
+  padding: var(--times-pad);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.day-tabs {
+  display: flex;
+  overflow-x: auto;
+  /* The grey line is drawn inside the row (not as its border): a row that scrolls
+     sideways clips whatever reaches into its border, which cut the selected day's
+     blue line off above the grey one. */
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.day-tabs [role="tab"] {
+  position: relative; /* keeps the hidden screen-reader text inside the tab row */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin: 0 22px 0 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent; /* the selected day's blue line replaces the grey one */
+  background: transparent;
+  color: var(--ink-62);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.day-tabs [role="tab"][aria-selected="true"] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.day-tabs .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-62);
+}
+.day-panels {
+  padding-top: 4px;
+}
+.times .note {
+  padding: 10px 0 2px;
+}
+/* A long day scrolls inside the box after six and a half lines (the half line
+   shows there is more), with no visible scroll bar (B59). */
+.sessions {
+  max-height: calc(6.5 * var(--session-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sessions::-webkit-scrollbar {
+  display: none;
+}
+.sessions li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  height: var(--session-row);
+  padding: 10px 0;
+  font-size: var(--size-control);
+  line-height: 20px;
+  letter-spacing: var(--track-small);
+}
+.sessions .session {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--session-gap);
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sessions a.session:hover .time,
+.sessions a.session:hover .where,
+.sessions a.session:focus-visible .time,
+.sessions a.session:focus-visible .where {
+  text-decoration: underline;
+}
+.sessions .time {
+  flex: none;
+  width: var(--time-width);
+}
+.sessions .where {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessions .tags {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--size-tag);
+  letter-spacing: 0.02em;
+  color: var(--ink-62);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 4px 12px 14px;
+  font-size: var(--size-pager);
+  letter-spacing: var(--track-small);
+}
+.per-page {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-62);
+}
+.per-page-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-pager);
+  letter-spacing: var(--track-small);
+  cursor: pointer;
+}
+.per-page-button svg {
+  width: 14px;
+  height: 14px;
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  color: var(--ink);
+}
+.pages .range {
+  margin-right: 2px;
+}
+.pages button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pages button:disabled {
+  color: var(--ink-30);
+  cursor: default;
+}
+.pages svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 900px) {
+  .showings {
+    max-width: calc(880px + 2 * var(--gutter));
+    margin: 0 auto;
+    padding-bottom: var(--gap-page-end);
+  }
+  .filters-panel {
+    right: auto;
+    width: 640px;
+    max-width: 100%;
+    padding: 24px;
+  }
+  .panel-head {
+    display: flex;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: var(--size-box-title);
+  }
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .field > label,
+  .field > .label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+  .field-region {
+    display: none;
+  }
+  .region {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .panel-actions {
+    margin-top: 24px;
+  }
+  .panel-actions button {
+    flex: none;
+    height: 48px;
+    padding: 0 22px;
+  }
+  .film-box h2 {
+    padding: 22px 0 14px;
+  }
+  .times {
+    margin-bottom: 16px;
+  }
+  .film-row .body {
+    gap: 24px;
+  }
+  .count-narrow {
+    display: none;
+  }
+  .count-wide {
+    display: block;
+  }
+  .pager {
+    gap: 16px;
+    padding: 14px 12px 14px 20px;
+  }
+  .per-page {
+    gap: 6px;
+  }
+  .per-page-button {
+    padding: 0 4px;
+  }
+  .pages {
+    gap: 4px;
+  }
+  .pages .range {
+    margin-right: 8px;
+  }
+  .pages button {
+    width: 36px;
+  }
+}
+
+/* ---- About (frames phone-about / desktop-about) ---- */
+/* The page is a column as tall as the window: header, copy, then the "Updated"
+   line at the bottom. On a short screen the page scrolls and the line stays below
+   the copy, never on top of it. */
+body.about-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.site-header {
+  flex: none;
+}
+.about {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 32px var(--gutter) 0;
+}
+.about-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 560px;
+}
+.about-copy p {
+  margin: 0;
+  font-size: var(--size-body);
+  line-height: 1.65;
+  letter-spacing: var(--track-small);
+}
+.updated {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px var(--gutter) 20px;
+  font-size: var(--size-small);
+  letter-spacing: var(--track-small);
+}
+.updated .dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+@media (min-width: 900px) {
+  /* Centred on desktop (Harvey, 2026-11-30, after B66 had it against the left). */
+  .about {
+    align-items: center;
+    justify-content: center;
+    padding: 32px var(--gutter) 56px;
+  }
+  .about-copy {
+    width: 100%;
+    gap: 24px;
+  }
+  .updated {
+    margin: 0 var(--gutter) 28px;
+  }
+}
+
+/* ---- Map (B52, B53) ---- */
+/* The map fills the window; the header sits over it (frames phone-map /
+   desktop-map) and the page itself never scrolls. */
+body.map-page {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.map-page .site-header {
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  right: var(--gutter);
+  margin: 0;
+  z-index: 2;
+  pointer-events: none; /* the map under the header still drags */
+}
+.map-page .site-nav a {
+  pointer-events: auto;
+}
+.map-main {
+  position: absolute;
+  inset: 0;
+}
+.map {
+  position: absolute;
+  inset: 0;
+  background: var(--map-sea);
+}
+
+/* Labels: region names, ordinary text placed at coordinates
+   (public/map-data/labels.json). They never catch a tap. */
+.map-label {
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+}
+.map-region {
+  font-size: var(--size-map-region);
+  letter-spacing: var(--track-map-region);
+  color: var(--map-region);
+  text-transform: uppercase;
+}
+/* Cinema dots (B54): an 11px yellow dot in a 28px button; the selected one gets
+   a 2px blue ring and sits above the others. Labels stay underneath. */
+.map-label {
+  z-index: 0;
+}
+.cinema-dot {
+  z-index: 1;
+  border-radius: 50%; /* a round focus ring */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.cinema-dot span {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.cinema-dot[aria-pressed="true"] {
+  z-index: 2;
+}
+.cinema-dot[aria-pressed="true"] span {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--blue);
+}
+
+/* The card (frames phone-map / desktop-map): floats at the bottom on phones,
+   on the right on desktop; above everything on the map. */
+.cinema-card {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: var(--box-pad);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-rest);
+}
+.cinema-card[hidden] {
+  display: none;
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-head > div {
+  min-width: 0;
+}
+.cinema-card h2 {
+  margin: 0;
+  font-size: var(--size-panel-title);
+  font-weight: var(--weight);
+  line-height: 28px;
+  letter-spacing: var(--track-tight);
+}
+.card-area,
+.card-label,
+.card-note {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: 20px;
+  letter-spacing: var(--track-small);
+  color: var(--ink-62);
+}
+.card-close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-62);
+  cursor: pointer;
+}
+.card-close:hover {
+  color: var(--ink);
+}
+.card-close svg {
+  width: 20px;
+  height: 20px;
+}
+.card-label {
+  flex: none;
+  margin-top: 12px;
+}
+.card-note {
+  margin-top: 12px;
+}
+.card-films {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.card-films a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+}
+/* Lines divide films: none above the first or under the last (Harvey,
+   2026-11-30, v3.1 (12)); "Next 7 days" above is enough of a heading. */
+.card-films li + li a {
+  border-top: 1px solid var(--line);
+}
+.card-films a:hover .card-film {
+  text-decoration: underline;
+}
+.card-film {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-count {
+  flex: none;
+  font-size: var(--size-small);
+  color: var(--ink-62);
+}
+.card-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--size-control);
+  letter-spacing: var(--track-small);
+  text-decoration: none;
+  box-shadow: var(--shadow-rest);
+}
+.card-link svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 900px) {
+  .cinema-card {
+    left: auto;
+    top: 95px; /* just under the header */
+    bottom: 28px;
+    width: 380px;
+  }
+  .card-label {
+    margin: 16px 0 0;
+  }
+  .card-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-films {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .card-films,
+  .card-note {
+    margin-bottom: 16px;
+  }
+  .card-link {
+    margin-top: auto; /* the button sits at the card's foot */
+  }
+}
+
+/* Arriving on Map or About (B76): the list written into the page stays out of
+   sight until the router has shown the right view. */
+:root[data-arrive] #view-showings {
+  display: none;
+}
+
+/* One page, three views (B62): a view's wrapper takes no part in the layout, so
+   each view's own rules apply as they did on its preview page. */
+.view {
+  display: contents;
+}
+.view[hidden] {
+  display: none;
+}
+</style>
+</head>
+<body class="page-surface map-page" data-view="map">
+<!-- One page, three views (B62; DECISIONS v3 (10a)). The router at the bottom shows
+     one view at a time; each keeps its state while hidden. -->
+<svg class="defs" aria-hidden="true"><defs><clipPath id="star-shape"><path d="M12 2.6l2.85 6.05 6.6.78-4.88 4.55 1.3 6.55L12 17.25l-5.87 3.28 1.3-6.55L2.55 9.43l6.6-.78z"/></clipPath></defs></svg>
+<header class="site-header">
+<nav class="site-nav" aria-label="Main">
+<a href="/" data-view="showings">Showings</a>
+<a href="/map" data-view="map" aria-current="page">Map</a>
+<a href="/about" data-view="about">About</a>
+</nav>
+</header>
+
+<div class="view" id="view-about" hidden>
+<main class="about">
+  <div class="about-copy">
+    <p>Sydney has dozens of cinemas, and each one posts its sessions on its own site.</p>
+    <p>We got tired of sleuthing through them one by one to see what was on. So we made one page for all of them, gathered every night from every cinema we can reach.</p>
+    <p>We want more people in more seats, at the independents and film clubs most of all. Find a film or a cinema near you, then book with the cinema.</p>
+  </div>
+</main>
+
+<p class="updated"><span class="dot" aria-hidden="true"></span>Updated every night at 3 am, Sydney time</p>
+</div>
+
+<div class="view" id="view-showings" hidden>
+<main class="showings">
+  <!-- Only one of View, Filters and Sort is open at a time (B46, B47). -->
+  <div class="controls">
+    <div class="menu-wrap">
+      <button type="button" class="control" id="view-button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">View<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu" id="view-menu" role="menu" aria-label="View" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="week" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Next 7 days</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="all" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">All showings</span></button>
+      </div>
+    </div>
+    <button type="button" class="control" id="filters-button" aria-expanded="false" aria-controls="filters-panel"><span id="filters-label">Filters</span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div class="menu-wrap">
+      <button type="button" class="control" id="sort-button" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">Sort<svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu menu-right" id="sort-menu" role="menu" aria-label="Sort" hidden>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="picks" aria-checked="true"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Our picks</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="best" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Best rated</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="popular" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Popular</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="az" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">A–Z</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="newest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Newest</span></button>
+        <button type="button" role="menuitemradio" tabindex="-1" data-value="oldest" aria-checked="false"><svg class="tick" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="option-text">Oldest</span></button>
+      </div>
+    </div>
+
+    <section class="filters-panel" id="filters-panel" role="dialog" aria-labelledby="filters-title" tabindex="-1" hidden>
+      <div class="panel-head">
+        <h2 id="filters-title">Filters</h2>
+        <button type="button" class="close" id="filters-close" aria-label="Close filters"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+      </div>
+      <form id="filters" autocomplete="off">
+        <div class="fields">
+          <div class="field">
+            <label for="f-film">Film</label>
+            <input id="f-film" name="film" type="text" placeholder="Any film" enterkeyhint="done">
+          </div>
+          <div class="field">
+            <label for="f-director">Director</label>
+            <div class="combo">
+              <input id="f-director" name="director" type="text" placeholder="Any director" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="director-list">
+              <ul id="director-list" class="suggestions" role="listbox" aria-label="Directors" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-cinema">Cinema</label>
+            <div class="combo">
+              <input id="f-cinema" name="cinema" type="text" placeholder="Any cinema" enterkeyhint="done" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="cinema-list">
+              <ul id="cinema-list" class="suggestions" role="listbox" aria-label="Cinemas" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label" id="f-day-label">Date</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-day" aria-haspopup="menu" aria-expanded="false" aria-controls="day-menu"
+                aria-labelledby="f-day-label f-day"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="day-menu" role="menu" aria-label="Date" aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+          <!-- Phones only (B68): Region as a drop-down; desktops keep the buttons below. -->
+          <div class="field field-region" hidden>
+            <span class="label" id="f-region-pick-label">Region</span>
+            <div class="menu-wrap">
+              <button type="button" class="pick" id="f-region-pick" aria-haspopup="menu" aria-expanded="false" aria-controls="region-menu"
+                aria-labelledby="f-region-pick-label f-region-pick"><span class="value"></span><svg class="chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
+              <div class="menu menu-fixed" id="region-menu" role="menu" aria-label="Region" aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+          <!-- Rating (Harvey, 2026-12-01): tap a half star for that many stars or more. -->
+          <div class="field">
+            <span class="label" id="f-rating-label">Rating</span>
+            <div class="stars" id="f-rating" role="slider" tabindex="0" aria-labelledby="f-rating-label"
+              aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="Any rating"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><g clip-path="url(#star-shape)"><rect class="half" width="12" height="24"/><rect class="half" x="12" width="12" height="24"/></g></svg></div>
+          </div>
+          <!-- My watchlist (B72): read through our Worker, kept in this browser only. -->
+          <div class="field letterboxd" id="letterboxd">
+            <label for="f-letterboxd">Letterboxd</label>
+            <div class="lb-connect" id="lb-connect">
+              <input id="f-letterboxd" type="text" placeholder="Letterboxd username" autocomplete="off"
+                autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40">
+              <button type="button" class="lb-button" id="lb-connect-button">Connect</button>
+            </div>
+            <div class="lb-connected" id="lb-connected" hidden>
+              <button type="button" class="lb-toggle" id="lb-toggle" aria-pressed="false">My watchlist</button>
+              <button type="button" class="lb-text" id="lb-refresh">Refresh</button>
+              <button type="button" class="lb-text" id="lb-disconnect">Disconnect</button>
+            </div>
+            <p class="lb-note" id="lb-note" aria-live="polite">Your Letterboxd profile must be public.</p>
+          </div>
+        </div>
+        <div class="region" role="group" aria-labelledby="f-region" hidden>
+          <div class="region-head">
+            <span id="f-region">Region</span>
+            <button type="button" class="info" id="region-info-button" aria-expanded="false" aria-controls="region-info"
+              aria-label="Which areas are in each region"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8M8 5v.01"/></svg></button>
+          </div>
+          <div class="region-info" id="region-info" hidden></div>
+          <div class="region-buttons" id="region-buttons"></div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="clear" id="filters-clear">Clear filters</button>
+          <button type="button" class="show" id="filters-show">Show films</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <section class="film-box" id="listings" aria-labelledby="films-title">
+    <!-- films:start: the publish step writes the first rows here (B76, scripts/stamp_films.py) -->
+    <h2 id="films-title">Next 7 days</h2>
+    <p class="empty">Loading showings…</p>
+    <!-- films:end -->
+  </section>
+  <script>
+    // The first rows above were written into the page when it was published (B76),
+    // so they show before data.json is in. Until it is: a saved "5 per page" shows
+    // five; a link to a film or cinema shows "Loading showings…" rather than the
+    // wrong list; a tapped film opens with "Loading times…" and the page fills it.
+    (() => {
+      const listings = document.getElementById("listings");
+      const rows = listings.querySelector(".rows");
+      if (!rows) return; // not stamped: the list is drawn from the data, as before
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (params.has("film") || params.has("cinema")) {
+        for (const n of listings.querySelectorAll(".list-note, .rows, .pager")) n.remove();
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "Loading showings…";
+        listings.append(p);
+        return;
+      }
+      let perPage = 10;
+      try {
+        perPage = Number(localStorage.getItem("sydney-cine.perPage")) || 10;
+      } catch { /* private mode: ten */ }
+      if (perPage < rows.children.length) {
+        for (const row of [...rows.children].slice(perPage)) row.remove();
+        const range = listings.querySelector(".pager .range");
+        if (range) range.textContent = range.textContent.replace(/^1–\d+/, `1–${perPage}`);
+      }
+      listings.addEventListener("click", (e) => {
+        const button = e.target.closest(".film-row");
+        if (window.sydneyShowingsLive || !button) return;
+        const film = button.closest(".film");
+        if (film.dataset.pending) return;
+        film.dataset.pending = "1";
+        film.classList.add("open");
+        button.setAttribute("aria-expanded", "true");
+        const box = document.createElement("div");
+        box.className = "times";
+        const note = document.createElement("p");
+        note.className = "note";
+        note.textContent = "Loading times…";
+        box.append(note);
+        film.append(box);
+      });
+    })();
+  </script>
+</main>
+</div>
+
+<div class="view" id="view-map">
+<main class="map-main">
+  <div id="map" class="map" role="region" aria-label="Map of Sydney's cinemas"></div>
+  <section id="card" class="cinema-card" aria-labelledby="card-name" hidden>
+    <div class="card-head">
+      <div>
+        <h2 id="card-name"></h2>
+        <p id="card-area" class="card-area"></p>
+      </div>
+      <button type="button" id="card-close" class="card-close" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+    <div id="card-body" class="card-body"></div>
+  </section>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const listings = $("#listings");
+  const boxTitle = $("#films-title");
+  // The rows written into the page at publish time (B76), taken over by the first
+  // drawing from the data: a row drawn exactly the same keeps the poster already on
+  // screen, so nothing flickers or moves; a row that differs is drawn afresh.
+  let stamped = [...listings.querySelectorAll(".film")];
+  function takeOver(built) {
+    if (!stamped) return null;
+    built.forEach((row, i) => {
+      const old = stamped[i];
+      if (!old || old.outerHTML !== row.outerHTML) return;
+      const img = row.querySelector("img.poster");
+      const shown = old.querySelector("img.poster");
+      if (img && shown) img.replaceWith(shown);
+    });
+    const pending = stamped.find((row) => row.dataset.pending);
+    stamped = null;
+    return pending ? pending.dataset.film : null; // tapped before the data was in
+  }
+  let data = null;
+  let filmsById = new Map();
+  let thisYear = new Date().getFullYear();
+  let unfiltered = new Map(); // view -> film id -> all its showings in that view, for ranking
+  let byFilm = new Map(); // film id -> all its showings in start order, for its times box
+  let view = "week"; // "week": the next 7 days; "all": all showings (B24)
+
+  // Element helper: text is always set as text, never parsed as HTML.
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value);
+    }
+    for (const child of children) if (child) node.append(child);
+    return node;
+  }
+
+  const fold = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // Filters (B47): the panel's form is the state; filters apply as they change.
+  // Empty means "any".
+  const form = $("#filters");
+  const selectedRegions = new Set();
+  const selectedDays = new Set(); // Date (B67): several days; none ticked means every day
+  let minRating = null; // Rating: at least this many stars, in halves (0.5 … 5); null is any
+  let watchlistOn = false; // My watchlist (B72): only films on the visitor's watchlist
+  let watchSlugs = new Set(); // the Letterboxd names on it
+  let sortField = "picks"; // set by the Sort menu
+  function currentFilters() {
+    const f = form.elements;
+    return {
+      film: fold(f.film.value.trim()),
+      director: fold(f.director.value.trim()),
+      cinema: fold(f.cinema.value.trim()),
+      rating: minRating,
+      watchlist: watchlistOn ? watchSlugs : null,
+      days: selectedDays,
+      sort: sortField,
+      regions: selectedRegions,
+    };
+  }
+
+  // rank:start — Popular score (DECISIONS 2026-10-18 "Ranking formula"); tests/test_rank.py runs this block in node.
+  // Quality × familiarity, plus an age bonus, a capped share for session count and a
+  // small bump for independent cinemas. A recent film shown as a retrospective (a
+  // re-release) gets no age bonus and its votes are capped lower. A superhero film's
+  // score is multiplied by SUPERHERO_FACTOR so it sits below the first ~30 (B39b).
+  const CHAINS = ["hoyts-", "event-", "reading-"];
+  const SUPERHERO_FACTOR = 0.4;
+  function rankScore(film, showings, thisYear) {
+    const rerelease = film.year != null && thisYear - film.year < 10 && showings.some((s) => s.type === "retrospective");
+    const age = film.year != null && !rerelease ? Math.max(thisYear - film.year, 0) : 0;
+    const votes = Math.min(film.vote_count || 0, rerelease ? 5000 : 30000);
+    const quality = Math.max((film.tmdb_rating || 0) - 5, 0); // TMDB's, out of 10 (B69)
+    const independent = showings.filter((s) => !CHAINS.some((c) => s.venue.startsWith(c))).length;
+    const score = quality * Math.log(votes + 1) + 1.5 * Math.log(age + 1)
+      + 0.15 * Math.min(showings.length, 80) + 0.3 * Math.min(independent, 5);
+    return film.superhero ? score * SUPERHERO_FACTOR : score;
+  }
+  // rank:end
+  // sort:start — tests/test_sort.py runs this block in node.
+  const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "en", { sensitivity: "base" });
+  // Sort (B25, B35, B46, B70; DECISIONS v3 (3), v3.1 (7)): one direction per field.
+  // Our picks: highest score first. Popular: the film's sessions in the view, as its
+  // row counts them (after filters), most first; ties go to the film at more cinemas,
+  // then with more TMDB votes (B40). Newest: latest year first; Oldest: earliest
+  // first; films with no year last in both. Best rated: highest rating (out of 5)
+  // first, then more ratings; films with no rating last. Remaining ties go A–Z.
+  // Each key is a list of numbers, larger first; null sorts last.
+  const negate = (x) => (x == null ? null : -x);
+  const SORT_KEYS = {
+    picks: (o) => [o.score],
+    popular: (o) => [o.showings.length, new Set(o.showings.map((s) => s.venue)).size, o.film.vote_count || 0],
+    newest: (o) => [o.film.year],
+    oldest: (o) => [negate(o.film.year)],
+    best: (o) => [o.film.rating, o.film.rating_count ?? 0],
+  };
+  function comparer(sort) {
+    if (sort === "az") return byTitle;
+    const key = SORT_KEYS[sort] || SORT_KEYS.picks;
+    return (a, b) => {
+      const xs = key(a), ys = key(b);
+      for (let i = 0; i < xs.length; i++) {
+        const x = xs[i], y = ys[i];
+        if (x == null || y == null) return (x == null) - (y == null) || byTitle(a, b);
+        if (x !== y) return y - x;
+      }
+      return byTitle(a, b);
+    };
+  }
+  // sort:end
+
+  // Ranks on all of a film's sessions in the view, whatever the filters (Harvey, B9b, B24).
+  function orderFilms(films, sort) {
+    return [...films]
+      .map(([id, showings]) => {
+        const film = filmsById.get(id);
+        return { film, showings, score: rankScore(film, unfiltered.get(view).get(id), thisYear) };
+      })
+      .sort(comparer(sort));
+  }
+
+  // A cinema's full name picks that cinema only; part of a name, any it is part of.
+  let cinemaNames = null;
+  function cinemaMatches(venue, q) {
+    const key = fold(venueName(venue));
+    return cinemaNames && cinemaNames.some((c) => c.key === q) ? key === q : key.includes(q);
+  }
+
+  function matches(s, film, f) {
+    if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
+    if (f.director && !fold(film.director).includes(f.director)) return false;
+    if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
+    if (f.rating && !ratingAtLeast(film.rating, f.rating)) return false; // no rating: left out
+    if (f.watchlist && !onWatchlist(film, f.watchlist)) return false;
+    if (f.regions.size && !s.regions.some((r) => f.regions.has(r))) return false;
+    if (!dayMatches(s.day, f.days)) return false;
+    return true;
+  }
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const venueName = (slug) => (data.venues[slug] && data.venues[slug].name) || slug;
+  const countText = (showings) =>
+    `${plural(showings.length, "session")} · ${plural(new Set(showings.map((s) => s.venue)).size, "cinema")}`;
+
+  function chevron(path, cls, width = "1.5") {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    if (cls) svg.setAttribute("class", cls);
+    const line = document.createElementNS(ns, "path");
+    for (const [k, v] of Object.entries({ d: path, fill: "none", stroke: "currentColor", "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" })) {
+      line.setAttribute(k, v);
+    }
+    svg.append(line);
+    return svg;
+  }
+
+  // poster_path and runtime live in films.json, loaded alongside data.json (B14).
+  // Posters (B74): a 60×90 box takes 60, 120 or 180 pixels across at 1×, 2× or 3×;
+  // the browser picks the smallest of TMDB's w92, w154 and w185 that is still sharp.
+  // The first page's posters are fetched at once, the first four first; the rest
+  // when scrolled near.
+  const TMDB_IMG = "https://image.tmdb.org/t/p/";
+  function posterImg(path, place) {
+    const attrs = {
+      class: "poster",
+      srcset: ["w92 92w", "w154 154w", "w185 185w"].map((w) => `${TMDB_IMG}${w.split(" ")[0]}${path} ${w.split(" ")[1]}`).join(", "),
+      sizes: "60px",
+      src: `${TMDB_IMG}w185${path}`,
+      alt: "",
+      width: "60",
+      height: "90",
+      loading: place == null ? "lazy" : "eager",
+      decoding: "async",
+    };
+    if (place != null && place < 4) attrs.fetchpriority = "high";
+    return el("img", attrs);
+  }
+  let details = {};
+
+  // A row: poster; title; `year · director` (`· runtime` while open); "N sessions ·
+  // M cinemas" (a third line on phones, at the right on desktop); a down arrow that
+  // flips while open. Tapping the row opens its times box in place beneath it; one
+  // row is open at a time; tapping again or Esc closes it (B45).
+  let rowCount = 0;
+  let openRow = null; // { id, close(), button } of the row that is open
+  // place: the row's position on the first page (0, 1, …), or null on other pages.
+  function filmRow(film, showings, place = null) {
+    const extra = details[film.id] || {};
+    const poster = extra.poster_path
+      ? posterImg(extra.poster_path, place)
+      : el("span", { class: "poster", "aria-hidden": "true" });
+    // `year · director`, then `· runtime` while open, then `· ★ 4.1` (B70): only
+    // the year and director give way when the line is too long.
+    const main = [film.year, film.director].filter(Boolean).join(" · ");
+    const meta = el("span", { class: "meta" });
+    if (main) meta.append(el("span", { class: "meta-main", text: main }));
+    const runtime = extra.runtime
+      ? el("span", { class: "runtime", text: `${main ? " · " : ""}${extra.runtime} min`, hidden: "" })
+      : null;
+    if (runtime) meta.append(runtime);
+    if (film.rating != null) {
+      meta.append(el("span", { class: "rating" }, main ? " · " : "",
+        el("span", { "aria-hidden": "true", text: "★ " }), el("span", { class: "sr-only", text: "rated " }),
+        film.rating.toFixed(1)));
+    }
+    const count = countText(showings);
+    const text = el("span", { class: "text" }, el("span", { class: "title", text: film.title }));
+    if (meta.textContent) text.append(meta);
+    text.append(el("span", { class: "count count-narrow", text: count }));
+    const body = el("span", { class: "body" }, text,
+      el("span", { class: "count count-wide", text: count }),
+      chevron("M4 6l4 4 4-4", "chevron"));
+    const detailId = `times-${++rowCount}`;
+    const button = el("button", { type: "button", class: "film-row", "aria-expanded": "false", "aria-controls": detailId }, poster, body);
+    const wrap = el("div", { class: "film", "data-film": film.id }, button);
+
+    let detail = null; // built on first open
+    function setOpen(open) {
+      if (open && openRow && openRow.id !== film.id) openRow.close();
+      if (open && !detail) {
+        wrap.append((detail = timesBox(film, detailId)));
+        detail.fit();
+      }
+      if (detail) detail.hidden = !open;
+      if (runtime) runtime.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      wrap.classList.toggle("open", open);
+      if (open) openRow = { id: film.id, close: () => setOpen(false), button };
+      else if (openRow && openRow.id === film.id) openRow = null;
+      // The address names the film that is open, so it can be shared; no history entry.
+      if (open) writeHash(film.id);
+      else if (hashFilm() === film.id) writeHash(null);
+    }
+    wrap.open = () => setOpen(true);
+    button.addEventListener("click", () => setOpen(button.getAttribute("aria-expanded") !== "true"));
+    return wrap;
+  }
+
+  const safeUrl = (url) => (url && /^https?:\/\//.test(url) ? url : null);
+
+  // One line per session: `time · cinema · tags`; time and cinema together are one
+  // link to the booking page (B59; DECISIONS v3 (10e)); the tags stay plain text.
+  function sessionList(showings) {
+    const list = el("ul", { class: "sessions" });
+    for (const s of showings) {
+      const url = safeUrl(s.booking_url);
+      const parts = [el("span", { class: "time", text: s.time }), el("span", { class: "where", text: venueName(s.venue) })];
+      const session = url
+        ? el("a", { class: "session", href: url, rel: "noopener", target: "_blank" }, ...parts)
+        : el("span", { class: "session" }, ...parts);
+      const row = el("li", {}, session);
+      if (s.attributes && s.attributes.length) row.append(el("span", { class: "tags", text: s.attributes.join(" · ") }));
+      list.append(row);
+    }
+    return list;
+  }
+
+  // dates:start — the Date filter (B67); tests/test_dates.py runs this block in node.
+  const shortDay = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", timeZone: "UTC" });
+  // None ticked means every day; otherwise only sessions on a ticked day count, so a
+  // film is listed if it plays on any of them.
+  const dayMatches = (day, chosen) => !chosen.size || chosen.has(day);
+  // A change of view keeps the ticked days that are in the new view.
+  const keepDays = (chosen, days) => new Set([...chosen].filter((d) => days.includes(d)));
+  // What the closed field reads: "Any date", "Sat 5", "Sat 5, Sun 6", "3 dates".
+  function dateSummary(chosen, none = "Any date") {
+    const days = [...chosen].sort();
+    if (!days.length) return none;
+    return days.length <= 2 ? days.map(shortDay).join(", ") : `${days.length} dates`;
+  }
+  // dates:end
+  // rating:start — tests/test_dates.py runs this block in node too.
+  // A film passes "N stars or more" when its rating, to the nearest half star, is at
+  // least N (so 3.8 counts as 4); a film with no rating never does.
+  const ratingAtLeast = (rating, stars) => rating != null && Math.round(rating * 2) / 2 >= stars;
+  // rating:end
+  // watchlist:start — tests/test_dates.py runs this block in node too.
+  // A film is on a watchlist when its Letterboxd name (B69) is on it.
+  const onWatchlist = (film, slugs) => Boolean(film.letterboxd) && slugs.has(film.letterboxd);
+  // How many of these films are on it.
+  const watchlistCount = (films, slugs) => films.filter((film) => onWatchlist(film, slugs)).length;
+  // watchlist:end
+  // refresh:start — tests/test_dates.py runs this block in node too.
+  // A quick Refresh (B84; DECISIONS v3.1 (19)). A watchlist lists its newest films
+  // first, so new ones are at the top: pages are read from page 1 until one holds a
+  // film we already have. Then the count check, every time: Letterboxd's count must
+  // equal what we had plus the new ones; if not (a film was removed, or anything we
+  // cannot explain), or if we have no count, the whole watchlist is read again.
+  //   saved: the films we have, newest first; savedTotal: Letterboxd's count then;
+  //   pagesRead: the films of pages 1, 2, … read now; total: Letterboxd's count now;
+  //   last: whether the last page read says there is no next.
+  // -> { action: "done", films } | { action: "more" } | { action: "full" }
+  function quickRefresh(saved, savedTotal, pagesRead, total, last) {
+    if (savedTotal == null || total == null) return { action: "full" };
+    const have = new Set(saved);
+    const fresh = [];
+    let reachedKnown = false;
+    for (const films of pagesRead) {
+      const added = films.filter((film) => !have.has(film));
+      fresh.push(...added);
+      if (added.length < films.length) {
+        reachedKnown = true;
+        break;
+      }
+    }
+    if (!reachedKnown && !last) return { action: "more" };
+    if (total !== saved.length + fresh.length) return { action: "full" };
+    return { action: "done", films: [...fresh, ...saved] };
+  }
+  // refresh:end
+
+  // The times box: a tab per day that has sessions in the current view (with a
+  // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
+  // days: B67), first one selected; under the
+  // tabs that day's sessions. A day not fully published yet gets a dot on its tab and
+  // the Wednesday note above its sessions (DECISIONS v3 (3), Q5).
+  function timesBox(film, id) {
+    const byDay = new Map();
+    const cinema = currentFilters().cinema;
+    for (const s of byFilm.get(film.id) || []) {
+      if (!inView(s, view)) continue;
+      if (cinema && !cinemaMatches(s.venue, cinema)) continue;
+      if (!dayMatches(s.day, selectedDays)) continue;
+      if (!byDay.has(s.day)) byDay.set(s.day, []);
+      byDay.get(s.day).push(s);
+    }
+    const days = [...byDay.keys()];
+    const tabs = el("div", { class: "day-tabs", role: "tablist", "aria-label": `Days for ${film.title}` });
+    const panels = el("div", { class: "day-panels" });
+    const buttons = days.map((d, i) => {
+      // A retrospective, festival or special screening is programmed ahead, so a day
+      // where all of this film's sessions are one of those gets no dot.
+      // The dot and the sentence go together (Harvey, 2026-11-28): neither shows on
+      // a day showDayNote() rules out.
+      const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type)) && showDayNote(d, firstDay);
+      const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}` });
+      if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
+      panel.append(sessionList(byDay.get(d)));
+      panels.append(panel);
+      const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, shortDay(d));
+      if (dotted) {
+        tab.append(el("span", { class: "dot", "aria-hidden": "true" }),
+          el("span", { class: "sr-only", text: " (not fully published yet)" }));
+      }
+      tab.addEventListener("click", () => select(i));
+      tabs.append(tab);
+      return tab;
+    });
+    function select(i, focus = false) {
+      buttons.forEach((b, j) => {
+        b.setAttribute("aria-selected", String(i === j));
+        b.tabIndex = i === j ? 0 : -1;
+        panels.children[j].hidden = i !== j;
+      });
+      // A day's list starts at its top whenever it is shown.
+      const list = panels.children[i].querySelector(".sessions");
+      if (list) list.scrollTop = 0;
+      const tab = buttons[i];
+      if (tab.offsetLeft < tabs.scrollLeft || tab.offsetLeft + tab.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+        tabs.scrollLeft = tab.offsetLeft - 16;
+      }
+      if (focus) tab.focus();
+    }
+    tabs.addEventListener("keydown", (e) => {
+      const now = buttons.findIndex((b) => b.getAttribute("aria-selected") === "true");
+      const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: buttons.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select((to + buttons.length) % buttons.length, true);
+    });
+    const box = el("div", { class: "times", id }, tabs, panels);
+    // Once in the page: select the first day. A long day's list scrolls inside the
+    // box after six and a half rows (B59; DECISIONS v3 (10d)); the tabs stay put.
+    box.fit = () => buttons.length && select(0);
+    return box;
+  }
+
+  // Views (DECISIONS 2026-11-01): "Next 7 days" is today and the next 6 days,
+  // "All showings" the whole 14-day horizon. Both go by a session's display day.
+  // Dates are ISO strings read as UTC so no time zone shifts them.
+  const WEEK_DAYS = 7;
+  const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  let firstDay = null; // today, the first day of both views
+  let weekEnd = null; // the last day of "Next 7 days"
+  const VIEW_TITLES = { week: "Next 7 days", all: "All showings" };
+  const inView = (s, v) => v === "all" || s.day <= weekEnd;
+  const HORIZON_DAYS = 14; // as export.py
+
+  // Unpublished days (B10d, B34; DECISIONS v3 (3), Q5), rules unchanged.
+  const PARTIAL_NOTE = "Most cinemas publish the following week's sessions on Wednesday.";
+  // Not for retrospectives, festivals or special events: they're programmed well
+  // ahead, not on the chains' Wednesday cycle.
+  const PLANNED_AHEAD = new Set(["retrospective", "festival", "special"]);
+  const isPartial = (day) => Boolean(data.days && data.days[day] && data.days[day].partial);
+  // The view's days not fully published yet: partial, or with no sessions at all.
+  function unpublishedDays(v) {
+    const last = v === "all" ? addDays(firstDay, HORIZON_DAYS - 1) : weekEnd;
+    const found = [];
+    for (let d = firstDay; d <= last; d = addDays(d, 1)) {
+      if (!data.days || !data.days[d] || data.days[d].partial) found.push(d);
+    }
+    return found;
+  }
+
+  // note:start
+  // The Wednesday note under the box title follows the same rule as the dot on a
+  // day's name (Harvey, 2026-11-28; below): it shows when any day of the view that
+  // is not fully published would carry the dot.
+  function showListNote(unpublished, today) {
+    return unpublished.some((day) => showDayNote(day, today));
+  }
+
+  // The same sentence inside the times box, and the dot on the day's name, under a
+  // day not fully published (Harvey, 2026-11-28). Cinemas publish a Thursday-to-
+  // Wednesday week on the Wednesday before it. So: every such day while today is
+  // Monday, Tuesday or Wednesday; from Thursday to Sunday, only days from the
+  // Thursday after this Sunday on (that week is not out until Wednesday).
+  function showDayNote(day, today) {
+    const weekday = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday … 6 Saturday
+    if (weekday >= 1 && weekday <= 3) return true;
+    const sunday = Date.parse(today + "T00:00:00Z") + ((7 - weekday) % 7) * 864e5;
+    const nextThursday = new Date(sunday + 4 * 864e5).toISOString().slice(0, 10);
+    return day >= nextThursday;
+  }
+  // note:end
+
+  // The address can name a cinema, a film, or both (B48; DECISIONS v3 (9d)):
+  // #cinema=<slug>, #film=<id>, #cinema=<slug>&film=<id>.
+  function parseHash() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    return { cinema: params.get("cinema"), film: params.get("film") };
+  }
+  const hashFilm = () => parseHash().film;
+  const knownCinema = (slug) => Boolean(slug && data && Object.hasOwn(data.venues, slug));
+  // Opening a row writes #film=, keeping a cinema= already there while that cinema
+  // is still the Cinema filter.
+  function writeHash(id) {
+    const { cinema } = parseHash();
+    const keep = knownCinema(cinema) && form.elements.cinema.value.trim() === venueName(cinema);
+    const parts = [];
+    if (keep) parts.push("cinema=" + encodeURIComponent(cinema));
+    if (id) parts.push("film=" + encodeURIComponent(id));
+    // history.state keeps the view this entry belongs to (B62).
+    history.replaceState(history.state, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+  }
+
+  // On arrival and whenever the address changes: a known cinema's slug sets the
+  // Cinema filter (an unknown one is ignored); then a film's row opens, turning to
+  // the page it is on; a film not in the next 7 days (under that filter) is looked
+  // for in All showings.
+  function openFromHash() {
+    const { cinema, film: id } = parseHash();
+    if (knownCinema(cinema)) {
+      form.elements.cinema.value = venueName(cinema);
+      render();
+    }
+    const find = () => {
+      const at = id && pager ? pager.ordered.findIndex((o) => o.film.id === id) : -1;
+      if (at < 0) return null;
+      pager.show(Math.floor(at / perPage) + 1);
+      return listings.querySelector(`.film[data-film="${CSS.escape(id)}"]`);
+    };
+    let row = find();
+    if (!row && id && view === "week") {
+      setView("all");
+      row = find();
+    }
+    if (!row) return;
+    row.open();
+    row.scrollIntoView({ block: "start" });
+  }
+  // In the one page (B62) the router calls this when a link or the address names a
+  // cinema or film.
+  window.sydneyShowings = { openFromHash: () => data && openFromHash() };
+
+
+  // Pagination (B26, B33; DECISIONS 2026-11-01 v2.1.1 (3)): `perPage` films at a time,
+  // after sort and filters. Each view keeps its own page. 5/10/20 (default 10) is one
+  // setting for both views, remembered in this browser. A change of per-page, sort or
+  // any filter goes back to page 1 of the view on screen.
+  const PER_PAGE_KEY = "sydney-cine.perPage";
+  const PER_PAGE_CHOICES = [5, 10, 20];
+  let perPage = 10;
+  try {
+    const saved = Number(localStorage.getItem(PER_PAGE_KEY));
+    if (PER_PAGE_CHOICES.includes(saved)) perPage = saved;
+  } catch { /* private mode: the default */ }
+  const pageOf = { week: 1, all: 1 }; // each view's page
+  let pager = null; // this render's list: { ordered, show(page) }, for #film= links
+
+  function setPerPage(n) {
+    perPage = n;
+    try { localStorage.setItem(PER_PAGE_KEY, String(n)); } catch { /* private mode */ }
+    render();
+    const button = listings.querySelector("#per-page");
+    if (button) button.focus({ focusVisible: false }); // rebuilt; keep the keyboard where it was
+  }
+
+  // The box's rows, a page at a time, and the pager under them.
+  function pagedList(section, ordered) {
+    const rows = el("div", { class: "rows" });
+    const perPageButton = el("button", { type: "button", class: "per-page-button", id: "per-page", "aria-haspopup": "menu",
+      "aria-expanded": "false", "aria-controls": "per-page-menu", "aria-labelledby": "per-page-label per-page" },
+    el("span", { text: String(perPage) }), chevron("M3.5 5.5l3.5 3.5 3.5-3.5"));
+    const perPageMenu = el("div", { class: "menu menu-up", id: "per-page-menu", role: "menu",
+      "aria-label": "Movies shown per page", hidden: "" },
+    ...PER_PAGE_CHOICES.map((n) => option("menuitemradio", String(n), String(n))));
+    const range = el("span", { class: "range", "aria-live": "polite" });
+    const prev = el("button", { type: "button", "aria-label": "Previous page" }, chevron("M10 3.5L5.5 8l4.5 4.5"));
+    const next = el("button", { type: "button", "aria-label": "Next page" }, chevron("M6 3.5L10.5 8 6 12.5"));
+    const nav = el("nav", { class: "pager", "aria-label": "Pages" },
+      el("span", { class: "per-page" }, el("span", { id: "per-page-label", text: "Movies shown per page:" }),
+        el("span", { class: "menu-wrap" }, perPageButton, perPageMenu)),
+      el("span", { class: "pages" }, range, prev, next));
+    section.append(rows, nav);
+    // Wired once the button sits in its wrap (the wrap is what a tap outside is
+    // measured against).
+    dropdown(perPageButton, perPageMenu, { current: () => String(perPage), choose: (v) => setPerPage(Number(v)) });
+
+    const pages = Math.max(1, Math.ceil(ordered.length / perPage));
+    let current = 1;
+    function show(n) {
+      current = pageOf[view] = Math.min(Math.max(n, 1), pages);
+      const from = (current - 1) * perPage;
+      const shown = ordered.slice(from, from + perPage);
+      openRow = null; // the open row, if any, leaves with its page
+      const built = shown.map(({ film, showings }, i) => filmRow(film, showings, current === 1 ? i : null));
+      const tapped = takeOver(built);
+      rows.replaceChildren(...built);
+      if (tapped) built.find((row) => row.dataset.film === tapped)?.open();
+      range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
+      prev.disabled = current === 1;
+      next.disabled = current === pages;
+    }
+    const turn = (step, button) => {
+      show(current + step);
+      if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: "start" }); // back to the first row
+      if (button.disabled) (step < 0 ? next : prev).focus(); // a disabled button drops focus
+    };
+    prev.addEventListener("click", () => turn(-1, prev));
+    next.addEventListener("click", () => turn(1, next));
+    show(pageOf[view]);
+    return { ordered, show };
+  }
+
+  // keepPage: a view switch shows that view's page; anything else starts at page 1.
+  function render(keepPage = false) {
+    if (!keepPage) pageOf[view] = 1;
+    const f = currentFilters();
+    const films = new Map(); // film id -> its showings in the view, in start order
+    let count = 0;
+    for (const s of data.showings) {
+      const film = filmsById.get(s.film);
+      if (!film || !inView(s, view) || !matches(s, film, f)) continue;
+      count++;
+      if (!films.has(s.film)) films.set(s.film, []);
+      films.get(s.film).push(s);
+    }
+
+    boxTitle.textContent = VIEW_TITLES[view];
+    listings.replaceChildren(boxTitle);
+    if (showListNote(unpublishedDays(view), firstDay)) listings.append(el("p", { class: "list-note", text: PARTIAL_NOTE }));
+    pager = null;
+    if (count) {
+      pager = pagedList(listings, orderFilms(films, f.sort));
+    } else {
+      const director = form.elements.director.value.trim();
+      const msg = directorNames && directorNames.some((d) => d.key === f.director)
+          && !data.films.some((film) => fold(film.director).includes(f.director))
+        ? `Nothing by ${director} in the next two weeks.` // a known director, not on now
+        : view === "week" ? "No showings match these filters this week." : "No showings match these filters.";
+      listings.append(el("p", { class: "empty", text: msg }));
+    }
+    updateFiltersButton(films.size);
+    showWatchlist(); // its count follows the view
+  }
+
+  function setView(next) {
+    view = next;
+    if (!data) return; // chosen before the data is in: the first drawing uses it (B76)
+    populateDays();
+    render(); // a change of view goes back to page 1
+  }
+
+  // Popups: the View, Sort and per-page menus (B46, B67) and the Filters panel (B47).
+  // Only one is open at a time; Esc or a tap outside closes it and the keyboard goes
+  // back to its button. `openPopup` is { wrap, close(focusButton) } of the one that is
+  // open. A drop-down inside the Filters panel (Date, Region) is `openInner`: it closes
+  // first and leaves the panel open.
+  let openPopup = null;
+  let openInner = null;
+  function closePopup(focusButton = false) {
+    if (openInner) openInner.close(false);
+    if (openPopup) openPopup.close(focusButton);
+  }
+  document.addEventListener("click", (e) => {
+    if (openInner && !openInner.wrap.contains(e.target)) openInner.close(false);
+    if (openPopup && !openPopup.wrap.contains(e.target)) closePopup();
+  });
+  // A drop-down in Filters sits in the window, not the panel, so it closes when
+  // anything under it scrolls or the window changes size (its own list may scroll).
+  window.addEventListener("scroll", (e) => {
+    if (openInner && e.target !== openInner.list) openInner.close(false);
+  }, true);
+  window.addEventListener("resize", () => openInner && openInner.close(false));
+  // Esc closes the open popup first, otherwise the open row (B45).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (document.body.dataset.view !== "showings") return; // another view is shown (B62)
+    if (openInner) {
+      e.preventDefault();
+      openInner.close(true);
+    } else if (openPopup) {
+      e.preventDefault();
+      closePopup(true);
+    } else if (openRow) {
+      const { button } = openRow;
+      openRow.close();
+      button.focus();
+    }
+  });
+
+  // One drop-down form everywhere (B67; DECISIONS v3.1 (3)): a white box, options
+  // with no lines between them, the chosen one blue with a tick at its left (every
+  // row keeps room for the tick). ↑ ↓ Home End move, Enter or Space chooses, Esc or
+  // Tab closes, and the keyboard goes back to the control. One choice closes the
+  // menu; `multi` (Date) ticks and unticks and stays open until Esc or a tap outside.
+  // `inner`: a drop-down inside the Filters panel, placed in the window so the
+  // panel never cuts it off.
+  const TICK = "M3.5 8.5l3 3 6-7";
+  function option(role, value, label, sub) {
+    const text = el("span", { class: "option-text" }, el("span", { text: label }));
+    if (sub) text.append(el("span", { class: "sub", text: sub }));
+    return el("button", { type: "button", role, tabindex: "-1", "data-value": value, "aria-checked": "false",
+      class: sub ? "has-sub" : "" }, chevron(TICK, "tick", "1.6"), text);
+  }
+  // Under its field, or above it when there is more room there; never past the
+  // window's edges, scrolling inside when long.
+  function place(button, list) {
+    const r = button.getBoundingClientRect();
+    const gap = 4;
+    const edge = 8;
+    const below = window.innerHeight - r.bottom - gap - edge;
+    const above = r.top - gap - edge;
+    const up = below < 200 && above > below;
+    list.style.minWidth = `${r.width}px`;
+    list.style.maxHeight = `${Math.floor(up ? above : below)}px`;
+    list.style.top = up ? "" : `${r.bottom + gap}px`;
+    list.style.bottom = up ? `${window.innerHeight - r.top + gap}px` : "";
+    const width = list.offsetWidth;
+    list.style.left = `${Math.max(edge, Math.min(r.left, document.documentElement.clientWidth - width - edge))}px`;
+  }
+  function dropdown(button, list, { current, choose, multi = false, inner = false }) {
+    const wrap = button.parentElement;
+    const role = multi ? "menuitemcheckbox" : "menuitemradio";
+    const items = () => [...list.querySelectorAll(`[role="${role}"]`)];
+    const isOn = (item) => (multi ? current().has(item.dataset.value) : item.dataset.value === current());
+    const sync = () => items().forEach((i) => i.setAttribute("aria-checked", String(isOn(i))));
+    function close(focusButton) {
+      list.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      if (inner && openInner && openInner.list === list) openInner = null;
+      if (!inner && openPopup && openPopup.wrap === wrap) openPopup = null;
+      // focusButton: "mouse" (no focus ring), true or "keyboard" (ring), false (stay)
+      if (focusButton) button.focus({ focusVisible: focusButton !== "mouse" });
+    }
+    function open(focusIndex, byPointer = false) {
+      if (inner) {
+        if (openInner) openInner.close(false);
+      } else {
+        closePopup();
+      }
+      sync();
+      list.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      if (inner) {
+        openInner = { wrap, list, close };
+        place(button, list);
+      } else {
+        openPopup = { wrap, close };
+      }
+      const all = items();
+      const at = focusIndex === -1 ? all.length - 1 : focusIndex ?? Math.max(0, all.findIndex(isOn));
+      if (all.length) all[at].focus({ focusVisible: !byPointer, preventScroll: true }); // no ring after a tap
+    }
+    function pick(item, byKeyboard) {
+      if (multi) {
+        choose(item.dataset.value);
+        sync();
+        return;
+      }
+      close(byKeyboard ? "keyboard" : "mouse");
+      if (item.dataset.value !== current()) choose(item.dataset.value);
+      sync();
+    }
+    button.addEventListener("click", (e) => (list.hidden ? open(undefined, e.detail > 0) : close(false)));
+    button.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      open(e.key === "ArrowUp" ? -1 : undefined);
+    });
+    list.addEventListener("click", (e) => {
+      const item = e.target.closest(`[role="${role}"]`);
+      if (item) pick(item, e.detail === 0);
+    });
+    list.addEventListener("keydown", (e) => {
+      const all = items();
+      const at = all.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        all[(to + all.length) % all.length].focus();
+      } else if ((e.key === "Enter" || e.key === " ") && at >= 0) {
+        e.preventDefault();
+        pick(all[at], true);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); // this menu only; Filters stays open around an inner one
+        close(true);
+      } else if (e.key === "Tab") {
+        close(false);
+      }
+    });
+    return { sync };
+  }
+  dropdown($("#view-button"), $("#view-menu"), { current: () => view, choose: (v) => setView(v) });
+  dropdown($("#sort-button"), $("#sort-menu"), { current: () => sortField, choose: (v) => {
+    sortField = v;
+    if (data) render(); // a change of sort goes back to page 1
+  } });
+
+
+  // The Filters panel (B47, B68): a white box under the buttons, like the menus; no
+  // darkened page. On phones it is compact: no title or ×, two fields to a row with
+  // the label inside, and it scrolls inside when taller than the room below it. ×, Esc, "Show N films" and a tap outside
+  // close it and keep the filters; "Clear filters" clears every filter (not View or
+  // Sort). The keyboard moves into the panel when it opens and back to the button.
+  const panel = $("#filters-panel");
+  const filtersButton = $("#filters-button");
+  const controls = $(".controls");
+  function closeFilters(focusButton) {
+    panel.hidden = true;
+    filtersButton.setAttribute("aria-expanded", "false");
+    if (openInner) openInner.close(false);
+    setRegionInfo(false);
+    if (openPopup && openPopup.wrap === controls) openPopup = null;
+    if (focusButton) filtersButton.focus({ focusVisible: focusButton !== "mouse" });
+  }
+  function openFilters(byPointer) {
+    closePopup();
+    panel.hidden = false;
+    filtersButton.setAttribute("aria-expanded", "true");
+    openPopup = { wrap: controls, close: closeFilters };
+    fitPanel();
+    panel.focus({ focusVisible: !byPointer, preventScroll: true });
+  }
+  // Phones: if the box is taller than the window below its top, it scrolls inside.
+  function fitPanel() {
+    panel.style.maxHeight = "";
+    panel.classList.remove("scrolls");
+    if (wide.matches || panel.hidden) return;
+    const room = Math.max(200, window.innerHeight - panel.getBoundingClientRect().top - 12);
+    if (panel.scrollHeight > room) {
+      panel.style.maxHeight = `${Math.floor(room)}px`;
+      panel.classList.add("scrolls");
+    }
+  }
+  window.addEventListener("resize", fitPanel);
+  filtersButton.addEventListener("click", (e) => (panel.hidden ? openFilters(e.detail > 0) : closeFilters()));
+  $("#filters-close").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
+  $("#filters-clear").addEventListener("click", () => {
+    form.reset();
+    setRating(null, false);
+    setWatchlistOn(false, false); // off, but still connected
+    selectedDays.clear();
+    selectedRegions.clear();
+    syncRegionButtons();
+    refreshFields();
+    if (data) render();
+  });
+  form.addEventListener("input", (e) => e.target.id !== "f-letterboxd" && data && render());
+  form.addEventListener("submit", (e) => e.preventDefault());
+
+  // How many filters are on (each region counts once; any number of dates counts
+  // once): the closed button reads "Filters | 2"; the panel's button "Show 41 films".
+  function activeCount() {
+    const f = form.elements;
+    return [f.film.value.trim(), f.director.value.trim(), f.cinema.value.trim(), selectedDays.size, minRating, watchlistOn]
+      .filter(Boolean).length + selectedRegions.size;
+  }
+  function updateFiltersButton(films) {
+    const n = activeCount();
+    const label = $("#filters-label");
+    label.replaceChildren("Filters");
+    if (n) label.append(el("span", { class: "bar", "aria-hidden": "true", text: "|" }), String(n));
+    filtersButton.setAttribute("aria-label", n ? `Filters, ${n} on` : "Filters");
+    $("#filters-show").textContent = `Show ${plural(films, "film")}`;
+  }
+
+  // Date (B67): a drop-down in the one form; it ticks several of the current view's
+  // days that have sessions. (Type was removed 2026-12-01; Rating is the stars below.)
+  // Phones show each field's label inside it, as its placeholder (B68); desktops
+  // keep the label above and "Any …" inside.
+  const wide = matchMedia("(min-width: 900px)");
+  const PLACEHOLDERS = { film: "Film", director: "Director", cinema: "Cinema" };
+  const dayButton = $("#f-day");
+  const dayMenu = $("#day-menu");
+  const regionButton = $("#f-region-pick");
+  const regionMenu = $("#region-menu");
+  // The closed field: what is chosen, or its placeholder. A phone's placeholder is
+  // the label itself, so the label is not spoken twice.
+  function fieldValue(button, text, empty) {
+    button.querySelector(".value").textContent = text;
+    button.classList.toggle("empty", empty);
+    const label = button.getAttribute("aria-labelledby").split(" ")[0];
+    button.setAttribute("aria-labelledby", empty && !wide.matches ? label : `${label} ${button.id}`);
+  }
+  // "City", "City, East", "3 regions" (B68), as Date reads.
+  function regionSummary(none) {
+    const chosen = (data && data.regions ? data.regions : []).filter((r) => selectedRegions.has(r));
+    if (!chosen.length) return none;
+    return chosen.length <= 2 ? chosen.join(", ") : `${chosen.length} regions`;
+  }
+  function refreshFields() {
+    const w = wide.matches;
+    for (const [name, label] of Object.entries(PLACEHOLDERS)) {
+      form.elements[name].placeholder = w ? `Any ${label.toLowerCase()}` : label;
+    }
+    fieldValue(dayButton, dateSummary(selectedDays, w ? "Any date" : "Date"), !selectedDays.size);
+    fieldValue(regionButton, regionSummary(w ? "Any region" : "Region"), !selectedRegions.size);
+  }
+  wide.addEventListener("change", () => {
+    if (openInner) openInner.close(false);
+    refreshFields();
+    fitPanel();
+  });
+  dropdown(dayButton, dayMenu, { inner: true, multi: true, current: () => selectedDays, choose: (d) => {
+    if (selectedDays.has(d)) selectedDays.delete(d);
+    else selectedDays.add(d);
+    refreshFields();
+    if (data) render();
+  } });
+  dropdown(regionButton, regionMenu, { inner: true, multi: true, current: () => selectedRegions, choose: (r) => {
+    if (selectedRegions.has(r)) selectedRegions.delete(r);
+    else selectedRegions.add(r);
+    syncRegionButtons();
+    refreshFields();
+    if (data) render();
+  } });
+  refreshFields();
+
+  // Rating (Harvey, 2026-12-01, after Letterboxd's own filter, in our colours): five
+  // stars in halves. Tap a half star for "that many stars or more"; tap it again to
+  // clear. The chosen stars fill blue from the first, the rest stay grey. (A drag
+  // for a range was tried the same day and dropped as too confusing.) Keyboard: ← →
+  // in half stars, Home or Delete clears, End is 5 stars.
+  const starsControl = $("#f-rating");
+  const starEls = [...starsControl.querySelectorAll(".star")];
+  const halves = [...starsControl.querySelectorAll(".half")];
+  const halfStars = (v) => (v % 1 ? `${Math.floor(v) || ""}½` : String(v));
+  const ratingText = (v) => (v ? `${halfStars(v)} stars or more` : "Any rating");
+  function paintRating(v) {
+    halves.forEach((h, k) => h.classList.toggle("on", Boolean(v) && (k + 1) / 2 <= v));
+  }
+  function setRating(v, rerender = true) {
+    minRating = v || null;
+    paintRating(minRating);
+    starsControl.setAttribute("aria-valuenow", String(minRating || 0));
+    starsControl.setAttribute("aria-valuetext", ratingText(minRating));
+    if (rerender && data) render();
+  }
+  // The half star under a pointer at x: the left half of star n is n - ½, the right n.
+  function ratingAt(x) {
+    const boxes = starEls.map((el) => el.getBoundingClientRect());
+    for (let i = 0; i < boxes.length; i++) {
+      if (x < boxes[i].left + boxes[i].width / 2) return i + 0.5;
+      if (i === boxes.length - 1 || x < boxes[i + 1].left) return i + 1;
+    }
+    return 5;
+  }
+  starsControl.addEventListener("click", (e) => {
+    if (e.detail === 0) return; // a keyboard click: the keys below handle it
+    const v = ratingAt(e.clientX);
+    setRating(v === minRating ? null : v); // the same star again clears it
+  });
+  starsControl.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+    let v;
+    if (step !== undefined) v = Math.min(5, Math.max(0, (minRating || 0) + step));
+    else if (e.key === "Home" || e.key === "Delete" || e.key === "Backspace") v = null;
+    else if (e.key === "End") v = 5;
+    else return;
+    e.preventDefault();
+    setRating(v);
+  });
+
+  // My watchlist (B72; DECISIONS v3.1 (8)). The visitor types their Letterboxd
+  // username and taps Connect; the page reads their public watchlist one page a
+  // second through our Worker (the only thing sent anywhere is the username, to it),
+  // then keeps the username and the watchlist's film names in this browser only.
+  // The switch "My watchlist · 7" then lists only films on it.
+  const WORKER = "https://watchlist.sydneycinema.com/";
+  const LB_KEY = "sydney-cine.letterboxd";
+  const lbInput = $("#f-letterboxd");
+  const lbConnectButton = $("#lb-connect-button");
+  const lbConnect = $("#lb-connect");
+  const lbConnected = $("#lb-connected");
+  const lbToggle = $("#lb-toggle");
+  const lbNote = $("#lb-note");
+  const LB_PUBLIC = "Your Letterboxd profile must be public.";
+  const LB_MESSAGES = {
+    "not-found": "There is no Letterboxd member with that username.",
+    "bad-request": "That isn't a Letterboxd username: letters, numbers and _ only.",
+    private: "That watchlist is private. Make your Letterboxd profile public, then try again.",
+    empty: "That watchlist is empty.",
+    failed: "Couldn't read the watchlist just now. Please try again later.",
+  };
+  let lbUser = null;
+  let lbFilms = []; // the watchlist's films, newest first, as last read
+  let lbTotal = null; // Letterboxd's own count of them then (B84); null: not known
+  let reading = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LB_KEY) || "null");
+    if (saved && saved.user && Array.isArray(saved.films)) {
+      lbUser = saved.user;
+      lbFilms = saved.films;
+      lbTotal = Number.isInteger(saved.total) ? saved.total : null; // entries before B84 have none
+      watchSlugs = new Set(saved.films);
+    }
+  } catch { /* private mode or nothing saved: not connected */ }
+
+  function showWatchlist() {
+    const connected = Boolean(lbUser);
+    lbConnect.hidden = connected;
+    lbConnected.hidden = !connected;
+    if (connected) {
+      const inView = data ? data.films.filter((film) => (unfiltered.get(view) || new Map()).has(film.id)) : [];
+      const n = watchlistCount(inView, watchSlugs);
+      lbToggle.textContent = `My watchlist · ${n}`;
+      lbToggle.setAttribute("aria-pressed", String(watchlistOn));
+      lbToggle.setAttribute("aria-label", `My watchlist, ${n} ${n === 1 ? "film" : "films"} showing, ${lbUser}`);
+      if (!reading && !lbNote.dataset.error) lbNote.textContent = `Connected as ${lbUser}.`;
+    } else if (!reading && !lbNote.dataset.error) {
+      lbNote.textContent = LB_PUBLIC;
+    }
+  }
+  function setWatchlistOn(on, rerender = true) {
+    watchlistOn = on && Boolean(lbUser);
+    showWatchlist();
+    if (rerender && data) render();
+  }
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  // Pages read at once (B84; DECISIONS v3.1 (19)): each reader asks for its next page
+  // at most once a second, so Letterboxd gets at most this many requests a second.
+  const READERS = 3;
+  // A little over a second between one reader's requests: timers and clocks are only
+  // accurate to a millisecond or so, and "at most READERS in any one second" must hold
+  // at every edge (a live read once showed 4 with exactly 1000 ms).
+  const GAP = 1050;
+  const now = () => performance.now();
+  class Stop extends Error {} // a page answered with an error: every reader stops
+  async function getPage(user, page) {
+    let answer;
+    try {
+      answer = await (await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`)).json();
+    } catch {
+      throw new Stop("failed");
+    }
+    if (answer.error) throw new Stop(LB_MESSAGES[answer.error] ? answer.error : "failed");
+    return answer;
+  }
+  // The whole watchlist from page 1's answer on: the other pages READERS at a time.
+  // The count climbs as pages land; the films are put together in page order.
+  // firstAsked: when page 1 was asked for, so no reader starts within a second of it.
+  async function readRest(user, first, firstAsked, shown) { // firstAsked: now() of page 1
+    const byPage = new Map([[1, first.films]]);
+    let count = first.films.length;
+    const landed = (page, films) => {
+      byPage.set(page, films);
+      count += films.length;
+      shown(count);
+    };
+    let stop = null;
+    if (first.pages) {
+      let nextPage = 2;
+      const reader = async () => {
+        let started = firstAsked;
+        while (!stop && nextPage <= first.pages) {
+          const page = nextPage++;
+          const wait = GAP - (now() - started);
+          if (wait > 0) await pause(wait);
+          if (stop) return;
+          started = now();
+          try {
+            landed(page, (await getPage(user, page)).films);
+          } catch (error) {
+            stop = stop || error.message;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: READERS }, reader));
+    } else {
+      // Number of pages not known: rounds of READERS until a page says there is no
+      // next; anything past that page is left out.
+      let last = first.next ? null : 1;
+      if (last === null) await pause(Math.max(0, GAP - (now() - firstAsked)));
+      for (let start = 2; last === null && !stop; start += READERS) {
+        const started = now();
+        const round = Array.from({ length: READERS }, (_, k) => start + k);
+        const answers = await Promise.all(round.map((page) => getPage(user, page).catch((error) => error)));
+        answers.forEach((answer, k) => {
+          const page = round[k];
+          if (last !== null && page > last) return;
+          if (answer instanceof Error) stop = stop || answer.message;
+          else {
+            landed(page, answer.films);
+            if (!answer.next) last = page;
+          }
+        });
+        const wait = GAP - (now() - started);
+        if (last === null && wait > 0) await pause(wait);
+      }
+    }
+    if (stop) throw new Stop(stop);
+    return [...byPage.keys()].sort((a, b) => a - b).flatMap((page) => byPage.get(page));
+  }
+  // Connect, and Refresh: a quick Refresh when it can be (B84), otherwise the whole
+  // watchlist. Nothing on screen changes until every page needed is in; a refusal
+  // stops everything and leaves a saved list as it was.
+  async function readWatchlist(user, quick = false) {
+    if (reading) return;
+    reading = true;
+    delete lbNote.dataset.error;
+    lbConnectButton.disabled = true;
+    $("#lb-refresh").disabled = true;
+    const shown = (n) => (lbNote.textContent = `Reading your watchlist… ${plural(n, "film")}`);
+    lbNote.textContent = "Reading your watchlist…";
+    let films = null;
+    let total = null;
+    let failure = null;
+    const firstAsked = now();
+    try {
+      const first = await getPage(user, 1);
+      total = Number.isInteger(first.total) ? first.total : null;
+      shown(first.films.length);
+      if (quick) {
+        const pagesRead = [first.films];
+        let answer = first;
+        for (;;) {
+          const plan = quickRefresh(lbFilms, lbTotal, pagesRead, total, !answer.next);
+          if (plan.action === "done") {
+            films = plan.films;
+            break;
+          }
+          if (plan.action === "full") break;
+          const started = now();
+          answer = await getPage(user, pagesRead.length + 1);
+          pagesRead.push(answer.films);
+          await pause(Math.max(0, GAP - (now() - started)));
+        }
+      }
+      if (!films) films = await readRest(user, first, firstAsked, shown); // page 1 is not asked for twice
+    } catch (error) {
+      failure = error instanceof Stop ? error.message : "failed";
+    }
+    if (!failure && !films.length) failure = "empty";
+    reading = false;
+    lbConnectButton.disabled = false;
+    $("#lb-refresh").disabled = false;
+    if (failure) {
+      lbNote.textContent = LB_MESSAGES[failure];
+      lbNote.dataset.error = failure;
+      showWatchlist();
+      return;
+    }
+    lbUser = user;
+    lbFilms = films;
+    lbTotal = total;
+    watchSlugs = new Set(films);
+    try {
+      localStorage.setItem(LB_KEY, JSON.stringify({ user, films, total }));
+    } catch { /* private mode: connected until the page is closed */ }
+    showWatchlist();
+    if (data) render();
+  }
+  function connect() {
+    const user = lbInput.value.trim().replace(/^@/, "");
+    if (!user) {
+      lbInput.focus();
+      return;
+    }
+    if (!/^[A-Za-z0-9_]{1,40}$/.test(user)) {
+      lbNote.textContent = LB_MESSAGES["bad-request"];
+      lbNote.dataset.error = "bad-request";
+      return;
+    }
+    readWatchlist(user);
+  }
+  lbConnectButton.addEventListener("click", connect);
+  lbInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    connect();
+  });
+  lbInput.addEventListener("input", () => {
+    if (!lbNote.dataset.error) return;
+    delete lbNote.dataset.error;
+    lbNote.textContent = LB_PUBLIC;
+  });
+  lbToggle.addEventListener("click", () => setWatchlistOn(!watchlistOn));
+  $("#lb-refresh").addEventListener("click", () => lbUser && readWatchlist(lbUser, true));
+  $("#lb-disconnect").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(LB_KEY);
+    } catch { /* nothing to remove */ }
+    lbUser = null;
+    lbFilms = [];
+    lbTotal = null;
+    watchSlugs = new Set();
+    lbInput.value = "";
+    setWatchlistOn(false);
+    lbInput.focus();
+  });
+  showWatchlist();
+
+  const dayShort = (iso) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", {
+      weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+    });
+  function populateDays() {
+    const days = [...new Set(data.showings.filter((s) => inView(s, view)).map((s) => s.day))].sort();
+    const kept = keepDays(selectedDays, days);
+    selectedDays.clear();
+    for (const d of kept) selectedDays.add(d);
+    dayMenu.replaceChildren(...days.map((d) => option("menuitemcheckbox", d, dayShort(d))));
+    refreshFields();
+  }
+
+  // Region: the eight regions from data.json, several can be on; ⓘ lists each
+  // region's council areas (data.json region_lgas, from venues.yaml). Desktops show
+  // a button per region; phones a drop-down with the council areas under each name,
+  // in place of the ⓘ (B68).
+  const regionButtons = $("#region-buttons");
+  const syncRegionButtons = () => regionButtons.querySelectorAll("button").forEach((b) =>
+    b.setAttribute("aria-pressed", String(selectedRegions.has(b.textContent))));
+  function populateRegions() {
+    for (const region of data.regions || []) {
+      const button = el("button", { type: "button", "aria-pressed": "false", text: region });
+      button.addEventListener("click", () => {
+        if (selectedRegions.has(region)) selectedRegions.delete(region);
+        else selectedRegions.add(region);
+        syncRegionButtons();
+        refreshFields();
+        render();
+      });
+      regionButtons.append(button);
+    }
+    $(".region").hidden = !regionButtons.childNodes.length;
+    $(".field-region").hidden = !regionButtons.childNodes.length;
+    const table = data.region_lgas || {};
+    regionMenu.replaceChildren(...(data.regions || []).map((region) =>
+      option("menuitemcheckbox", region, region, (table[region] || []).join(", "))));
+    refreshFields();
+    const list = el("dl");
+    for (const [region, lgas] of Object.entries(table)) {
+      list.append(el("dt", { text: region }), el("dd", { text: lgas.join(", ") }));
+    }
+    regionInfo.replaceChildren(list);
+    regionInfoButton.hidden = !Object.keys(table).length;
+  }
+  const regionInfo = $("#region-info");
+  const regionInfoButton = $("#region-info-button");
+  function setRegionInfo(open) {
+    regionInfo.hidden = !open;
+    regionInfoButton.setAttribute("aria-expanded", String(open));
+  }
+  regionInfoButton.addEventListener("click", () => setRegionInfo(regionInfo.hidden));
+  regionInfo.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault(); // Esc closes the list first, then the panel
+    setRegionInfo(false);
+    regionInfoButton.focus();
+  });
+  regionInfoButton.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || regionInfo.hidden) return;
+    e.preventDefault();
+    setRegionInfo(false);
+  });
+
+  // Type-ahead (Director B11, Cinema B19b), as before: suggestions under the field as
+  // you type. Matches ignore case and accents; a match at the start of a word comes
+  // first, then `order`. ↑ ↓ move, Enter picks, Esc closes the list and keeps the text.
+  const MAX_SUGGESTIONS = 8;
+  function typeAhead(input, list, idPrefix, getNames, order, load) {
+    let shown = [];
+    let active = -1;
+    function suggest() {
+      const q = fold(input.value.trim());
+      const names = getNames();
+      shown = !q || !names ? [] : names
+        .map((d) => ({ ...d, at: d.key.indexOf(q) }))
+        .filter((d) => d.at >= 0 && d.key !== q)
+        .map((d) => ({ ...d, wordStart: d.at === 0 || d.key[d.at - 1] === " " }))
+        .sort((a, b) => b.wordStart - a.wordStart || order(a, b))
+        .slice(0, MAX_SUGGESTIONS);
+      active = -1;
+      list.replaceChildren(...shown.map((d, i) =>
+        el("li", { role: "option", id: `${idPrefix}-${i}`, "aria-selected": "false", text: d.name })));
+      const open = shown.length > 0 && document.activeElement === input;
+      list.hidden = !open;
+      input.setAttribute("aria-expanded", String(open));
+      input.removeAttribute("aria-activedescendant");
+    }
+    function highlight(i) {
+      active = i;
+      list.querySelectorAll("li").forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+      if (i >= 0) input.setAttribute("aria-activedescendant", `${idPrefix}-${i}`);
+      else input.removeAttribute("aria-activedescendant");
+    }
+    function close() {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+    }
+    function choose(name) {
+      input.value = name;
+      suggest(); // an exact name has no suggestions left, so the list closes
+      render();
+    }
+    input.addEventListener("focus", () => (getNames() ? suggest() : load().then(suggest)));
+    input.addEventListener("input", suggest);
+    input.addEventListener("blur", close);
+    input.addEventListener("keydown", (e) => {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        // Down from the last, or up from the first, goes back to the typed text (-1).
+        const next = active + (e.key === "ArrowDown" ? 1 : -1);
+        highlight(next >= shown.length ? -1 : next < -1 ? shown.length - 1 : next);
+      } else if (e.key === "Enter" && active >= 0) {
+        e.preventDefault();
+        choose(shown[active].name);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); // close the list, keep the text and the panel
+        close();
+      }
+    });
+    list.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the field
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) choose(li.textContent);
+    });
+  }
+
+  // Directors: directors.json (~2,000 well-known directors, rebuilt monthly) plus
+  // everyone in data.json, loaded on first focus; after word starts, directors with
+  // sessions now, then the list's order (best known first).
+  const showingDirectors = new Set();
+  let directorNames = null;
+  let directorsLoading = null;
+  function loadDirectors() {
+    directorsLoading = directorsLoading || fetch("/directors.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((names) => {
+        const all = [...new Set([...names, ...[...showingDirectors].sort()])];
+        directorNames = all.map((name, rank) => ({ name, key: fold(name), rank, now: showingDirectors.has(name) }));
+      });
+    return directorsLoading;
+  }
+  typeAhead(form.elements.director, $("#director-list"), "director", () => directorNames,
+    (a, b) => b.now - a.now || a.rank - b.rank, loadDirectors);
+  // Cinemas: every cinema with sessions, by its venues.yaml display name, A–Z.
+  typeAhead(form.elements.cinema, $("#cinema-list"), "cinema", () => cinemaNames,
+    (a, b) => a.rank - b.rank, () => Promise.resolve());
+
+  // films.json is optional: without it, rows show the poster placeholder. Both files
+  // were asked for at the top of the page.
+  const filmDetails = window.sydneyFilms;
+  window.sydneyData
+    .then((json) => filmDetails.then((extra) => [json, extra]))
+    .then(([json, extra]) => {
+      data = json;
+      details = extra || {};
+      filmsById = new Map(data.films.map((f) => [f.id, f]));
+      thisYear = Number(data.generated_at.slice(0, 4)) || thisYear;
+      firstDay = data.today || data.showings.map((s) => s.day).sort()[0];
+      weekEnd = addDays(firstDay, WEEK_DAYS - 1);
+      for (const s of data.showings) {
+        for (const v of Object.keys(VIEW_TITLES)) {
+          if (!inView(s, v)) continue;
+          if (!unfiltered.has(v)) unfiltered.set(v, new Map());
+          const films = unfiltered.get(v);
+          if (!films.has(s.film)) films.set(s.film, []);
+          films.get(s.film).push(s);
+        }
+        if (!byFilm.has(s.film)) byFilm.set(s.film, []);
+        byFilm.get(s.film).push(s);
+      }
+      for (const showings of byFilm.values()) showings.sort((a, b) => a.start.localeCompare(b.start));
+      cinemaNames = [...new Set(data.showings.map((s) => venueName(s.venue)))]
+        .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
+        .map((name, rank) => ({ name, key: fold(name), rank }));
+      for (const film of data.films) {
+        for (const name of (film.director || "").split(", ")) if (name) showingDirectors.add(name);
+      }
+      populateDays();
+      populateRegions();
+      render();
+      window.sydneyShowingsLive = true; // the list is the page's own from here (B76)
+      openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
+      // Showings is up once the first page's posters are in (or have failed): the
+      // map script may then fetch its program in the background (B75).
+      const posters = [...listings.querySelectorAll("img.poster")];
+      Promise.all(posters.map((img) => (img.complete ? null : new Promise((done) => {
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      })))).then(() => document.dispatchEvent(new Event("sydney:showings-ready")));
+    })
+    .catch(() => {
+      listings.replaceChildren(boxTitle, el("p", { class: "empty", text: "Couldn't load showings. Try again later." }));
+    });
+})();
+</script>
+
+<script>
+(() => {
+  // ---- The Map, set up the first time it is shown (B62); its program and opening
+  // tiles may be fetched ahead (B75, B77).
+  let mapReady = null;
+  // The map's tiles (B77): written by scripts/cut_tiles.py, do not edit by hand.
+  // tiles:start
+  const TILES = {"build": "b381e6fea0", "minzoom": 0, "maxzoom": 14, "bounds": [150.15, -34.2, 151.45, -33.5]};
+  // tiles:end
+  const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
+  const MAPLIBRE_CSS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+  const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
+
+  // Map tiles (B77): small files cut from one OpenStreetMap file (scripts/build_map,
+  // then scripts/cut_tiles.py), one per tile, under a folder named for the build so
+  // a browser can keep them. Each is stored gzip-compressed, as the host serves it
+  // byte for byte, and unpacked here; a tile the map has no file for is empty.
+  const tileUrl = (z, x, y) => `/map-data/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
+  async function gzTile(params, abortController) {
+    const url = params.url.replace(/^gz:\/\//, `${location.protocol}//`);
+    const response = await fetch(url, { signal: abortController.signal });
+    if (response.status === 404) return { data: new ArrayBuffer(0) };
+    if (!response.ok) throw new Error(`Map tile: HTTP ${response.status}`);
+    const plain = response.body.pipeThrough(new DecompressionStream("gzip"));
+    return { data: await new Response(plain).arrayBuffer() };
+  }
+
+  // The tiles the opening view draws: the same sums as the map's own fitBounds
+  // (512-pixel tiles, the box fitted below the header, the zoom's whole-number
+  // tiles across the window), so they can be fetched with the program.
+  function openingTiles() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const top = document.querySelector(".site-header").getBoundingClientRect().bottom;
+    const lx = (lon) => (lon + 180) / 360;
+    const ly = (lat) => {
+      const s = Math.sin((lat * Math.PI) / 180);
+      return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+    };
+    const [[west, south], [east, north]] = OPENING;
+    const zoom = Math.log2(Math.min(width / ((lx(east) - lx(west)) * 512), (height - top) / ((ly(south) - ly(north)) * 512)));
+    const z = Math.max(TILES.minzoom, Math.min(TILES.maxzoom, Math.floor(zoom)));
+    const world = 512 * 2 ** zoom;
+    const cx = ((lx(west) + lx(east)) / 2) * world;
+    const cy = ((ly(north) + ly(south)) / 2) * world - top / 2;
+    const tile = world / 2 ** z; // one tile of zoom z, in pixels at this zoom
+    const [bw, bs, be, bn] = TILES.bounds;
+    const range = (a, b, lo, hi) => {
+      const out = [];
+      for (let i = Math.max(Math.floor(a / tile), Math.floor(lo * 2 ** z)); i <= Math.min(Math.floor(b / tile), Math.floor(hi * 2 ** z)); i++) out.push(i);
+      return out;
+    };
+    const xs = range(cx - width / 2, cx + width / 2, lx(bw), lx(be));
+    const ys = range(cy - height / 2, cy + height / 2, ly(bn), ly(bs));
+    return xs.flatMap((x) => ys.map((y) => tileUrl(z, x, y)));
+  }
+  function loadMap() {
+    if (!mapReady) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = MAPLIBRE_CSS;
+      document.head.insertBefore(link, document.getElementById("site-css")); // ours win
+      mapReady = import(MAPLIBRE_JS).then((maplibregl) => initMap(maplibregl));
+    }
+    return mapReady;
+  }
+
+  // The map program fetched ahead (B75; DECISIONS v3.2), and the opening view's tiles
+  // with it (B77): downloaded only, not run, so they are in the browser's cache when
+  // Map is tapped and loadMap() above starts at once. In the background once Showings is up (its posters in, the browser idle),
+  // never when the browser asks to save data or reports a 2G-like connection; and,
+  // for everyone, the moment a finger or pointer goes down on the Map link.
+  let prefetched = false;
+  function prefetchMap() {
+    if (prefetched || mapReady) return;
+    prefetched = true;
+    const links = [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]].map(([rel, href, as]) => {
+      const link = document.createElement("link");
+      link.rel = rel;
+      link.href = href;
+      if (as) link.as = as;
+      document.head.append(link);
+      return link;
+    });
+    // The tiles once the program is in, so they never hold it back (the dots wait for
+    // the program; on a slow connection the two would share it).
+    const tiles = () => openingTiles().forEach((url) => fetch(url, { priority: "low" }).catch(() => {}));
+    links[0].addEventListener("load", tiles, { once: true });
+    links[0].addEventListener("error", tiles, { once: true });
+  }
+  const savingData = () => {
+    const c = navigator.connection;
+    return Boolean(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")));
+  };
+  const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+  document.addEventListener("sydney:showings-ready", () => savingData() || whenIdle(prefetchMap), { once: true });
+  document.querySelector('.site-nav a[data-view="map"]').addEventListener("pointerdown", prefetchMap);
+
+  function initMap(maplibregl) {
+    // OpenStreetMap data cut from a Protomaps build (scripts/build_map; DECISIONS
+    // 2026-11-28 "Map data"), as small tile files (B77; gzTile above).
+    maplibregl.addProtocol("gz", gzTile);
+    const FILE_AREA = [TILES.bounds.slice(0, 2), TILES.bounds.slice(2)]; // the box scripts/build_map cuts
+    // How far the map can be dragged: the file's box, except that east of it lies
+    // only open sea, drawn in the same colour, so a wide window can keep the
+    // opening view centred where the phone's is (otherwise it would be pushed west).
+    const LIMITS = [FILE_AREA[0], [152.0, FILE_AREA[1][1]]];
+
+    // Colours come from site.css, so none is written here (B43).
+    const css = getComputedStyle(document.documentElement);
+    const token = (name) => css.getPropertyValue(name).trim();
+
+    // Roads (B55, Harvey's pick "light"; DECISIONS 2026-11-28): main roads ink
+    // 10%, through-roads 5%, residential streets 5% from zoom 15.
+    const roads = { main: "--map-road-10", through: "--map-road-5", minor: "--map-road-5", minorFrom: 15 };
+
+    const kind = ["get", "kind"];
+    const detail = ["get", "kind_detail"];
+    const notTunnel = ["!", ["to-boolean", ["get", "is_tunnel"]]];
+    const width = (...stops) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
+    const road = (id, filter, colour, lineWidth, minzoom = 0) => ({
+      id, type: "line", source: "osm", "source-layer": "roads", minzoom,
+      filter: ["all", notTunnel, filter],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": token(colour), "line-width": lineWidth },
+    });
+
+    // Land, sea and roads only: no train lines, road names, parks, buildings,
+    // land use or boundaries. Smaller roads are drawn first, bigger ones on top.
+    const style = {
+      version: 8,
+      sources: {
+        osm: {
+          type: "vector",
+          tiles: [`gz://${location.host}${tileUrl("{z}", "{x}", "{y}")}`],
+          minzoom: TILES.minzoom,
+          maxzoom: TILES.maxzoom,
+          bounds: TILES.bounds,
+        },
+      },
+      layers: [
+        { id: "sea", type: "background", paint: { "background-color": token("--map-sea") } },
+        {
+          id: "land", type: "fill", source: "osm", "source-layer": "earth",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": token("--map-land"), "fill-antialias": false },
+        },
+        {
+          id: "water", type: "fill", source: "osm", "source-layer": "water",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": token("--map-sea") },
+        },
+        road("minor",
+          ["any",
+            ["all", ["==", kind, "minor_road"], ["in", detail, ["literal", ["residential", "unclassified"]]]],
+            ["all", ["==", kind, "other"], ["==", detail, "living_street"]]],
+          roads.minor, width(12, 0.4, 14, 0.9, 16, 2.2), roads.minorFrom),
+        road("through",
+          ["all", ["==", kind, "major_road"],
+            ["in", detail, ["literal", ["secondary", "secondary_link", "tertiary", "tertiary_link"]]]],
+          roads.through, width(10, 0.5, 12, 0.9, 14, 1.5, 16, 3)),
+        road("main",
+          ["any", ["==", kind, "highway"],
+            ["all", ["==", kind, "major_road"],
+              ["in", detail, ["literal", ["trunk", "trunk_link", "primary", "primary_link"]]]]],
+          roads.main, width(9, 0.7, 12, 1.4, 14, 2.2, 16, 4)),
+      ],
+    };
+
+    // Opening view: the inner-and-eastern box, under the header. The same call
+    // gives a desktop window the same centre, zoomed to show at least that box.
+    const headerBottom = document.querySelector(".site-header").getBoundingClientRect().bottom;
+    const map = new maplibregl.Map({
+      container: "map",
+      style,
+      bounds: OPENING,
+      fitBoundsOptions: { padding: { top: headerBottom, bottom: 0, left: 0, right: 0 } },
+      maxBounds: LIMITS, // cannot be dragged off the map file
+      maxZoom: 16, // about street level
+      renderWorldCopies: false,
+      // Credits are off for now (DECISIONS v3 (7), a known gap): switching this to
+      // true, with the OpenStreetMap credit, is the one change that turns them on.
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+    });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    window.sydneyMap = map; // for checks in the browser console
+
+    // Cinemas: one dot per cinema, temporarily closed ones included (data.json
+    // `cinemas`, B51, B60), and zooming
+    // out stops once every cinema fits (or the map file's edge is reached).
+    window.sydneyData
+      .then((data) => {
+        const cinemas = data.cinemas || [];
+        if (!cinemas.length) return;
+        const lons = cinemas.map((c) => c.lon);
+        const lats = cinemas.map((c) => c.lat);
+        const all = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+        const fit = map.cameraForBounds(all, { padding: { top: headerBottom + 24, bottom: 24, left: 24, right: 24 } });
+        if (fit) map.setMinZoom(Math.min(fit.zoom, map.getZoom()));
+        addCinemas(data, cinemas);
+      });
+
+    // Element helper: text is always set as text, never parsed as HTML.
+    function el(tag, attrs = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key === "text") node.textContent = value;
+        else node.setAttribute(key, value);
+      }
+      for (const child of children) if (child) node.append(child);
+      return node;
+    }
+    const arrow = () => {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      for (const [k, v] of Object.entries({ "aria-hidden": "true", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor",
+        "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M3 8h10M9 4l4 4-4 4");
+      svg.append(path);
+      return svg;
+    };
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const byName = (a, b) => a.localeCompare(b, "en", { sensitivity: "base" });
+
+    // "Next 7 days" exactly as Showings counts it: today (data.json `today`) and
+    // the next 6 days, by each session's display day.
+    const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+
+    const card = document.getElementById("card");
+    const cardBody = document.getElementById("card-body");
+    let selected = null; // { cinema, dot }
+
+    function addCinemas(data, cinemas) {
+      const weekEnd = addDays(data.today, 6);
+      const titles = new Map(data.films.map((f) => [f.id, f.title]));
+      const sessions = new Map(); // venue slug -> all its sessions
+      for (const s of data.showings) {
+        if (!sessions.has(s.venue)) sessions.set(s.venue, []);
+        sessions.get(s.venue).push(s);
+      }
+
+      function filmsThisWeek(slug) {
+        const counts = new Map();
+        for (const s of sessions.get(slug) || []) {
+          if (s.day > weekEnd) continue;
+          counts.set(s.film, (counts.get(s.film) || 0) + 1);
+        }
+        return [...counts].map(([id, n]) => ({ id, n, title: titles.get(id) || id }))
+          .sort((a, b) => b.n - a.n || byName(a.title, b.title));
+      }
+
+      function fill(c) {
+        document.getElementById("card-name").textContent = c.name;
+        document.getElementById("card-area").textContent = `${c.suburb} · ${c.regions[0]}`;
+        const slug = encodeURIComponent(c.slug);
+        const parts = [];
+        if (c.closed || !(sessions.get(c.slug) || []).length) {
+          // Temporarily closed (B60), or open but not listed by us.
+          const note = c.closed ? "Temporarily closed." : "We can't list this cinema's sessions yet.";
+          parts.push(el("p", { class: "card-note", text: note }));
+          parts.push(el("a", { class: "card-link", href: c.website, target: "_blank", rel: "noopener" },
+            "Visit the cinema's website", arrow()));
+        } else {
+          const films = filmsThisWeek(c.slug);
+          if (films.length) {
+            parts.push(el("p", { class: "card-label", text: "Next 7 days" }));
+            parts.push(el("ul", { class: "card-films" }, ...films.map((f) => el("li", {},
+              el("a", { href: `/#cinema=${slug}&film=${encodeURIComponent(f.id)}` },
+                el("span", { class: "card-film", text: f.title }),
+                el("span", { class: "card-count", text: plural(f.n, "session") }))))));
+          } else {
+            parts.push(el("p", { class: "card-note", text: "Nothing in the next 7 days" }));
+          }
+          parts.push(el("a", { class: "card-link", href: `/#cinema=${slug}` }, "All showings at this cinema", arrow()));
+        }
+        cardBody.replaceChildren(...parts);
+      }
+
+      for (const c of cinemas) {
+        const dot = el("button", { type: "button", class: "cinema-dot", "aria-label": c.name, "aria-pressed": "false" },
+          el("span", { "aria-hidden": "true" }));
+        dot.addEventListener("click", (event) => {
+          event.stopPropagation();
+          select(c, dot);
+        });
+        new maplibregl.Marker({ element: dot }).setLngLat([c.lon, c.lat]).addTo(map);
+      }
+
+      function select(c, dot) {
+        if (selected) selected.dot.setAttribute("aria-pressed", "false");
+        selected = { cinema: c, dot };
+        dot.setAttribute("aria-pressed", "true");
+        fill(c);
+        card.hidden = false;
+        const list = cardBody.querySelector(".card-films");
+        if (list) list.scrollTop = 0;
+      }
+    }
+
+    // Closing: the ×, Esc, or a tap on the map itself (a drag is not a tap).
+    function closeCard() {
+      if (!selected) return;
+      const { dot } = selected;
+      dot.setAttribute("aria-pressed", "false");
+      selected = null;
+      card.hidden = true;
+      return dot;
+    }
+    document.getElementById("card-close").addEventListener("click", () => {
+      const dot = closeCard();
+      if (dot) dot.focus();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !selected) return;
+      if (document.body.dataset.view !== "map") return; // another view is shown (B62)
+      const inCard = card.contains(document.activeElement);
+      const dot = closeCard();
+      if (inCard) dot.focus();
+    });
+    map.on("click", (event) => {
+      if (event.originalEvent.target.closest(".cinema-dot")) return;
+      closeCard();
+    });
+
+    // Labels: the region names, page text centred on coordinates from labels.json.
+    fetch("/map-data/labels.json")
+      .then((r) => r.json())
+      .then((labels) => {
+        for (const { text, at } of labels.regions) {
+          const el = document.createElement("span");
+          el.className = "map-label map-region";
+          el.textContent = text;
+          new maplibregl.Marker({ element: el }).setLngLat([at[1], at[0]]).addTo(map);
+        }
+      });
+    return map;
+  }
+
+  // ---- Views (B62; B86, DECISIONS v3.3). Three addresses, one page: / is Showings,
+  // /map the Map, /about About (scripts/views.py writes the page out as map.html and
+  // about.html, so a refresh or a shared link opens the right view). The header swaps
+  // the view with no page load and puts the view's address in the bar; each swap is a
+  // history entry, so Back and Forward step through the views visited.
+  const VIEWS = {
+    showings: { title: "Showings | Sydney Cinema Guide", page: "", path: "/" },
+    map: { title: "Map | Sydney Cinema Guide", page: "map-page", path: "/map" },
+    about: { title: "About | Sydney Cinema Guide", page: "about-page", path: "/about" },
+  };
+  const navLinks = [...document.querySelectorAll(".site-nav a")];
+  const scrolls = {}; // each view's scroll position while another is shown
+  let current = null;
+
+  function show(view) {
+    delete document.documentElement.dataset.arrive; // B76: the right view is shown now
+    if (view === current) return;
+    if (current) scrolls[current] = window.scrollY;
+    for (const name of Object.keys(VIEWS)) document.getElementById(`view-${name}`).hidden = name !== view;
+    document.body.className = ["page-surface", VIEWS[view].page].filter(Boolean).join(" ");
+    document.body.dataset.view = view;
+    document.title = VIEWS[view].title;
+    for (const a of navLinks) {
+      if (a.dataset.view === view) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    current = view;
+    window.scrollTo(0, scrolls[view] || 0);
+    if (view === "map") loadMap().then((map) => map.resize());
+  }
+
+  // route:start — which view an address shows, and its one true address (B86).
+  // tests/test_views.py runs this block in node.
+  // /map and /about (also /map.html, /maps, a trailing slash) name their view;
+  // anything else is Showings. Old links: #map and #maps are the Map, #about About,
+  // #showings Showings. A #film= or #cinema= link is always Showings, at /.
+  function route(pathname, hash) {
+    const name = pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
+    const h = hash.replace(/^#/, "");
+    const params = new URLSearchParams(h);
+    if (params.has("film") || params.has("cinema")) return { view: "showings", url: "/#" + h, film: true };
+    const old = { map: "map", maps: "map", about: "about", showings: "showings" }[h];
+    const view = old || { map: "map", maps: "map", about: "about" }[name] || "showings";
+    return { view, url: { showings: "/", map: "/map", about: "/about" }[view], film: false };
+  }
+  // route:end
+
+  // Arrival: the bar shows the true address (a ?… search is kept).
+  const first = route(location.pathname, location.hash);
+  history.replaceState({ view: first.view }, "", first.url.replace(/^[^#]*/, (path) => path + location.search));
+  show(first.view);
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // The header's links, and the map card's (/#cinema=…&film=…: Showings with that
+    // cinema and film open).
+    const a = e.target.closest('.site-nav a, a[href^="/#"]');
+    if (!a) return;
+    e.preventDefault();
+    const to = route(a.pathname, a.hash);
+    if (to.film) {
+      history.pushState({ view: to.view }, "", to.url);
+      show(to.view);
+      window.sydneyShowings.openFromHash();
+    } else if (to.view === current) {
+      if (location.hash) history.replaceState({ view: to.view }, "", to.url); // clears any hash
+    } else {
+      history.pushState({ view: to.view }, "", to.url); // the header
+      show(to.view);
+    }
+  });
+
+  // Back and Forward, and an address typed into the bar that only changes the #.
+  window.addEventListener("popstate", (e) => {
+    if (e.state && e.state.view) {
+      show(e.state.view);
+      return;
+    }
+    const to = route(location.pathname, location.hash);
+    history.replaceState({ view: to.view }, "", to.url);
+    show(to.view);
+    if (to.film) window.sydneyShowings.openFromHash();
+  });
+})();
+</script>
+</body>
+</html>

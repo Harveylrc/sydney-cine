@@ -77,12 +77,13 @@ def test_page_header_and_meta():
     assert '<style id="site-css">' in head
     assert 'rel="stylesheet"' not in HTML_WITH_CSS
     links = re.findall(r'<a href="([^"]+)"([^>]*)>(\w+)</a>', HTML)
+    # B86: each view has its own address.
     assert [(h, t) for h, _, t in links] == [
-        ("#showings", "Showings"),
-        ("#map", "Map"),
-        ("#about", "About"),
+        ("/", "Showings"),
+        ("/map", "Map"),
+        ("/about", "About"),
     ]
-    assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["#showings"]
+    assert [h for h, attrs, _ in links if 'aria-current="page"' in attrs] == ["/"]
 
 
 def test_description_and_sharing_tags():
@@ -95,9 +96,15 @@ def test_description_and_sharing_tags():
 
 
 def test_switch_over_left_nothing_behind():
-    """B56: only the one page; no navy or gold value and no deleted file referred to."""
+    """B56: only the one page (written out per address, B86, plus forwarding and 404
+    pages); no navy or gold value and no deleted file referred to."""
     assert sorted(p.relative_to(PUBLIC).as_posix() for p in PUBLIC.rglob("*.html")) == [
-        "index.html"
+        "404.html",
+        "about.html",
+        "index.html",
+        "map.html",
+        "maps.html",
+        "showings.html",
     ]
     navy_gold = re.compile(
         r"181d3b|131934|0e1227|f2eaf1|cad0e5|4d5884|e8b86d|f3cd8c|9aa3c7|c99a52|a87b3f|0e2245",

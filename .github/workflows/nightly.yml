@@ -122,6 +122,7 @@ jobs:
           pip install playwright==1.65.2
           python -m scripts.stamp
           python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
+          python -m scripts.views # /map and /about: the same page, with its films (B86)
 
       - name: Save lookup cache
         if: always() && steps.clock.outputs.run == 'true' && hashFiles('cache/tmdb.sqlite') != ''

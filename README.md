@@ -13,20 +13,27 @@ or removed, contact harveylrc@proton.me.
 One static page, `public/index.html`, with three views under one header:
 **Showings** (the filterable list, with each film's sessions by day; the site opens
 here), **Map** (a dot per cinema; tap one for what it is showing in the next 7 days) and
-**About**. The header swaps the view without loading a page and the address stays
-`sydneycinema.com`; Back and Forward step through the views. Links into it: `/#map`,
-`/#about`, `/#showings`, `/#film=<id>`,
-`/#cinema=<slug>` or `/#cinema=<slug>&film=<id>`. Plain JavaScript, no framework or
-build step; it reads `data.json` once.
+**About**. Each view has its own address (B86; DECISIONS v3.3): `/` is Showings, `/map`
+the Map, `/about` About. The header swaps the view without loading a page and puts its
+address in the bar, so Refresh, Back, bookmarks and shared links all work. Because
+GitHub Pages serves only files, `make stamp` (and the Publish and nightly jobs) write
+the page out again as `public/map.html` and `public/about.html` with `scripts/views.py`:
+the same page, with its own title, description and sharing tags and its own view shown
+first. Never edit those two by hand. Other spellings forward to the true address:
+`/maps` and `/showings` (tiny pages, `maps.html` and `showings.html`), `/#map`,
+`/#maps`, `/#about`, `/#showings` (in the page), and `/map/` or `/about/` (from
+`404.html`). Film and cinema links are unchanged: `/#film=<id>`, `/#cinema=<slug>` or
+`/#cinema=<slug>&film=<id>` open Showings at `/`. `public/sitemap.xml` lists the three
+addresses. Plain JavaScript, no framework; it reads `data.json` once.
 
 - `public/site.css`: the one stylesheet; every colour and size is a variable in
-  `:root`. After editing it run `make stamp`, which updates the `?v=` fingerprint
+  `:root`. After editing it run `make stamp`, which copies it into the page (B74) and writes
   on the page's link so phones fetch the new copy.
 - `public/fonts/`: Inter, served from the site.
 - Map: MapLibre GL JS and the PMTiles reader in `public/vendor/`, and one map file
-  of OpenStreetMap data, `map/sydney.pmtiles` (outside `public/`), cut by `scripts/build_map` and then into small tile files under `public/map/tiles/<build id>/` by `scripts/cut_tiles.py` (B77)
+  of OpenStreetMap data, `map/sydney.pmtiles` (outside `public/`), cut by `scripts/build_map` and then into small tile files under `public/map-data/tiles/<build id>/` by `scripts/cut_tiles.py` (B77)
   (run by hand). They load only when the Map is first opened. Region names on the
-  map are in `public/map/labels.json`.
+  map are in `public/map-data/labels.json`.
 - `public/data.json` (sessions, films, cinemas), `films.json` (posters and running
   times, loaded when a film is opened) and `directors.json` (Director suggestions)
   are written by the nightly job.

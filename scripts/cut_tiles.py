@@ -4,7 +4,7 @@
 
 Reads the one PMTiles file that scripts/build_map makes (kept outside public/),
 cuts out of each tile whatever the page never draws (scripts/lean_tiles.py, B78),
-and writes it to public/map/tiles/<build id>/<z>/<x>/<y>.pbf.gz; a tile left with
+and writes it to public/map-data/tiles/<build id>/<z>/<x>/<y>.pbf.gz; a tile left with
 nothing to draw is not written (the page treats a missing tile as empty). The build
 id is the first 10 hex of the SHA-256 of the source file and the lean rules'
 version, so it changes only when either does and a browser can keep a tile for good. Earlier builds'
@@ -33,7 +33,7 @@ from scripts.lean_tiles import LEAN_VERSION, lean
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "map" / "sydney.pmtiles"
-TILES = ROOT / "public" / "map" / "tiles"
+TILES = ROOT / "public" / "map-data" / "tiles"
 PAGE = ROOT / "public" / "index.html"
 MARKERS = re.compile(r"(// tiles:start[^\n]*\n).*?(\s*// tiles:end)", re.DOTALL)
 
