@@ -10,7 +10,7 @@ FILE_AREA = (150.15, -34.20, 151.45, -33.50)  # scripts/build_map --bbox
 
 
 def test_labels_file_sits_inside_the_map_file():
-    labels = json.loads((PUBLIC / "map" / "labels.json").read_text())
+    labels = json.loads((PUBLIC / "map-data" / "labels.json").read_text())
     # Only the eight region names (B55), each inside the map file.
     assert set(labels) == {"_about", "regions"}
     assert [r["text"] for r in labels["regions"]] == [
@@ -45,7 +45,7 @@ def test_map_assets_are_local():
     for cdn in ("unpkg", "jsdelivr", "cdnjs", "googleapis", "protomaps.com"):
         assert cdn not in HTML, cdn
     assert (
-        not (PUBLIC / "map" / "sydney.pmtiles").exists()
+        not (PUBLIC / "map-data" / "sydney.pmtiles").exists()
         and not (PUBLIC / "vendor" / "pmtiles-4.5.0").exists()
     )
 
@@ -83,8 +83,8 @@ def test_map_is_small_kept_files():
     small, the whole site within Cloudflare's limits (20,000 files, 25 MB each)."""
     m = re.search(r"const TILES = (\{.*?\});", HTML)
     settings = json.loads(m.group(1))
-    build = PUBLIC / "map" / "tiles" / settings["build"]
-    assert [p.name for p in (PUBLIC / "map" / "tiles").iterdir()] == [settings["build"]]
+    build = PUBLIC / "map-data" / "tiles" / settings["build"]
+    assert [p.name for p in (PUBLIC / "map-data" / "tiles").iterdir()] == [settings["build"]]
     files = [f for f in PUBLIC.rglob("*") if f.is_file()]
     assert len(files) < 20000
     assert max(f.stat().st_size for f in files) < 25 * 1024 * 1024

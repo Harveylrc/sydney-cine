@@ -17,8 +17,10 @@ check: lint test
 
 # After editing public/site.css: copy it into public/index.html (B74). The Publish
 # workflow runs this too, and later the first ten films are stamped here (B76).
+# Then writes the page out as public/map.html and public/about.html (B86).
 stamp:
 	$(PY) -m scripts.stamp
+	$(PY) -m scripts.views
 
 # Reading's API answers Australian addresses only (DECISIONS 2026-10-19). Run this
 # over the AU VPN about once a week: it fetches all three cinemas, saves

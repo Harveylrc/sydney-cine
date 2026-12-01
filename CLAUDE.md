@@ -15,12 +15,13 @@ not in SPEC.md, do not build it.
 - Speed is a feature (DECISIONS 2026-11-30 v3.2): any change that makes a number
   in `design/perf-2026-12.md` worse needs saying before it is merged.
 - Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
-  three views (Showings, Map, About) and `public/site.css` (copied into the page by
+  three views (Showings at `/`, Map at `/map`, About at `/about`; `scripts/views.py`
+  writes the page out as `map.html` and `about.html`, never edit those, B86) and `public/site.css` (copied into the page by
   `make stamp`, B74). Vanilla JS that loads `data.json` and filters client-side. No
   framework, no build step beyond that copy and the nightly stamping of the first
   ten films (B76).
 - The Map uses the MapLibre library and small map tile files, both kept in the
-  repo (`public/vendor/`, `public/map/tiles/`; source `map/sydney.pmtiles`, B77). Fonts are in `public/fonts/`.
+  repo (`public/vendor/`, `public/map-data/tiles/`; source `map/sydney.pmtiles`, B77). Fonts are in `public/fonts/`.
   Nothing is loaded from an outside service except TMDB poster images and, for
   the watchlist filter, our own Cloudflare Worker in `worker/` (the only
   server-side piece; it keeps nothing).

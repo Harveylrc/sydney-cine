@@ -47,17 +47,18 @@
   window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));
-  // Arriving on Map or About: the list written into the page (B76) is not shown
-  // first; the router clears this once it has shown the right view.
-  if (/^#(map|about)$/.test(location.hash)) document.documentElement.dataset.arrive = "other";
+  // Arriving on Map or About by an old #map, #maps or #about link: the list written
+  // into the page (B76) is not shown first; the router clears this once it has shown
+  // the right view and put the true address (/map, /about) in the bar (B86).
+  if (/^#(maps?|about)$/.test(location.hash)) document.documentElement.dataset.arrive = "other";
 </script>
 <title>Showings | Sydney Cinema Guide</title>
-<meta name="description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
+<meta name="description" content="Every film showing at every Sydney cinema, with times, on one page. Updated every night.">
 <link rel="canonical" href="https://sydneycinema.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sydney Cinema Guide">
 <meta property="og:title" content="Showings | Sydney Cinema Guide">
-<meta property="og:description" content="Every session at every Sydney cinema we can reach, from the chains to the independents and film clubs, on one page, gathered every night. Find a film or a cinema near you, then book with the cinema.">
+<meta property="og:description" content="Every film showing at every Sydney cinema, with times, on one page. Updated every night.">
 <meta property="og:url" content="https://sydneycinema.com/">
 <meta property="og:image" content="https://sydneycinema.com/favicon-512.png">
 <meta property="og:locale" content="en_AU">
@@ -1297,7 +1298,7 @@ body.map-page {
 }
 
 /* Labels: region names, ordinary text placed at coordinates
-   (public/map/labels.json). They never catch a tap. */
+   (public/map-data/labels.json). They never catch a tap. */
 .map-label {
   pointer-events: none;
   white-space: nowrap;
@@ -1526,9 +1527,9 @@ body.map-page {
 <svg class="defs" aria-hidden="true"><defs><clipPath id="star-shape"><path d="M12 2.6l2.85 6.05 6.6.78-4.88 4.55 1.3 6.55L12 17.25l-5.87 3.28 1.3-6.55L2.55 9.43l6.6-.78z"/></clipPath></defs></svg>
 <header class="site-header">
 <nav class="site-nav" aria-label="Main">
-<a href="#showings" data-view="showings" aria-current="page">Showings</a>
-<a href="#map" data-view="map">Map</a>
-<a href="#about" data-view="about">About</a>
+<a href="/" data-view="showings" aria-current="page">Showings</a>
+<a href="/map" data-view="map">Map</a>
+<a href="/about" data-view="about">About</a>
 </nav>
 </header>
 
@@ -3069,7 +3070,7 @@ body.map-page {
   // then scripts/cut_tiles.py), one per tile, under a folder named for the build so
   // a browser can keep them. Each is stored gzip-compressed, as the host serves it
   // byte for byte, and unpacked here; a tile the map has no file for is empty.
-  const tileUrl = (z, x, y) => `/map/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
+  const tileUrl = (z, x, y) => `/map-data/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
   async function gzTile(params, abortController) {
     const url = params.url.replace(/^gz:\/\//, `${location.protocol}//`);
     const response = await fetch(url, { signal: abortController.signal });
@@ -3324,13 +3325,13 @@ body.map-page {
           if (films.length) {
             parts.push(el("p", { class: "card-label", text: "Next 7 days" }));
             parts.push(el("ul", { class: "card-films" }, ...films.map((f) => el("li", {},
-              el("a", { href: `#cinema=${slug}&film=${encodeURIComponent(f.id)}` },
+              el("a", { href: `/#cinema=${slug}&film=${encodeURIComponent(f.id)}` },
                 el("span", { class: "card-film", text: f.title }),
                 el("span", { class: "card-count", text: plural(f.n, "session") }))))));
           } else {
             parts.push(el("p", { class: "card-note", text: "Nothing in the next 7 days" }));
           }
-          parts.push(el("a", { class: "card-link", href: `#cinema=${slug}` }, "All showings at this cinema", arrow()));
+          parts.push(el("a", { class: "card-link", href: `/#cinema=${slug}` }, "All showings at this cinema", arrow()));
         }
         cardBody.replaceChildren(...parts);
       }
@@ -3382,7 +3383,7 @@ body.map-page {
     });
 
     // Labels: the region names, page text centred on coordinates from labels.json.
-    fetch("/map/labels.json")
+    fetch("/map-data/labels.json")
       .then((r) => r.json())
       .then((labels) => {
         for (const { text, at } of labels.regions) {
@@ -3395,13 +3396,15 @@ body.map-page {
     return map;
   }
 
-  // ---- Views (B62; DECISIONS v3 (10a)). The header swaps the view with no page
-  // load; the address keeps reading sydneycinema.com, but each swap is a history entry, so
-  // Back and Forward step through the views visited.
+  // ---- Views (B62; B86, DECISIONS v3.3). Three addresses, one page: / is Showings,
+  // /map the Map, /about About (scripts/views.py writes the page out as map.html and
+  // about.html, so a refresh or a shared link opens the right view). The header swaps
+  // the view with no page load and puts the view's address in the bar; each swap is a
+  // history entry, so Back and Forward step through the views visited.
   const VIEWS = {
-    showings: { title: "Showings | Sydney Cinema Guide", page: "" },
-    map: { title: "Map | Sydney Cinema Guide", page: "map-page" },
-    about: { title: "About | Sydney Cinema Guide", page: "about-page" },
+    showings: { title: "Showings | Sydney Cinema Guide", page: "", path: "/" },
+    map: { title: "Map | Sydney Cinema Guide", page: "map-page", path: "/map" },
+    about: { title: "About | Sydney Cinema Guide", page: "about-page", path: "/about" },
   };
   const navLinks = [...document.querySelectorAll(".site-nav a")];
   const scrolls = {}; // each view's scroll position while another is shown
@@ -3424,54 +3427,57 @@ body.map-page {
     if (view === "map") loadMap().then((map) => map.resize());
   }
 
-  // #showings, #map and #about name a view; anything else, including no hash,
-  // #film=… and #cinema=…, is Showings, the page the site opens on (B66).
-  function viewOf(hash) {
+  // route:start — which view an address shows, and its one true address (B86).
+  // tests/test_views.py runs this block in node.
+  // /map and /about (also /map.html, /maps, a trailing slash) name their view;
+  // anything else is Showings. Old links: #map and #maps are the Map, #about About,
+  // #showings Showings. A #film= or #cinema= link is always Showings, at /.
+  function route(pathname, hash) {
+    const name = pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
     const h = hash.replace(/^#/, "");
-    if (h in VIEWS) return h;
-    return "showings";
+    const params = new URLSearchParams(h);
+    if (params.has("film") || params.has("cinema")) return { view: "showings", url: "/#" + h, film: true };
+    const old = { map: "map", maps: "map", about: "about", showings: "showings" }[h];
+    const view = old || { map: "map", maps: "map", about: "about" }[name] || "showings";
+    return { view, url: { showings: "/", map: "/map", about: "/about" }[view], film: false };
   }
-  const namesFilm = (hash) => {
-    const params = new URLSearchParams(hash.replace(/^#/, ""));
-    return params.has("film") || params.has("cinema");
-  };
-  const bare = () => location.pathname + location.search;
+  // route:end
 
-  // Arrival.
-  const first = viewOf(location.hash);
-  history.replaceState({ view: first }, "");
-  show(first);
+  // Arrival: the bar shows the true address (a ?… search is kept).
+  const first = route(location.pathname, location.hash);
+  history.replaceState({ view: first.view }, "", first.url.replace(/^[^#]*/, (path) => path + location.search));
+  show(first.view);
 
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = e.target.closest('a[href^="#"]');
+    // The header's links, and the map card's (/#cinema=…&film=…: Showings with that
+    // cinema and film open).
+    const a = e.target.closest('.site-nav a, a[href^="/#"]');
     if (!a) return;
     e.preventDefault();
-    const hash = a.getAttribute("href");
-    const view = viewOf(hash);
-    if (namesFilm(hash)) {
-      // The map card's links: Showings with that cinema (and film) open.
-      history.pushState({ view }, "", hash);
-      show(view);
+    const to = route(a.pathname, a.hash);
+    if (to.film) {
+      history.pushState({ view: to.view }, "", to.url);
+      show(to.view);
       window.sydneyShowings.openFromHash();
-    } else if (view === current) {
-      if (location.hash) history.replaceState({ view }, "", bare()); // clears any hash
+    } else if (to.view === current) {
+      if (location.hash) history.replaceState({ view: to.view }, "", to.url); // clears any hash
     } else {
-      history.pushState({ view }, "", bare()); // the header
-      show(view);
+      history.pushState({ view: to.view }, "", to.url); // the header
+      show(to.view);
     }
   });
 
-  // Back and Forward, and a hash typed into the address bar.
+  // Back and Forward, and an address typed into the bar that only changes the #.
   window.addEventListener("popstate", (e) => {
     if (e.state && e.state.view) {
       show(e.state.view);
       return;
     }
-    const view = viewOf(location.hash);
-    history.replaceState({ view }, "");
-    show(view);
-    if (namesFilm(location.hash)) window.sydneyShowings.openFromHash();
+    const to = route(location.pathname, location.hash);
+    history.replaceState({ view: to.view }, "", to.url);
+    show(to.view);
+    if (to.film) window.sydneyShowings.openFromHash();
   });
 })();
 </script>

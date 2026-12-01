@@ -1225,7 +1225,7 @@ body.map-page {
 }
 
 /* Labels: region names, ordinary text placed at coordinates
-   (public/map/labels.json). They never catch a tap. */
+   (public/map-data/labels.json). They never catch a tap. */
 .map-label {
   pointer-events: none;
   white-space: nowrap;
