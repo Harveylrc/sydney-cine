@@ -1659,16 +1659,80 @@ body.map-page {
     <!-- films:end -->
   </section>
   <script>
+    // memory:start — what the list remembers until the tab is closed (B87; DECISIONS
+    // v3.3 (3)): View, Sort, every filter and each view's page, in sessionStorage.
+    // tests/test_memory.py runs this block in node.
+    const MEMORY_KEY = "sydney-cine.list";
+    const LIST_SORTS = ["picks", "best", "popular", "az", "newest", "oldest"];
+    function listDefaults() {
+      return { view: "week", sort: "picks", film: "", director: "", cinema: "", days: [], regions: [],
+        rating: null, watchlist: false, pages: { week: 1, all: 1 } };
+    }
+    // saved: what was remembered (null if nothing, or storage can't be read); hash: the
+    // address's #. A #film= or #cinema= link wins: View and Sort stay, but no other
+    // remembered filter or page (the link sets its own cinema). The page's own #film=,
+    // the one it wrote when a film was opened (saved.at), is a refresh, not a link.
+    function restoreList(saved, hash) {
+      const s = listDefaults();
+      if (!saved || typeof saved !== "object") return s;
+      if (saved.view === "all") s.view = "all";
+      if (LIST_SORTS.includes(saved.sort)) s.sort = saved.sort;
+      const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+      if ((params.has("film") || params.has("cinema")) && hash !== saved.at) return s;
+      const text = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
+      const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+      s.film = text(saved.film);
+      s.director = text(saved.director);
+      s.cinema = text(saved.cinema);
+      s.days = strings(saved.days).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d));
+      s.regions = strings(saved.regions);
+      const r = Number(saved.rating);
+      if (saved.rating != null && r >= 0.5 && r <= 5 && Number.isInteger(r * 2)) s.rating = r;
+      s.watchlist = saved.watchlist === true;
+      for (const v of ["week", "all"]) {
+        const n = saved.pages ? Number(saved.pages[v]) : 1;
+        if (Number.isInteger(n) && n > 1) s.pages[v] = n;
+      }
+      return s;
+    }
+    // Once data.json is in: remembered dates no longer on offer in the view (after
+    // midnight) and regions it no longer has are dropped, silently.
+    function keepOffered(s, offered) {
+      return { ...s, days: s.days.filter((d) => offered.days.includes(d)),
+        regions: s.regions.filter((r) => offered.regions.includes(r)) };
+    }
+    // Whether it differs from the list written into the page: Next 7 days, Our picks,
+    // no filter, page 1.
+    function listChanged(s) {
+      return s.view !== "week" || s.sort !== "picks" || Boolean(s.film || s.director || s.cinema)
+        || s.days.length > 0 || s.regions.length > 0 || s.rating != null || s.watchlist || s.pages.week > 1;
+    }
+    function readMemory(storage) {
+      try {
+        return JSON.parse(storage.getItem(MEMORY_KEY) || "null");
+      } catch {
+        return null; // private mode, blocked or spoiled: nothing remembered
+      }
+    }
+    // memory:end
+
     // The first rows above were written into the page when it was published (B76),
     // so they show before data.json is in. Until it is: a saved "5 per page" shows
-    // five; a link to a film or cinema shows "Loading showings…" rather than the
-    // wrong list; a tapped film opens with "Loading times…" and the page fills it.
+    // five; a link to a film or cinema, or a remembered list that differs (B87), shows
+    // "Loading showings…" rather than the wrong list; a tapped film opens with
+    // "Loading times…" and the page fills it.
     (() => {
       const listings = document.getElementById("listings");
       const rows = listings.querySelector(".rows");
       if (!rows) return; // not stamped: the list is drawn from the data, as before
       const params = new URLSearchParams(location.hash.slice(1));
-      if (params.has("film") || params.has("cinema")) {
+      let memory = null;
+      try {
+        memory = window.sessionStorage;
+      } catch { /* storage blocked: nothing remembered */ }
+      const remembered = restoreList(memory && readMemory(memory), location.hash);
+      if (params.has("film") || params.has("cinema") || listChanged(remembered)) {
+        if (remembered.view === "all") document.getElementById("films-title").textContent = "All showings";
         for (const n of listings.querySelectorAll(".list-note, .rows, .pager")) n.remove();
         const p = document.createElement("p");
         p.className = "empty";
@@ -2172,7 +2236,7 @@ body.map-page {
     if (keep) parts.push("cinema=" + encodeURIComponent(cinema));
     if (id) parts.push("film=" + encodeURIComponent(id));
     // history.state keeps the view this entry belongs to (B62).
-    history.replaceState(history.state, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+    history.replaceState(history.state, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);    remember(); // its #film= is now the page's own (B87)
   }
 
   // On arrival and whenever the address changes: a known cinema's slug sets the
@@ -2261,7 +2325,7 @@ body.map-page {
       if (tapped) built.find((row) => row.dataset.film === tapped)?.open();
       range.textContent = `${from + 1}–${from + shown.length} of ${ordered.length}`;
       prev.disabled = current === 1;
-      next.disabled = current === pages;
+      next.disabled = current === pages;      remember();
     }
     const turn = (step, button) => {
       show(current + step);
@@ -2304,6 +2368,25 @@ body.map-page {
     }
     updateFiltersButton(films.size);
     showWatchlist(); // its count follows the view
+    remember();
+  }
+
+  // What the list remembers until the tab is closed (B87; the rule is restoreList()
+  // in the memory block above the main script). Saved after every drawing, page turn
+  // and opened film; never the view (the address decides), scroll or open menus.
+  let memory = null;
+  try {
+    memory = window.sessionStorage;
+  } catch { /* storage blocked: nothing is remembered */ }
+  function remember() {
+    if (!memory || !data) return;
+    const f = form.elements;
+    const state = { view, sort: sortField, film: f.film.value, director: f.director.value, cinema: f.cinema.value,
+      days: [...selectedDays], regions: [...selectedRegions], rating: minRating, watchlist: watchlistOn,
+      pages: { ...pageOf }, at: location.hash };
+    try {
+      memory.setItem(MEMORY_KEY, JSON.stringify(state));
+    } catch { /* full or blocked: carry on without */ }
   }
 
   function setView(next) {
@@ -3004,6 +3087,20 @@ body.map-page {
   typeAhead(form.elements.cinema, $("#cinema-list"), "cinema", () => cinemaNames,
     (a, b) => a.rank - b.rank, () => Promise.resolve());
 
+  // The remembered list (B87), set before the data is in so the controls show it.
+  const remembered = restoreList(memory && readMemory(memory), location.hash);
+  view = remembered.view;
+  sortField = remembered.sort;
+  form.elements.film.value = remembered.film;
+  form.elements.director.value = remembered.director;
+  form.elements.cinema.value = remembered.cinema;
+  for (const d of remembered.days) selectedDays.add(d);
+  for (const r of remembered.regions) selectedRegions.add(r);
+  setRating(remembered.rating, false);
+  setWatchlistOn(remembered.watchlist, false); // only if still connected
+  Object.assign(pageOf, remembered.pages);
+  refreshFields();
+
   // films.json is optional: without it, rows show the poster placeholder. Both files
   // were asked for at the top of the page.
   const filmDetails = window.sydneyFilms;
@@ -3034,9 +3131,17 @@ body.map-page {
       for (const film of data.films) {
         for (const name of (film.director || "").split(", ")) if (name) showingDirectors.add(name);
       }
-      populateDays();
+      const offered = keepOffered({ days: [...selectedDays], regions: [...selectedRegions] },
+        { days: [...new Set(data.showings.map((s) => s.day))], regions: data.regions || [] });
+      selectedDays.clear();
+      for (const d of offered.days) selectedDays.add(d);
+      selectedRegions.clear();
+      for (const r of offered.regions) selectedRegions.add(r);
+      populateDays(); // and drops a remembered date that is not in the view
       populateRegions();
-      render();
+      syncRegionButtons();
+      refreshFields();
+      render(true); // on the remembered page (render() would go back to page 1)
       window.sydneyShowingsLive = true; // the list is the page's own from here (B76)
       openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
       // Showings is up once the first page's posters are in (or have failed): the
