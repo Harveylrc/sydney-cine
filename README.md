@@ -26,6 +26,12 @@ first. Never edit those two by hand. Other spellings forward to the true address
 `/#cinema=<slug>&film=<id>` open Showings at `/`. `public/sitemap.xml` lists the three
 addresses. Plain JavaScript, no framework; it reads `data.json` once.
 
+What the page remembers (B87): on the device (localStorage), films per page and the
+Letterboxd connection; until the tab is closed (sessionStorage, `sydney-cine.list`),
+View, Sort, every filter and each view's page; never the view itself (the address
+decides), scroll or the map's position. The rule is `restoreList()` in the page's
+memory block, tested by `tests/test_memory.py`.
+
 - `public/site.css`: the one stylesheet; every colour and size is a variable in
   `:root`. After editing it run `make stamp`, which copies it into the page (B74) and writes
   on the page's link so phones fetch the new copy.
