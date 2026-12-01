@@ -81,6 +81,8 @@ jobs:
           scripts/fetch_live.sh data.json || echo "No published data.json yet: first-seen dates start today"
           # Posters for a broken venue's kept sessions (B32 venue health).
           scripts/fetch_live.sh films.json || echo "No published films.json yet"
+          # First-seen history (B81: its own file); before B81 it was inside data.json.
+          scripts/fetch_live.sh seen.json || echo "No published seen.json yet: read from data.json if it has it"
 
       - name: Scrape, match and export
         if: steps.clock.outputs.run == 'true'

@@ -50,6 +50,7 @@ jobs:
         run: |
           scripts/fetch_live.sh data.json
           scripts/fetch_live.sh films.json
+          scripts/fetch_live.sh seen.json || echo "::warning::No seen.json yet (the nightly job makes it)"
           scripts/fetch_live.sh directors.json || echo "::warning::No directors.json; the Director field suggests from the list's own directors"
           scripts/fetch_live.sh directors-month.txt || true
 
