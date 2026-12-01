@@ -2650,6 +2650,11 @@ body.map-page {
   // Pages read at once (B84; DECISIONS v3.1 (19)): each reader asks for its next page
   // at most once a second, so Letterboxd gets at most this many requests a second.
   const READERS = 3;
+  // A little over a second between one reader's requests: timers and clocks are only
+  // accurate to a millisecond or so, and "at most READERS in any one second" must hold
+  // at every edge (a live read once showed 4 with exactly 1000 ms).
+  const GAP = 1050;
+  const now = () => performance.now();
   class Stop extends Error {} // a page answered with an error: every reader stops
   async function getPage(user, page) {
     let answer;
@@ -2664,7 +2669,7 @@ body.map-page {
   // The whole watchlist from page 1's answer on: the other pages READERS at a time.
   // The count climbs as pages land; the films are put together in page order.
   // firstAsked: when page 1 was asked for, so no reader starts within a second of it.
-  async function readRest(user, first, firstAsked, shown) {
+  async function readRest(user, first, firstAsked, shown) { // firstAsked: now() of page 1
     const byPage = new Map([[1, first.films]]);
     let count = first.films.length;
     const landed = (page, films) => {
@@ -2679,10 +2684,10 @@ body.map-page {
         let started = firstAsked;
         while (!stop && nextPage <= first.pages) {
           const page = nextPage++;
-          const wait = 1000 - (Date.now() - started);
+          const wait = GAP - (now() - started);
           if (wait > 0) await pause(wait);
           if (stop) return;
-          started = Date.now();
+          started = now();
           try {
             landed(page, (await getPage(user, page)).films);
           } catch (error) {
@@ -2695,9 +2700,9 @@ body.map-page {
       // Number of pages not known: rounds of READERS until a page says there is no
       // next; anything past that page is left out.
       let last = first.next ? null : 1;
-      if (last === null) await pause(Math.max(0, 1000 - (Date.now() - firstAsked)));
+      if (last === null) await pause(Math.max(0, GAP - (now() - firstAsked)));
       for (let start = 2; last === null && !stop; start += READERS) {
-        const started = Date.now();
+        const started = now();
         const round = Array.from({ length: READERS }, (_, k) => start + k);
         const answers = await Promise.all(round.map((page) => getPage(user, page).catch((error) => error)));
         answers.forEach((answer, k) => {
@@ -2709,7 +2714,7 @@ body.map-page {
             if (!answer.next) last = page;
           }
         });
-        const wait = 1000 - (Date.now() - started);
+        const wait = GAP - (now() - started);
         if (last === null && wait > 0) await pause(wait);
       }
     }
@@ -2730,7 +2735,7 @@ body.map-page {
     let films = null;
     let total = null;
     let failure = null;
-    const firstAsked = Date.now();
+    const firstAsked = now();
     try {
       const first = await getPage(user, 1);
       total = Number.isInteger(first.total) ? first.total : null;
@@ -2745,10 +2750,10 @@ body.map-page {
             break;
           }
           if (plan.action === "full") break;
-          const started = Date.now();
+          const started = now();
           answer = await getPage(user, pagesRead.length + 1);
           pagesRead.push(answer.films);
-          await pause(Math.max(0, 1000 - (Date.now() - started)));
+          await pause(Math.max(0, GAP - (now() - started)));
         }
       }
       if (!films) films = await readRest(user, first, firstAsked, shown); // page 1 is not asked for twice
