@@ -118,3 +118,45 @@ def test_watchlist_matches_by_letterboxd_name():
     ]
     assert watchlist_count(films, slugs) == 2
     assert watchlist_count(films, []) == 0
+
+
+def quick_refresh(saved, saved_total, pages_read, total, last=False):
+    html = PAGE.read_text()
+    block = html[html.index("// refresh:start") : html.index("// refresh:end")]
+    args = ", ".join(json.dumps(a) for a in (saved, saved_total, pages_read, total, last))
+    script = block + f"\nconsole.log(JSON.stringify(quickRefresh({args})));"
+    out = subprocess.run(["node"], input=script, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+SAVED = [f"film-{i}" for i in range(60)]  # newest first, 28 a page as on Letterboxd
+
+
+def test_refresh_nothing_changed():
+    assert quick_refresh(SAVED, 60, [SAVED[:28]], 60) == {"action": "done", "films": SAVED}
+
+
+def test_refresh_one_added():
+    page = ["new"] + SAVED[:27]
+    assert quick_refresh(SAVED, 60, [page], 61) == {"action": "done", "films": ["new", *SAVED]}
+
+
+def test_refresh_one_removed_reads_everything():
+    left = [f for f in SAVED if f != "film-5"]
+    assert quick_refresh(SAVED, 60, [left[:28]], 59) == {"action": "full"}
+
+
+def test_refresh_one_added_one_removed_reads_everything():
+    left = ["new"] + [f for f in SAVED if f != "film-5"]
+    assert quick_refresh(SAVED, 60, [left[:28]], 60) == {"action": "full"}
+
+
+def test_refresh_thirty_added_reads_page_two():
+    now = [f"new-{i}" for i in range(30)] + SAVED
+    assert quick_refresh(SAVED, 60, [now[:28]], 90) == {"action": "more"}
+    done = quick_refresh(SAVED, 60, [now[:28], now[28:56]], 90)
+    assert done == {"action": "done", "films": now}
+
+
+def test_refresh_without_a_saved_count_reads_everything():
+    assert quick_refresh(SAVED, None, [SAVED[:28]], 60) == {"action": "full"}

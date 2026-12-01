@@ -3,7 +3,7 @@
 // Letterboxd names of the films on it.
 //
 //   GET https://watchlist.sydneycinema.com/?user=<name>&page=<n>
-//   -> {"films": ["in-the-mood-for-love", ...], "next": true}
+//   -> {"films": ["in-the-mood-for-love", ...], "next": true, "pages": 43, "total": 1179}
 //   or {"error": "not-found" | "private" | "refused" | "bad-request" | "unavailable"}
 //
 // Rules: answers only pages on sydneycinema.com (their Origin header); keeps
@@ -76,13 +76,13 @@ export async function handle(request, { fetchImpl = fetch, cache = caches.defaul
     } else if (response.status !== 200) {
       return answer({ error: "unavailable" }, 502, origin);
     } else {
-      const { films, next, isWatchlist } = parseWatchlist(body);
+      const { films, next, pages, total, isWatchlist } = parseWatchlist(body);
       if (!isWatchlist) return answer({ error: "unavailable" }, 502, origin);
       // A private watchlist shows no poster grid and says so.
       if (!films.length && /is private|private watchlist/i.test(body)) {
         result = answer({ error: "private" }, 403, origin);
       } else {
-        result = answer({ films, next }, 200, origin);
+        result = answer({ films, next, pages, total }, 200, origin);
       }
     }
   } catch {
