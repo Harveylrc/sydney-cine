@@ -15,16 +15,16 @@ not in SPEC.md, do not build it.
 - Speed is a feature (DECISIONS 2026-11-30 v3.2): any change that makes a number
   in `design/perf-2026-12.md` worse needs saying before it is merged.
 - Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
-  three views (About, Showings, Map) and `public/site.css`. Vanilla JS that loads
-  `data.json` and filters client-side. No framework, no build step. (Until tasks
-  B62 and B56 the views still live as separate preview pages.)
-- The Map page uses the MapLibre library and one map file (PMTiles), both kept
-  in the repo (`public/vendor/`, `public/map/`). Fonts are in `public/fonts/`.
+  three views (Showings, Map, About) and `public/site.css` (copied into the page by
+  `make stamp`, B74). Vanilla JS that loads `data.json` and filters client-side. No
+  framework, no build step beyond that copy and the nightly stamping of the first
+  ten films (B76).
+- The Map uses the MapLibre library and small map tile files, both kept in the
+  repo (`public/vendor/`, `public/map/tiles/`; source `map/sydney.pmtiles`, B77). Fonts are in `public/fonts/`.
   Nothing is loaded from an outside service except TMDB poster images and, for
   the watchlist filter, our own Cloudflare Worker in `worker/` (the only
   server-side piece; it keeps nothing).
-- Design reference: `design/v3/` (start with its README). Until task B56 the old
-  home page stays untouched and the new pages live at preview addresses.
+- Design reference: `design/v3/` (start with its README).
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
   GitHub Actions secrets; never committed.
 
