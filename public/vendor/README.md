@@ -5,8 +5,7 @@ published npm packages (`npm pack`), pinned:
 
 | Folder | Package | Files | Licence |
 |---|---|---|---|
-| `maplibre-gl-6.18.0/` | maplibre-gl 6.18.0 (2026-11-11) | `dist/maplibre-gl.mjs`, `-worker.mjs`, `-shared.mjs`, `.css` | BSD-3-Clause, `LICENSE.txt` |
-| `pmtiles-4.5.0/` | pmtiles 4.5.0 (2026-08-10) | `dist/pmtiles.js` | BSD-3-Clause, `LICENSE.txt` (from github.com/protomaps/PMTiles) |
+| `maplibre-gl-6.18.0/` | maplibre-gl 6.18.0 (2026-11-11) | `dist/maplibre-gl.mjs`, `-worker.mjs`, `-shared.mjs` (kept with the package; the page never loads it), `.css` | BSD-3-Clause, `LICENSE.txt` |
 
 To upgrade: `npm pack <name>@<version>`, copy the same files into a new versioned
-folder, point `public/map/index.html` at it, delete the old folder.
+folder, point `public/index.html` at it (`MAPLIBRE_JS`, `MAPLIBRE_CSS` and the map test), delete the old folder. (The PMTiles reader left in B77: the map is small tile files.)
