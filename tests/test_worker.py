@@ -57,13 +57,29 @@ def test_parses_harveys_first_page():
     assert len(parsed["films"]) == 28
     assert parsed["films"][:3] == ["japon", "silent-light", "post-tenebras-lux"]
     assert parsed["next"] is True
+    # B84: where the counts come from: the foot's page links (… 43) and the
+    # watchlist block's data-num-entries="1179" ("1,179 titles" in the heading).
+    assert parsed["pages"] == 43 and parsed["total"] == 1179
+
+
+def test_counts_from_other_pages():
+    out = node(
+        """return [
+  lb.pageCount('<li class="paginate-page"><a href="/u/watchlist/">1</a></li><li class="paginate-current"><span>7</span></li>'),
+  lb.pageCount('<div class="poster-grid"></div>'),
+  lb.pageCount('<a class="next" href="/u/watchlist/page/2/">'),
+  lb.filmCount('<span class="js-watchlist-count">2,040&nbsp;titles</span>'),
+  lb.filmCount('<p>nothing</p>'),
+];"""
+    )
+    assert out == [7, 1, None, 2040, None]
 
 
 def test_last_page_has_no_next():
     parsed = node(
         'return lb.parseWatchlist(\'<div class="poster-grid"><li data-item-slug="a"></li></div>\');'
     )
-    assert parsed == {"films": ["a"], "next": False, "isWatchlist": True}
+    assert parsed == {"films": ["a"], "next": False, "pages": 1, "total": None, "isWatchlist": True}
 
 
 def test_robots_rules_allow_watchlists_not_sorted_ones():
@@ -83,13 +99,14 @@ const cache = memoryCache();
 const first = await handle(ask("?user=TDore&page=1"), { fetchImpl, cache });
 const again = await handle(ask("?user=tdore&page=1"), { fetchImpl, cache });
 const body = await first.json();
-return { status: first.status, films: body.films.length, next: body.next, asked,
+return { status: first.status, films: body.films.length, next: body.next, pages: body.pages, total: body.total, asked,
   cors: first.headers.get("Access-Control-Allow-Origin"), cacheControl: first.headers.get("Cache-Control"),
   kept: [...cache.store.values()][0].headers.get("Cache-Control"),
   againStatus: again.status, againFilms: (await again.json()).films.length, againCors: again.headers.get("Access-Control-Allow-Origin") };
 """
     )
     assert out["status"] == 200 and out["films"] == 28 and out["next"] is True
+    assert (out["pages"], out["total"]) == (43, 1179)
     assert out["cors"] == "https://sydneycinema.com"
     # Browsers keep nothing; Cloudflare's cache keeps the answer for ten minutes.
     assert out["cacheControl"] == "no-store"

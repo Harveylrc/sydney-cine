@@ -23,7 +23,30 @@ export function parseWatchlist(html) {
       if (!films.includes(m[1])) films.push(m[1]);
     }
   }
-  return { films, next: /<a class="next" href="[^"]+"/.test(html), isWatchlist: grid >= 0 || /watchlist/i.test(title(html)) };
+  return {
+    films,
+    next: /<a class="next" href="[^"]+"/.test(html),
+    pages: pageCount(html),
+    total: filmCount(html),
+    isWatchlist: grid >= 0 || /watchlist/i.test(title(html)),
+  };
+}
+
+// How many pages the watchlist has (B84): the highest number in the page links at
+// the foot ("1 2 3 … 43"), or 1 for a watchlist with no page links; null if unsure.
+export function pageCount(html) {
+  const numbers = [...html.matchAll(/class="paginate-(?:page|current)[^"]*">(?:<a [^>]*>|<span>)(\d+)</g)].map((m) => Number(m[1]));
+  if (numbers.length) return Math.max(...numbers);
+  return /<a class="next" href=/.test(html) ? null : 1;
+}
+
+// Letterboxd's own count of the films on the watchlist (B84): the watchlist block's
+// data-num-entries="1179", else the heading's "1,179 titles"; null if neither.
+export function filmCount(html) {
+  const entries = html.match(/data-num-entries="(\d+)"/);
+  if (entries) return Number(entries[1]);
+  const heading = html.match(/js-watchlist-count">([\d,]+)/);
+  return heading ? Number(heading[1].replace(/,/g, "")) : null;
 }
 
 const title = (html) => (html.match(/<title>([^<]*)/) || [, ""])[1];

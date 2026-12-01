@@ -1977,6 +1977,34 @@ body.map-page {
   // How many of these films are on it.
   const watchlistCount = (films, slugs) => films.filter((film) => onWatchlist(film, slugs)).length;
   // watchlist:end
+  // refresh:start — tests/test_dates.py runs this block in node too.
+  // A quick Refresh (B84; DECISIONS v3.1 (19)). A watchlist lists its newest films
+  // first, so new ones are at the top: pages are read from page 1 until one holds a
+  // film we already have. Then the count check, every time: Letterboxd's count must
+  // equal what we had plus the new ones; if not (a film was removed, or anything we
+  // cannot explain), or if we have no count, the whole watchlist is read again.
+  //   saved: the films we have, newest first; savedTotal: Letterboxd's count then;
+  //   pagesRead: the films of pages 1, 2, … read now; total: Letterboxd's count now;
+  //   last: whether the last page read says there is no next.
+  // -> { action: "done", films } | { action: "more" } | { action: "full" }
+  function quickRefresh(saved, savedTotal, pagesRead, total, last) {
+    if (savedTotal == null || total == null) return { action: "full" };
+    const have = new Set(saved);
+    const fresh = [];
+    let reachedKnown = false;
+    for (const films of pagesRead) {
+      const added = films.filter((film) => !have.has(film));
+      fresh.push(...added);
+      if (added.length < films.length) {
+        reachedKnown = true;
+        break;
+      }
+    }
+    if (!reachedKnown && !last) return { action: "more" };
+    if (total !== saved.length + fresh.length) return { action: "full" };
+    return { action: "done", films: [...fresh, ...saved] };
+  }
+  // refresh:end
 
   // The times box: a tab per day that has sessions in the current view (with a
   // cinema chosen, only its sessions, as before: B19b; with dates ticked, only those
@@ -2585,11 +2613,15 @@ body.map-page {
     failed: "Couldn't read the watchlist just now. Please try again later.",
   };
   let lbUser = null;
+  let lbFilms = []; // the watchlist's films, newest first, as last read
+  let lbTotal = null; // Letterboxd's own count of them then (B84); null: not known
   let reading = false;
   try {
     const saved = JSON.parse(localStorage.getItem(LB_KEY) || "null");
     if (saved && saved.user && Array.isArray(saved.films)) {
       lbUser = saved.user;
+      lbFilms = saved.films;
+      lbTotal = Number.isInteger(saved.total) ? saved.total : null; // entries before B84 have none
       watchSlugs = new Set(saved.films);
     }
   } catch { /* private mode or nothing saved: not connected */ }
@@ -2604,7 +2636,7 @@ body.map-page {
       lbToggle.textContent = `My watchlist · ${n}`;
       lbToggle.setAttribute("aria-pressed", String(watchlistOn));
       lbToggle.setAttribute("aria-label", `My watchlist, ${n} ${n === 1 ? "film" : "films"} showing, ${lbUser}`);
-      if (!reading) lbNote.textContent = `Connected as ${lbUser}.`;
+      if (!reading && !lbNote.dataset.error) lbNote.textContent = `Connected as ${lbUser}.`;
     } else if (!reading && !lbNote.dataset.error) {
       lbNote.textContent = LB_PUBLIC;
     }
@@ -2615,31 +2647,113 @@ body.map-page {
     if (rerender && data) render();
   }
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  async function readWatchlist(user) {
+  // Pages read at once (B84; DECISIONS v3.1 (19)): each reader asks for its next page
+  // at most once a second, so Letterboxd gets at most this many requests a second.
+  const READERS = 3;
+  class Stop extends Error {} // a page answered with an error: every reader stops
+  async function getPage(user, page) {
+    let answer;
+    try {
+      answer = await (await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`)).json();
+    } catch {
+      throw new Stop("failed");
+    }
+    if (answer.error) throw new Stop(LB_MESSAGES[answer.error] ? answer.error : "failed");
+    return answer;
+  }
+  // The whole watchlist from page 1's answer on: the other pages READERS at a time.
+  // The count climbs as pages land; the films are put together in page order.
+  // firstAsked: when page 1 was asked for, so no reader starts within a second of it.
+  async function readRest(user, first, firstAsked, shown) {
+    const byPage = new Map([[1, first.films]]);
+    let count = first.films.length;
+    const landed = (page, films) => {
+      byPage.set(page, films);
+      count += films.length;
+      shown(count);
+    };
+    let stop = null;
+    if (first.pages) {
+      let nextPage = 2;
+      const reader = async () => {
+        let started = firstAsked;
+        while (!stop && nextPage <= first.pages) {
+          const page = nextPage++;
+          const wait = 1000 - (Date.now() - started);
+          if (wait > 0) await pause(wait);
+          if (stop) return;
+          started = Date.now();
+          try {
+            landed(page, (await getPage(user, page)).films);
+          } catch (error) {
+            stop = stop || error.message;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: READERS }, reader));
+    } else {
+      // Number of pages not known: rounds of READERS until a page says there is no
+      // next; anything past that page is left out.
+      let last = first.next ? null : 1;
+      if (last === null) await pause(Math.max(0, 1000 - (Date.now() - firstAsked)));
+      for (let start = 2; last === null && !stop; start += READERS) {
+        const started = Date.now();
+        const round = Array.from({ length: READERS }, (_, k) => start + k);
+        const answers = await Promise.all(round.map((page) => getPage(user, page).catch((error) => error)));
+        answers.forEach((answer, k) => {
+          const page = round[k];
+          if (last !== null && page > last) return;
+          if (answer instanceof Error) stop = stop || answer.message;
+          else {
+            landed(page, answer.films);
+            if (!answer.next) last = page;
+          }
+        });
+        const wait = 1000 - (Date.now() - started);
+        if (last === null && wait > 0) await pause(wait);
+      }
+    }
+    if (stop) throw new Stop(stop);
+    return [...byPage.keys()].sort((a, b) => a - b).flatMap((page) => byPage.get(page));
+  }
+  // Connect, and Refresh: a quick Refresh when it can be (B84), otherwise the whole
+  // watchlist. Nothing on screen changes until every page needed is in; a refusal
+  // stops everything and leaves a saved list as it was.
+  async function readWatchlist(user, quick = false) {
     if (reading) return;
     reading = true;
     delete lbNote.dataset.error;
     lbConnectButton.disabled = true;
     $("#lb-refresh").disabled = true;
-    const films = [];
-    let failure = null;
+    const shown = (n) => (lbNote.textContent = `Reading your watchlist… ${plural(n, "film")}`);
     lbNote.textContent = "Reading your watchlist…";
+    let films = null;
+    let total = null;
+    let failure = null;
+    const firstAsked = Date.now();
     try {
-      for (let page = 1, next = true; next && page <= 200; page++) {
-        const started = Date.now();
-        const response = await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`);
-        const answer = await response.json();
-        if (answer.error) {
-          failure = LB_MESSAGES[answer.error] ? answer.error : "failed";
-          break;
+      const first = await getPage(user, 1);
+      total = Number.isInteger(first.total) ? first.total : null;
+      shown(first.films.length);
+      if (quick) {
+        const pagesRead = [first.films];
+        let answer = first;
+        for (;;) {
+          const plan = quickRefresh(lbFilms, lbTotal, pagesRead, total, !answer.next);
+          if (plan.action === "done") {
+            films = plan.films;
+            break;
+          }
+          if (plan.action === "full") break;
+          const started = Date.now();
+          answer = await getPage(user, pagesRead.length + 1);
+          pagesRead.push(answer.films);
+          await pause(Math.max(0, 1000 - (Date.now() - started)));
         }
-        films.push(...answer.films);
-        next = answer.next;
-        lbNote.textContent = `Reading your watchlist… ${plural(films.length, "film")}`;
-        if (next) await pause(Math.max(0, 1000 - (Date.now() - started))); // one page a second at most
       }
-    } catch {
-      failure = "failed";
+      if (!films) films = await readRest(user, first, firstAsked, shown); // page 1 is not asked for twice
+    } catch (error) {
+      failure = error instanceof Stop ? error.message : "failed";
     }
     if (!failure && !films.length) failure = "empty";
     reading = false;
@@ -2652,9 +2766,11 @@ body.map-page {
       return;
     }
     lbUser = user;
+    lbFilms = films;
+    lbTotal = total;
     watchSlugs = new Set(films);
     try {
-      localStorage.setItem(LB_KEY, JSON.stringify({ user, films }));
+      localStorage.setItem(LB_KEY, JSON.stringify({ user, films, total }));
     } catch { /* private mode: connected until the page is closed */ }
     showWatchlist();
     if (data) render();
@@ -2684,12 +2800,14 @@ body.map-page {
     lbNote.textContent = LB_PUBLIC;
   });
   lbToggle.addEventListener("click", () => setWatchlistOn(!watchlistOn));
-  $("#lb-refresh").addEventListener("click", () => lbUser && readWatchlist(lbUser));
+  $("#lb-refresh").addEventListener("click", () => lbUser && readWatchlist(lbUser, true));
   $("#lb-disconnect").addEventListener("click", () => {
     try {
       localStorage.removeItem(LB_KEY);
     } catch { /* nothing to remove */ }
     lbUser = null;
+    lbFilms = [];
+    lbTotal = null;
     watchSlugs = new Set();
     lbInput.value = "";
     setWatchlistOn(false);
