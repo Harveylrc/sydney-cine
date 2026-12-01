@@ -234,3 +234,6 @@ public/directors-month.txt
 # Cloudflare Worker (B71): installed tools and wrangler state
 worker/node_modules/
 worker/.wrangler/
+
+# First-seen history, kept out of data.json (B81)
+public/seen.json

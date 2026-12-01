@@ -32,6 +32,10 @@ Rules from DECISIONS.md:
   loads the first time a row is opened, so data.json stays small. No synopsis.
 - Venue health (B32): a venue at 0 sessions, or below a quarter of last night's,
   keeps last night's sessions for one night (health.py), flagged "stale".
+- Lean data.json (B81): everything here works on full session rows; datafile.py
+  makes them lean only as data.json is written (sessions as rows of values, nothing
+  the page can work out) and full again when last night's file is read back. The
+  first-seen history goes to seen.json.
 - Superhero films (B39): each film carries "superhero" (enrich.superhero_flags());
   the page ranks them down in the "Our picks" sort.
 - Ratings (B69; DECISIONS v3.1 (5), (6)): "rating" is out of 5 to one decimal:
@@ -63,6 +67,7 @@ log = logging.getLogger("export")
 
 DATA_PATH = Path(__file__).resolve().parent / "public" / "data.json"
 FILMS_PATH = DATA_PATH.with_name("films.json")
+SEEN_PATH = DATA_PATH.with_name("seen.json")  # first-seen history (B81: out of data.json)
 VENUES_PATH = Path(__file__).resolve().parent / "venues.yaml"
 
 
@@ -426,6 +431,7 @@ def write(data: dict, path: Path = DATA_PATH) -> None:
 
 
 if __name__ == "__main__":
+    import datafile
     import letterboxd
     from coverage import coverage
     from enrich import (
@@ -481,7 +487,13 @@ if __name__ == "__main__":
     venue_info = load_venues()
     for slug in unplaced_venues(showings, venue_info):
         log.warning("Venue %s is not in venues.yaml: no region", slug)
-    previous = load_previous()
+    # Last night's data.json, lean or not, back to full rows (B81); its first-seen
+    # history from seen.json, or from inside a data.json made before B81.
+    previous = datafile.expand(load_previous())
+    if previous is not None and (seen_before := load_previous(SEEN_PATH)) is not None:
+        previous["seen"] = seen_before
+    if previous is not None and "seen" not in previous:
+        log.warning("No first-seen history (seen.json): every film is first seen today")
     previous_details = load_previous(FILMS_PATH) or {}  # last night's films.json, if downloaded
     today = datetime.now(SYDNEY).date()
     tag_tally: Counter = Counter()
@@ -522,7 +534,8 @@ if __name__ == "__main__":
     )
     data["region_lgas"] = load_regions()
     data["cinemas"] = cinema_list(venue_info, data["showings"])
-    write(data)
+    write(datafile.compact(data))  # the lean data.json (B81; datafile.py)
+    write(data["seen"], SEEN_PATH)
     film_details_out = build_film_details(showings, data, details)
     for film in data["films"]:
         if film["id"] not in film_details_out and film["id"] in previous_details:

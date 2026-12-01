@@ -7,10 +7,43 @@
   // Asked for before anything else on the page (B74; DECISIONS v3.2): data.json,
   // shared by Showings and the Map (B62), and films.json (posters and running times;
   // optional). These are the only requests for them: the page's scripts use these.
+  // sessions:start — data.json's sessions arrive as rows of values (B81; datafile.py
+  // says how); they are made full here, before anything reads them, so the page works
+  // as it did. A data.json from before B81 passes through. tests/test_datafile.py runs this.
+  function expandSessions(data) {
+    const s = data.sessions;
+    if (!s) return data;
+    const label = (h, m) => `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
+    const dayBefore = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+    data.showings = s.rows.map(([film, venue, start, title, type, attributes, link, stale]) => {
+      const slug = s.venues[venue];
+      const hour = Number(start.slice(11, 13));
+      const late = hour < 5; // before 5 am: the evening before (export.py LATE_NIGHT_END)
+      const [head, tail] = s.links[slug] || ["", ""];
+      const row = {
+        film: data.films[film].id,
+        title: title === 0 ? data.films[film].title : title,
+        venue: slug,
+        regions: (data.venues[slug] || {}).regions || [],
+        start,
+        day: late ? dayBefore(start.slice(0, 10)) : start.slice(0, 10),
+        time: label(hour, start.slice(14, 16)),
+        late,
+        type: type || null,
+        attributes: attributes || [],
+        booking_url: link == null ? null : head + link + tail,
+      };
+      if (stale) row.stale = true;
+      return row;
+    });
+    delete data.sessions;
+    return data;
+  }
+  // sessions:end
   window.sydneyData = fetch("/data.json", { cache: "no-cache" }).then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
-  });
+  }).then(expandSessions);
   window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));

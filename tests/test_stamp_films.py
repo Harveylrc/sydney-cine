@@ -20,7 +20,13 @@ def site(tmp_path: Path) -> Path:
     public = tmp_path / "public"
     public.mkdir()
     shutil.copy(ROOT / "public" / "index.html", public / "index.html")
-    shutil.copy(FIXTURES / "stamp_data_2026-12-01.json", public / "data.json")
+    # B81: written lean, as the nightly job writes it.
+    import json
+
+    import datafile
+
+    full = json.loads((FIXTURES / "stamp_data_2026-12-01.json").read_text())
+    (public / "data.json").write_text(json.dumps(datafile.compact(full)))
     shutil.copy(FIXTURES / "stamp_films_2026-12-01.json", public / "films.json")
     return public
 
