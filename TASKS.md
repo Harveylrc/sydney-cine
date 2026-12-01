@@ -300,7 +300,7 @@ Nothing a visitor sees or can do changes in these tasks, except that it arrives 
   **Done when:** `make check`; the live domain answers from Cloudflare with Brotli and the cache rules (show the response headers); measurements on the live domain.
   **Harvey checks:** (1) sydneycinema.com opens as normal on phone and laptop, with the padlock. (2) Everything works: a film, Filters, Map, watchlist. (3) Tomorrow morning, check the films have updated overnight.
 
-- [ ] **B81 A leaner data file.**
+- [x] **B81 A leaner data file.**
   **Build:** `data.json` stops repeating, on every session, what the page can work out: its cinema's regions, the day and the time in words, and anything else that is the same for every session of a cinema or film; `export.py` and the page change together. Nothing a visitor sees changes. Aim: the raw file about half its size and at least 20% less to download. Tests on both sides; the stamped ten films (B76) and the map card still agree with the data.
   **Done when:** `make check`; before and after: file size raw and as downloaded, and the phone's time from the file arriving to the list being interactive.
   **Harvey checks:** (1) After the nightly job: the list, a film's times, a late-night session, Filters by cinema, region and dates, and a map card all look right.
