@@ -9,8 +9,9 @@ not in SPEC.md, do not build it.
 - Python 3.12 for scrapers and enrichment; `requests` + `beautifulsoup4` for HTML,
   plain `requests` for JSON sources; SQLite as the store.
 - Nightly GitHub Actions job runs the scrapers and enrichment, writes
-  `public/data.json`, and deploys `public/` to GitHub Pages (to Cloudflare Pages
-  as well from task B79, and only there once B80's seven days are up).
+  `public/data.json`, and deploys `public/` to GitHub Pages; the Publish workflow
+  does the same without scraping after a push (B83). Hosting stays on GitHub Pages
+  (DECISIONS 2026-12-01 v3.2 (2)).
 - Speed is a feature (DECISIONS 2026-11-30 v3.2): any change that makes a number
   in `design/perf-2026-12.md` worse needs saying before it is merged.
 - Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
