@@ -305,7 +305,7 @@ Nothing a visitor sees or can do changes in these tasks, except that it arrives 
   **Done when:** `make check`; before and after: file size raw and as downloaded, and the phone's time from the file arriving to the list being interactive.
   **Harvey checks:** (1) After the nightly job: the list, a film's times, a late-night session, Filters by cinema, region and dates, and a map card all look right.
 
-- [ ] **B82 Measure again.**
+- [x] **B82 Measure again.**
   **Build:** re-run every measurement in `design/perf-2026-12.md` on the live site and add a "Before and after" section: the same table with both columns, against the targets in DECISIONS v3.2. List anything still over target and what would fix it. No changes to the site.
   **Done when:** the report is updated and committed.
   **Harvey checks:** (1) Read the before-and-after table. (2) Bring it to the planning chat if anything is still slower than you want.
