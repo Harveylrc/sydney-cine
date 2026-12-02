@@ -212,7 +212,8 @@ def scraper_problem(name: str, info: dict, venues: list[str], names: dict, healt
         key=f"scraper:{name}",
         family="night",
         title=f"{shown}: the scraper failed",
-        wrong=f"The {name} scraper failed tonight, so {shown} got no new sessions.",
+        wrong=f"The scraper for {shown} (scrapers/{name}.py) failed tonight, so "
+        f"{shown} got no new sessions.",
         visitors=visitors,
         cause=cause,
         fix=fix,
@@ -291,12 +292,11 @@ def decisions_problem(unknown: list[dict], names: dict) -> Problem | None:
         family="decisions",
         title="Small decisions waiting (no hurry)",
         wrong=f"{len(unknown)} session tag(s) we haven't decided on are left off the page "
-        "(the sessions themselves are listed).",
+        "(the sessions themselves are listed):\n\n" + "\n".join(lines),
         visitors="Those sessions without that tag.",
         cause="New wording at the cinemas.",
         fix="When you have a minute, say for each one: show it (and how it should read) "
         "or drop it. This message is edited each night, never re-sent.",
-        details="\n".join(lines),
     )
 
 
@@ -458,9 +458,47 @@ def checker_failed(argv: list[str]) -> int:
     return 0
 
 
+def send_test() -> int:
+    """One message marked TEST, as a real one would read: the Ritz failure of
+    2 Nov 2026 replayed (tests/fixtures/replay/). Harvey closes it himself."""
+    import importlib.util
+
+    from watch.diagnose import describe
+
+    fixtures = ROOT / "tests" / "fixtures"
+    spec = importlib.util.spec_from_file_location("ritz_then", fixtures / "replay/scrapers/ritz.py")
+    then = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(then)
+    try:
+        then.parse_day((fixtures / "ritz_2026-11-06.html").read_text(), date(2026, 11, 6))
+        return 1
+    except Exception as error:
+        info = describe(error)
+    info["where"] = "scrapers/ritz.py:70 (parse_day)"
+    info["cause"] = info["cause"].replace("tests/fixtures/replay/scrapers/", "scrapers/")
+    problem = scraper_problem(
+        "ritz",
+        info,
+        ["ritz-randwick"],
+        {"ritz-randwick": "Ritz Randwick"},
+        {"ritz-randwick": {"kept": 276, "second_night": False}},
+    )
+    problem.key, problem.family = "test", "test"
+    problem.title = "TEST (nothing is wrong): " + problem.title
+    problem.wrong = (
+        "This is a test message, made from the real Ritz failure of 2 Nov. Nothing is "
+        "wrong tonight. If it were real it would say: " + problem.wrong
+    )
+    problem.fix += " For this test: just close this issue."
+    sync([problem], {"test"}, datetime.now(SYDNEY).date().isoformat())
+    return 0
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--failed"]:
         sys.exit(checker_failed(sys.argv[2:]))
+    if sys.argv[1:2] == ["--test"]:
+        sys.exit(send_test())
     try:
         sys.exit(main([a for a in sys.argv[1:]]))
     except Exception:

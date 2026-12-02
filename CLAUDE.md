@@ -23,11 +23,18 @@ not in SPEC.md, do not build it.
 - The Map uses the MapLibre library and small map tile files, both kept in the
   repo (`public/vendor/`, `public/map-data/tiles/`; source `map/sydney.pmtiles`, B77). Fonts are in `public/fonts/`.
   Nothing is loaded from an outside service except TMDB poster images and, for
-  the watchlist filter, our own Cloudflare Worker in `worker/` (the only
-  server-side piece; it keeps nothing).
+  the watchlist filter, our own Cloudflare Worker in `worker/` (it keeps nothing;
+  the only server-side piece a visitor reaches).
 - Design reference: `design/v3/` (start with its README).
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
   GitHub Actions secrets; never committed.
+- Keeping it right (B89; SPEC "Keeping it right"): `watch/` holds the nightly checks
+  (comparison with each cinema's own site, the run report, messages as GitHub
+  issues, proposed fixes, the `nights` archive); `watchman/` is a second Cloudflare
+  Worker (a timer that starts the run and raises the 6 am alarm). A new or changed
+  scraper needs its reader in `watch/readers/` kept in step, and the check's table
+  in DECISIONS v3.4 B89 (4). Never run anything that sends a message while testing:
+  `WATCH_DRY_RUN=1`.
 
 ## Conventions
 - One scraper per venue group under `scrapers/`, each exposing `fetch() -> list[Showing]`
