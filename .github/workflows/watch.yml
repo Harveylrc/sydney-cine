@@ -1,0 +1,44 @@
+# Watch (B89: lateness noticed). Started by our Cloudflare Worker (watchman/) at
+# 6:00 am Sydney when the live data.json was not made today, and by the nightly job
+# once it has published. Reads the live data itself (watch/fresh.py): if it is not
+# today's, Harvey gets one message (a GitHub issue, which emails him); once fresh
+# data is live, that message closes itself.
+#
+# "Run workflow" by hand: leave the boxes empty. A test can point it at an old
+# data.json (a path in the repo or a URL) and ask for a dry run.
+
+name: Watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      data_url:
+        description: "Leave empty (the live data.json). For a test: an old data.json"
+        required: false
+        default: ""
+      dry_run:
+        description: "1: print the message instead of sending it"
+        required: false
+        default: ""
+  workflow_call:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Is the live data today's?
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DATA_URL: ${{ inputs.data_url }}
+          WATCH_DRY_RUN: ${{ inputs.dry_run }}
+        run: pip install --quiet requests && python -m watch.fresh
