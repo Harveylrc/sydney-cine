@@ -1,0 +1,18 @@
+# The watchman (B89; DECISIONS 2026-12-02 v3.4): a second, independent timer for the
+# nightly run, and the 6 am check that the live data is today's. Free plan.
+# Deployed from this folder with ../worker/node_modules/.bin/wrangler deploy.
+# Needs one secret, GITHUB_TOKEN: a fine-grained token for Harveylrc/sydney-cine
+# only, with Actions: read and write (see README "How it runs").
+name = "sydney-cine-watchman"
+main = "src/index.js"
+compatibility_date = "2025-03-01"
+workers_dev = false
+
+# Every hour from 3 to 7 am Sydney in summer (16-20 UTC); 2 to 6 am in winter.
+# The code works out the Sydney hour itself, so daylight saving needs no change.
+[triggers]
+crons = ["0 16-20 * * *"]
+
+# Logs only what it decided (no personal data passes through it).
+[observability]
+enabled = true

@@ -1,73 +1,83 @@
 # Nightly: scrape every venue, match films on TMDB (with Claude when unsure),
 # write public/data.json (and films.json, plus directors.json once a month) and publish
-# public/ to GitHub Pages.
+# public/ to GitHub Pages; then keep the night's files on the `nights` branch (B89).
 #
-# GitHub's cron runs on UTC and Sydney moves between UTC+11 (AEDT) and UTC+10
-# (AEST), so there are two schedules and each run goes ahead only when Sydney's
-# current offset makes it 03:00 there. Comparing offsets rather than the clock
-# still works when GitHub starts a scheduled run late.
+# On time (B89; DECISIONS 2026-12-02 v3.4): GitHub starts scheduled runs late when
+# it is busy (by 4 to 14 hours most nights since 15 Nov), so the run is started
+# several times between 3 and 5 am Sydney, by GitHub's timer below and by our
+# Cloudflare Worker (watchman/, started_by "timer"). The first job, "when"
+# (watch/when.py), lets a timed run go ahead only if today's data is not live yet,
+# so the first to arrive does the work and the others stop at once. The crons are
+# in UTC: 16:07-17:37 is 3:07-4:37 am in summer (UTC+11); 17:07-18:07 is 3:07-4:07 am
+# in winter (UTC+10). Off the hour, because the hour is when GitHub is busiest.
 #
 # Needs repository secrets TMDB_API_KEY and ANTHROPIC_API_KEY, and Settings →
-# Pages → Source: GitHub Actions. "Run workflow" on the Actions tab runs it now.
+# Pages → Source: GitHub Actions. "Run workflow" on the Actions tab runs it now,
+# whatever the time.
 
 name: Nightly
 
 on:
   schedule:
-    - cron: "0 16 * * *" # 03:00 in Sydney during daylight saving (UTC+11)
-    - cron: "0 17 * * *" # 03:00 in Sydney in winter (UTC+10)
+    - cron: "7,37 16,17 * * *"
+    - cron: "7 18 * * *"
   workflow_dispatch:
     inputs:
       letterboxd_limit:
         description: "Most Letterboxd requests this run (empty: the nightly 150)"
         required: false
         default: ""
+      started_by:
+        description: "Leave empty. (\"timer\": our Worker; runs only if today's data is not live yet)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: nightly
-  cancel-in-progress: false
 
 jobs:
+  # Outside the "nightly" queue, so a run that has nothing to do never waits in it
+  # (and never pushes a waiting Publish run out of it).
+  when:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.when.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: watch
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: when
+        env:
+          STARTED_BY: ${{ github.event.inputs.started_by }}
+        run: pip install --quiet requests && python -m watch.when
+
   build:
+    needs: when
+    if: needs.when.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    outputs:
-      run: ${{ steps.clock.outputs.run }}
+    # Shares a queue with Publish (publish.yml), so the two never publish at once.
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
     steps:
-      - name: Is it 03:00 in Sydney?
-        id: clock
-        run: |
-          offset=$(TZ=Australia/Sydney date +%z)
-          case "${{ github.event_name }}|${{ github.event.schedule }}|$offset" in
-            workflow_dispatch*|"schedule|0 16 * * *|+1100"|"schedule|0 17 * * *|+1000")
-              echo "run=true" >> "$GITHUB_OUTPUT" ;;
-            *)
-              echo "Not 03:00 in Sydney (offset $offset); the other schedule covers today."
-              echo "run=false" >> "$GITHUB_OUTPUT" ;;
-          esac
-
       - uses: actions/checkout@v4
-        if: steps.clock.outputs.run == 'true'
 
       - uses: actions/setup-python@v5
-        if: steps.clock.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install
-        if: steps.clock.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       # The TMDB/Claude lookup cache carries over between runs, so each film is
       # looked up (and Claude asked) once, not every night.
       - name: Restore lookup cache
-        if: steps.clock.outputs.run == 'true'
         uses: actions/cache/restore@v4
         with:
           path: cache/tmdb.sqlite
@@ -76,7 +86,6 @@ jobs:
 
       # First-seen dates live in the published data.json (DECISIONS 2026-10-18).
       - name: Download the live data.json
-        if: steps.clock.outputs.run == 'true'
         run: |
           scripts/fetch_live.sh data.json || echo "No published data.json yet: first-seen dates start today"
           # Posters for a broken venue's kept sessions (B32 venue health).
@@ -85,7 +94,6 @@ jobs:
           scripts/fetch_live.sh seen.json || echo "No published seen.json yet: read from data.json if it has it"
 
       - name: Scrape, match and export
-        if: steps.clock.outputs.run == 'true'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -98,7 +106,6 @@ jobs:
       # run rebuilds, even with several runs on the 1st. A list published before
       # the stamp existed (built 2026-11-01) is kept and stamped with this month.
       - name: Director list
-        if: steps.clock.outputs.run == 'true'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
@@ -117,7 +124,6 @@ jobs:
       # The first ten films written into the page (B76), drawn by the page itself in
       # the runner's Chrome; if it fails the page still draws its list from the data.
       - name: Write the first films into the page
-        if: steps.clock.outputs.run == 'true'
         run: |
           pip install playwright==1.65.2
           python -m scripts.stamp
@@ -125,25 +131,78 @@ jobs:
           python -m scripts.views --trim # /map and /about, with its films (B86); notes left out (B88)
 
       - name: Save lookup cache
-        if: always() && steps.clock.outputs.run == 'true' && hashFiles('cache/tmdb.sqlite') != ''
+        if: always() && hashFiles('cache/tmdb.sqlite') != ''
         uses: actions/cache/save@v4
         with:
           path: cache/tmdb.sqlite
           key: tmdb-${{ github.run_id }}
 
       - uses: actions/upload-pages-artifact@v3
-        if: steps.clock.outputs.run == 'true'
         with:
           path: public
+
+      # The night's files, for the nights branch (B89). Never stops the publishing.
+      - name: Gather the night's files
+        continue-on-error: true
+        run: |
+          mkdir -p night
+          cp public/data.json public/films.json public/seen.json night/ 2>/dev/null || true
+          cat > night/run.json <<JSON
+          {"run_id": ${{ github.run_id }}, "run_number": ${{ github.run_number }}, "event": "${{ github.event_name }}", "started_by": "${{ github.event.inputs.started_by }}", "created": "$(date -u +%FT%TZ)"}
+          JSON
+          [ -f cache/night-report.json ] && cp cache/night-report.json night/ || true
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: night
+          path: night
+          retention-days: 7
 
 
   deploy:
     needs: build
-    if: needs.build.outputs.run == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Lateness noticed (B89): once published, the live data is checked; a message
+  # about late data (opened by the Worker's 6 am check) closes itself here.
+  fresh:
+    needs: deploy
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    uses: ./.github/workflows/watch.yml
+
+  # Every night kept (B89): the night's files on the nights branch, by Sydney date.
+  # Runs after the publishing and can't stop it.
+  keep:
+    needs: [build, deploy]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: night
+          path: night
+      - run: pip install --quiet requests && python -m watch.nights save night
