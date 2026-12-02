@@ -20,6 +20,10 @@ on:
         description: "1: print the message instead of sending it"
         required: false
         default: ""
+      send_test:
+        description: "1: also send one message marked TEST (to see how one reads)"
+        required: false
+        default: ""
   workflow_call:
 
 permissions:
@@ -42,3 +46,9 @@ jobs:
           DATA_URL: ${{ inputs.data_url }}
           WATCH_DRY_RUN: ${{ inputs.dry_run }}
         run: pip install --quiet requests && python -m watch.fresh
+      - name: A test message, when asked for
+        if: inputs.send_test == '1'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCH_DRY_RUN: ${{ inputs.dry_run }}
+        run: pip install --quiet -r requirements.txt && python -m watch.check --test

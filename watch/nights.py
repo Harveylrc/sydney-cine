@@ -7,6 +7,7 @@ night is a folder named by its Sydney date (the date of data.json's generated_at
     2026-12-03/films.json     as published
     2026-12-03/seen.json      first-seen history
     2026-12-03/check.json     that night's checks (watch/check.py), when they ran
+    2026-12-03/night-report.json  what the run reported (scrapers, causes, Reading…)
     2026-12-03/run.json       which run made it, when, and its scraper results
 
 Nothing is overwritten: a second run on the same Sydney date (a run by hand) is
@@ -31,7 +32,7 @@ from watch.live import SYDNEY
 
 BRANCH = "nights"
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ("data.json", "films.json", "seen.json", "check.json", "run.json")
+FILES = ("data.json", "films.json", "seen.json", "check.json", "night-report.json", "run.json")
 
 
 def git(*args: str, cwd: Path = ROOT, check: bool = True) -> str:

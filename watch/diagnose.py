@@ -66,6 +66,10 @@ def describe(error: BaseException) -> dict:
         shown = _show(value)
         if shown and name in line:  # only what the failing line itself was using
             reading[name] = shown
+            if hasattr(value, "get_text") and hasattr(value, "attrs"):
+                words = value.get_text(" ", strip=True)
+                label = value.attrs.get("data-name") or value.attrs.get("title") or ""
+                out.setdefault("element_text", f"{words} ({label})" if label else words)
     out.update(
         {"where": f"{rel}:{ours.tb_lineno} ({code.co_name})", "line": line, "reading": reading}
     )
@@ -82,9 +86,15 @@ def plain_cause(error: BaseException, found: dict) -> str:
         missing = error.args[0]
         for shown in reading.values():
             if shown.startswith("<"):  # an HTML element
-                return f"{text}. The element it read has no {missing!r}: {shown}"
+                element = " ".join(shown.split())
+                visible = found.get("element_text", "")
+                return (
+                    f"On the cinema's page, an element the scraper reads has no {missing!r}"
+                    + (f" (on the page it reads “{visible}”)" if visible else "")
+                    + f". The scraper stops there: {where}, `{line}`. The element: `{element}`"
+                )
     if isinstance(error, AttributeError) and "NoneType" in str(error):
-        return f"{text}. Something it looked for on the page is not there any more."
+        return f"Something the scraper looks for on the page is not there any more ({text})."
     if reading:
         name, shown = next(iter(reading.items()))
         return f"{text}. It was reading {name} = {shown}"

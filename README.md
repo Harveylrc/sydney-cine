@@ -46,7 +46,7 @@ on your own copy.
 
 ## How it runs
 
-Every night at 03:00 Sydney time a GitHub Actions job (`.github/workflows/nightly.yml`)
+Every night from 03:00 Sydney time a GitHub Actions job (`.github/workflows/nightly.yml`)
 scrapes each cinema, matches the films on TMDB (asking Claude when the rules are
 unsure), writes `public/data.json` (and `films.json`, the posters and running times a film row loads when first opened) and publishes `public/` to GitHub Pages at
 https://sydneycinema.com/ (the old https://harveylrc.github.io/sydney-cine/ address
@@ -69,6 +69,52 @@ connection with `make reading-refresh` about once a week (it commits and pushes
 the file); a copy over 8 days old is ignored and Reading shows nothing.
 Locally, the same keys go in `.env` (see `.env.example`); `make check` runs
 the linter and tests, and `python export.py` builds `public/data.json`.
+
+### Keeping it right (B89; SPEC "Keeping it right")
+
+- **On time.** GitHub starts scheduled runs late when it is busy, so the nightly job
+  is started several times between 3 and 5 am Sydney: by GitHub's own timer (five
+  times, off the hour) and by our Cloudflare Worker `sydney-cine-watchman`
+  (`watchman/`). The job's first step (`watch/when.py`) stops at once when today's
+  data is already live, so only the first start does the work. "Run workflow" by
+  hand always goes ahead. Please don't run it by hand after 5 am on a night the
+  planner is checking: it resets the data's time.
+- **Lateness noticed.** At 6 am Sydney the Worker checks the live data's date; if
+  it is not today's it starts the Watch workflow (`.github/workflows/watch.yml`,
+  `watch/fresh.py`), which sends the message.
+- **Compared with the cinemas.** After publishing, the job compares every cinema
+  with its own site (`watch/check.py`, `watch/readers/`; what each reads is in
+  DECISIONS v3.4 B89 (4)) and looks at what the run reported
+  (`cache/night-report.json`: failed scrapers and why, cinemas well down on last
+  night, Reading's saved copy, hand-entered programmes, unknown tags). The run's
+  summary page shows the table. `python -m watch.check night/ --offline` runs it on
+  a saved night without reading the cinemas' sites.
+- **Messages.** Each problem is one GitHub issue (label `watch`), which GitHub emails
+  to you: what's wrong, since when, what visitors see, the likely cause, what to do.
+  It is edited each night while it lasts and closes itself when it is gone. Unknown
+  tags wait in one standing issue. Set the repository variable `WATCH_DRY_RUN` to `1`
+  to stop all sending (Settings → Secrets and variables → Actions → Variables).
+- **Proposed fixes.** On a night a scraper fails, Claude is asked for a patch (at
+  most twice a night); its tests run with no secrets; a patch that passes is pushed
+  as a branch `fix/<scraper>-<date>` and the message links to it. Nothing merges
+  itself.
+- **Every night kept.** The night's data.json, films.json, seen.json, check.json
+  and run.json go on the `nights` branch, in a folder per Sydney date, never
+  overwritten. Read them back with `python -m watch.nights list`,
+  `python -m watch.nights show 2026-12-03` or
+  `python -m watch.nights get 2026-12-03 data.json > data.json`.
+
+**The watchman's token (once).** The Worker needs a GitHub token to start workflows:
+1. github.com → your picture → Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token. Name: `sydney-cine watchman`; expiry:
+   1 year; Repository access: Only select repositories → `Harveylrc/sydney-cine`;
+   Permissions → Repository permissions → Actions: **Read and write** (nothing else).
+   Generate, and copy the token.
+2. In a terminal: `cd ~/code/sydney-cine/watchman` then
+   `../worker/node_modules/.bin/wrangler secret put GITHUB_TOKEN`, and paste the token
+   when asked. (Never paste it anywhere else.)
+3. Redeploying the Worker after a code change: `../worker/node_modules/.bin/wrangler deploy`
+   from `watchman/`.
 
 ## The watchlist helper (worker/)
 
