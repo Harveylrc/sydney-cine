@@ -67,12 +67,24 @@ class Polite:
         if not self.allowed(url):
             raise Refused(f"robots.txt disallows {url}")
         host = urlsplit(url).netloc
-        self._wait(host)
         kwargs.setdefault("timeout", 60)
-        response = self.session.get(url, **kwargs)
-        self.count += 1
-        if response.status_code in (401, 403, 429):
-            raise Refused(f"{host} answered {response.status_code}")
+        for attempt in (1, 2):  # one more try after a hiccup; never after a refusal
+            self._wait(host)
+            try:
+                response = self.session.get(url, **kwargs)
+            except (requests.ConnectionError, requests.Timeout):
+                self.count += 1
+                if attempt == 2:
+                    raise
+                time.sleep(5)
+                continue
+            self.count += 1
+            if response.status_code in (401, 403, 429):
+                raise Refused(f"{host} answered {response.status_code}")
+            if response.status_code >= 500 and attempt == 1:
+                time.sleep(5)
+                continue
+            break
         response.raise_for_status()
         if self.save_to is not None and save:
             import hashlib

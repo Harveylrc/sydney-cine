@@ -439,6 +439,20 @@ def _diagnosis(error: Exception) -> dict:
         return {"error": f"{type(error).__name__}: {error}", "diagnosis_failed": str(failed)}
 
 
+def last_days(data: dict, previous: dict | None) -> dict:
+    """Each venue's last session day tonight and last night (B89: a scraper that
+    loses its later days shows as tonight's coverage shrinking)."""
+    out: dict = {}
+    for key, source in (("tonight", data), ("before", previous or {})):
+        for row in source.get("showings", []):
+            if row.get("stale"):
+                continue
+            entry = out.setdefault(row["venue"], {})
+            if row["day"] > entry.get(key, ""):
+                entry[key] = row["day"]
+    return out
+
+
 def write_night_report(report: dict, path: Path = NIGHT_REPORT) -> None:
     """cache/night-report.json: what the nightly checks need from this run (B89).
     Not published; a failure here never stops the run."""
@@ -573,6 +587,7 @@ if __name__ == "__main__":
     data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(datafile.compact(data))  # the lean data.json (B81; datafile.py)
     night_report["generated_at"] = data["generated_at"]
+    night_report["last_day"] = last_days(data, previous)
     write_night_report(night_report)
     write(data["seen"], SEEN_PATH)
     film_details_out = build_film_details(showings, data, details)

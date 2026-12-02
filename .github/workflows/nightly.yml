@@ -41,6 +41,9 @@ jobs:
   when:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       run: ${{ steps.when.outputs.run }}
     steps:
@@ -53,6 +56,7 @@ jobs:
       - id: when
         env:
           STARTED_BY: ${{ github.event.inputs.started_by }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pip install --quiet requests && python -m watch.when
 
   build:
