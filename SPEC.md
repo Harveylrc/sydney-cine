@@ -16,6 +16,33 @@ Addresses and memory (DECISIONS 2026-12-01 v3.3; B86, B87): `/` is Showings, `/m
 Speed is a feature: measurements in `design/perf-2026-12.md`, targets and the agreed fixes in DECISIONS 2026-11-30 v3.2 (first ten films written into the page each night; map as small kept files). Hosted on GitHub Pages (DECISIONS v3.2 (2)).
 Known gaps: no OpenStreetMap, TMDB or Letterboxd credit yet; Letterboxd ratings are gathered outside Letterboxd's terms by Harvey's decision (DECISIONS v3.1 (5)); small blue text and the yellow dots are below 4.5:1 contrast by choice.
 
+## Keeping it right (Brief 1, B89; DECISIONS 2026-12-02 v3.4)
+Every morning the page holds last night's sessions for every cinema we cover, and they
+match what the cinemas themselves show. Behind the page, and changing nothing a visitor
+downloads:
+- **On time:** fresh data is live by 5:00 am Sydney. The run is started by GitHub's
+  timer and, independently, by a small scheduled Cloudflare Worker; a run that finds
+  today's data already live does nothing.
+- **Watched from outside:** at 6:00 am Sydney the Worker checks the live data's date;
+  data not made today raises the alarm, whatever happened to the run.
+- **Compared with the cinemas:** after each run, every cinema's sessions are compared
+  both ways (ours on theirs, theirs in ours; film, day, time) with what the cinema's own
+  site shows, on a different page from the one the scraper reads where the rules allow.
+  Also checked: a cinema at zero or well down, the saved Reading copy getting old, a
+  hand-entered programme with under seven days left.
+- **One plain message, only when needed:** a GitHub issue, which emails Harvey: which
+  cinema, since when, what visitors see meanwhile, the likely cause and the proposed fix.
+  One issue per problem, updated each night, closed by itself when the problem is gone.
+  Small decisions that can wait (unknown tags) sit in one standing issue. A fault in the
+  checker is a message too. Nothing on a good night.
+- **The fix is proposed, never applied:** for a broken scraper the message gives the
+  cause from that run's log and saved page and, where a fix is safe and its tests pass,
+  a branch Harvey can merge. Nothing merges itself.
+- **Every night kept:** each night's data.json, films.json, seen.json and the check's
+  results are stored for good on the `nights` branch, dated by Sydney date, never
+  overwritten; one command reads any night back.
+- A failure in any of this never stops the listings publishing.
+
 ## Not in v3
 Accounts, saved lists, notifications, reviews, non-Sydney cities, mobile app.
 Dendy Newtown (its only data path is robots-disallowed — see DECISIONS.md).
