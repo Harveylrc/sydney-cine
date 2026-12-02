@@ -26,6 +26,16 @@ first. Never edit those two by hand. Other spellings forward to the true address
 `/#cinema=<slug>&film=<id>` open Showings at `/`. `public/sitemap.xml` lists the three
 addresses. Plain JavaScript, no framework; it reads `data.json` once.
 
+Every cinema and every film now showing also has its own address (B91):
+`/cinema/<slug>` (the slug in `venues.yaml`) and `/film/<title-and-year>` (made by
+`slugs.py`, kept from night to night). Each is the same page in that state: a
+cinema's page is Showings with that cinema in Filters, a film's page Showings with
+that film in Filters and its row open. They are written at publish time by
+`python -m scripts.pages` (into `public/cinema/` and `public/film/`, not kept in the
+repository), together with `sitemap.xml`; `public/robots.txt` points search engines
+to it. To see them locally: `make stamp`, put a `data.json` and `films.json` in
+`public/`, run `python -m scripts.stamp_films` and `python -m scripts.pages`.
+
 The page is full of notes that explain it to us (comments). Visitors don't get them:
 the last step of the Publish and nightly jobs, `python -m scripts.views --trim`, leaves
 them out of the three copies it publishes (B88, `scripts/trim.py`), which makes the

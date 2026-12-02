@@ -134,6 +134,9 @@ jobs:
           pip install playwright==1.65.2
           python -m scripts.stamp
           python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
+          # A page per cinema and per film (B91): before the trimming, which removes the
+          # markers they are written between. If it fails the site publishes without them.
+          python -m scripts.pages --trim || echo "::warning::Published without the cinema and film pages"
           python -m scripts.views --trim # /map and /about, with its films (B86); notes left out (B88)
 
       - name: Save lookup cache
@@ -158,6 +161,7 @@ jobs:
           {"run_id": ${{ github.run_id }}, "run_number": ${{ github.run_number }}, "event": "${{ github.event_name }}", "started_by": "${{ github.event.inputs.started_by }}", "created": "$(date -u +%FT%TZ)"}
           JSON
           [ -f cache/night-report.json ] && cp cache/night-report.json night/ || true
+          [ -f cache/pages-report.json ] && cp cache/pages-report.json night/ || true
           python -c "import json; r = json.load(open('night/night-report.json')); print('failed=' + ' '.join(n for n, i in r['scrapers'].items() if i.get('error') and n != 'manual'))" >> "$GITHUB_OUTPUT" || true
       - uses: actions/upload-artifact@v4
         continue-on-error: true

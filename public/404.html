@@ -11,6 +11,9 @@
     const name = location.pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
     const to = { map: "/map", maps: "/map", about: "/about", showings: "/", index: "/" }[name];
     if (to) location.replace(to + location.search + location.hash);
+    // A cinema's or film's address with a slash at the end: its own page (B91).
+    const own = /^(cinema|film)\/[a-z0-9-]+$/.exec(name);
+    if (own && location.pathname !== "/" + name) location.replace("/" + name + location.search);
   })();
 </script>
 <title>Page not found | Sydney Cinema Guide</title>
@@ -29,8 +32,15 @@
 </header>
 <main class="about">
   <div class="about-copy">
-    <p>That page doesn't exist. <a href="/">Go to Showings</a></p>
+    <p id="not-found">That page doesn't exist. <a href="/">Go to Showings</a></p>
   </div>
 </main>
+<script>
+  // A film that has finished, or a film or cinema address we don't have (B91).
+  if (/^\/(film|cinema)\//.test(location.pathname)) {
+    document.getElementById("not-found").firstChild.textContent = "This isn't showing in Sydney right now. ";
+    document.title = "Not showing | Sydney Cinema Guide";
+  }
+</script>
 </body>
 </html>

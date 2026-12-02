@@ -60,6 +60,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 import health
+import slugs
 from enrich import normalise, search_terms
 from models import SYDNEY_TZ, Showing
 
@@ -586,6 +587,8 @@ if __name__ == "__main__":
         {i: {"slug": f.slug, "rating": f.rating, "count": f.count} for i, f in found.items()},
     )
     data["region_lgas"] = load_regions()
+    # Film addresses (B91): last night's slug kept, a newcomer's made once.
+    slugs.assign(data["films"], (previous or {}).get("films"))
     data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(datafile.compact(data))  # the lean data.json (B81; datafile.py)
     night_report["generated_at"] = data["generated_at"]

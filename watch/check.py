@@ -286,6 +286,33 @@ def reading_problem(status: dict, now: datetime) -> Problem | None:
     )
 
 
+def pages_problem(data: dict, pages: dict | None) -> Problem | None:
+    """The cinema and film pages (B91): written tonight, one for each?"""
+    if pages is None:
+        return None  # a run from before B91, or an offline check
+    films = len({row["film"] for row in data["showings"]})
+    cinemas = len(data.get("cinemas", []))
+    if not pages.get("error") and (pages.get("cinemas"), pages.get("films")) == (cinemas, films):
+        return None
+    got = (
+        "none"
+        if pages.get("error")
+        else f"{pages.get('cinemas')} cinemas and {pages.get('films')} films"
+    )
+    return Problem(
+        key="pages",
+        family="night",
+        title="Cinema and film pages: not all written tonight",
+        wrong=f"Tonight's data has {cinemas} cinemas and {films} films; pages were written "
+        f"for {got}.",
+        visitors="Showings, Map and About as usual. A search result or shared link to a "
+        'missing cinema or film page lands on "This isn\'t showing in Sydney right now".',
+        cause=pages.get("error") or "Some pages were not drawn (scripts/pages.py).",
+        fix='Look at the run\'s "Write the first films into the page" step; '
+        "`python -m scripts.pages` runs it locally.",
+    )
+
+
 def decisions_problem(unknown: list[dict], names: dict) -> Problem | None:
     if not unknown:
         return None
@@ -384,6 +411,9 @@ def run_checks(
             )
         )
 
+    pages = pages_problem(data, report.get("pages"))
+    if pages:
+        problems.append(pages)
     problems += manual_problems(today)
     reading = reading_problem(report.get("reading", {}), now)
     if reading:
@@ -428,6 +458,8 @@ def main(argv: list[str]) -> int:
     offline = "--offline" in argv
     now = datetime.now(SYDNEY)
     data, report = load(night)
+    if (night / "pages-report.json").exists():
+        report["pages"] = json.loads((night / "pages-report.json").read_text())
     today = date.fromisoformat(data["today"])
     names = venue_names(data)
     groups = sorted({g for v in names if (g := group_of(v))})

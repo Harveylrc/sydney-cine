@@ -223,3 +223,14 @@ def test_a_site_unreadable_one_night_is_not_a_message_two_nights_is():
     assert not [p for p in problems if p.key == "reader:palace"]
     problems = run_checks(data, {}, theirs, failed, NOW, failed_last_night={"palace"})[0]
     assert [p for p in problems if p.key == "reader:palace"]
+
+
+def test_pages_not_all_written_is_a_message():
+    data, theirs = real()
+    films = len({r["film"] for r in data["showings"]})
+    cinemas = len(data["cinemas"])
+    fine = {"pages": {"cinemas": cinemas, "films": films, "error": None}}
+    assert check(data, theirs, fine)[0] == []
+    broken = {"pages": {"error": "TimeoutError: page.goto"}}
+    p = only(check(data, theirs, broken)[0], "pages")
+    assert "TimeoutError" in p.cause and "pages were written for none" in p.wrong
