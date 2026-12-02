@@ -43,3 +43,10 @@ def test_timed_runs():
         assert not decide(event, by, at("2026-07-02T02:07"), stale)[0]
         # The live file can't be read: run.
         assert decide(event, by, at("2026-12-02T03:07"), None)[0]
+
+
+def test_a_second_timer_while_a_run_is_going_does_nothing():
+    stale = at("2026-12-01T03:05")
+    assert not decide("schedule", "", at("2026-12-02T03:07"), stale, others=1)[0]
+    assert not decide("workflow_dispatch", "timer", at("2026-12-02T03:07"), stale, others=1)[0]
+    assert decide("workflow_dispatch", "", at("2026-12-02T03:07"), stale, others=1)[0]  # by hand

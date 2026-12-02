@@ -198,3 +198,28 @@ def test_next_week_published_after_we_read_is_not_a_fault():
         r for r in data["showings"] if not (r["venue"] == "roseville" and r["start"][:10] >= last)
     ]
     assert check(data, theirs)[0] == []
+
+
+@pytest.mark.parametrize(
+    ("venue", "name", "keep_days"),
+    [("event-george-street", "Event George Street", 2), ("hoyts-broadway", "Hoyts Broadway", 1)],
+)
+def test_a_scraper_that_loses_its_later_days(venue, name, keep_days):
+    """Only today (and tomorrow) left, as when Event's next-week page fails: our
+    coverage shrank against last night, so the days we lost are compared."""
+    data, theirs = real()
+    cut = (date(2026, 12, 2) + timedelta(days=keep_days)).isoformat()
+    data["showings"] = [r for r in data["showings"] if r["venue"] != venue or r["start"][:10] < cut]
+    tonight = max(r["start"][:10] for r in data["showings"] if r["venue"] == venue)
+    report = {"last_day": {venue: {"tonight": tonight, "before": "2026-12-15"}}}
+    p = only(check(data, theirs, report)[0], f"venue:{venue}")
+    assert name in p.title and "part of" in p.title
+
+
+def test_a_site_unreadable_one_night_is_not_a_message_two_nights_is():
+    data, theirs = real()
+    failed = {"palace": "ConnectionError: timed out"}
+    problems = run_checks(data, {}, theirs, failed, NOW, failed_last_night=set())[0]
+    assert not [p for p in problems if p.key == "reader:palace"]
+    problems = run_checks(data, {}, theirs, failed, NOW, failed_last_night={"palace"})[0]
+    assert [p for p in problems if p.key == "reader:palace"]

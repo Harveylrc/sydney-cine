@@ -107,13 +107,15 @@ def _shifted(s: Session, minutes: int = 0, days: int = 0) -> tuple[str, str]:
     return at.date().isoformat(), at.strftime("%H:%M")
 
 
-def compare(ours: list[Session], theirs: Theirs, today: date) -> Result:
+def compare(ours: list[Session], theirs: Theirs, today: date, shrank: bool = False) -> Result:
     window = {(today + timedelta(days=i)).isoformat() for i in range(WINDOW)}
     days = sorted(window & theirs.days)
     # Next week arriving: days after our last session there, which the cinema has
-    # published since (or we read before it did), are not compared.
+    # published since (or we read before it did), are not compared. Unless our own
+    # coverage shrank against last night (shrank): then those days are exactly what
+    # a broken scraper lost, and they are compared.
     ours_days = [s.day for s in ours if s.day in window]
-    if ours_days:
+    if ours_days and not shrank:
         days = [d for d in days if d <= max(ours_days)]
     their_w = [s for s in theirs.sessions if s.day in days]
 

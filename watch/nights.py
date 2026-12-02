@@ -102,7 +102,12 @@ def save(source: Path, cwd: Path = ROOT, push: bool = True) -> str:
                 cwd=work,
             )
             if push:
-                git("push", "--quiet", "origin", f"{BRANCH}:{BRANCH}", cwd=work)
+                try:
+                    git("push", "--quiet", "origin", f"{BRANCH}:{BRANCH}", cwd=work)
+                except RuntimeError:  # another run kept a night meanwhile: on top of it
+                    git("fetch", "--quiet", "origin", BRANCH, cwd=work)
+                    git("rebase", "--quiet", f"origin/{BRANCH}", cwd=work)
+                    git("push", "--quiet", "origin", f"{BRANCH}:{BRANCH}", cwd=work)
         finally:
             git("worktree", "remove", "--force", str(work), cwd=cwd, check=False)
     return folder

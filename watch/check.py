@@ -130,7 +130,11 @@ def open_venues(data: dict) -> list[str]:
 
 
 def compare_all(
-    data: dict, theirs: dict[str, Theirs], today: date, now: datetime | None = None
+    data: dict,
+    theirs: dict[str, Theirs],
+    today: date,
+    now: datetime | None = None,
+    last_day: dict | None = None,
 ) -> dict[str, Result]:
     """Sessions that have already started are left out on both sides (cinema pages
     drop them; at 3 am there are none)."""
@@ -150,7 +154,9 @@ def compare_all(
                 t.films,
                 t.source,
             )
-        out[venue] = compare(ours, t, today)
+        seen = (last_day or {}).get(venue, {})
+        shrank = bool(seen.get("before")) and seen.get("tonight", "") < seen["before"]
+        out[venue] = compare(ours, t, today, shrank=shrank)
     return out
 
 
@@ -311,7 +317,12 @@ def stale_problem(data: dict, now: datetime) -> Problem | None:
 
 
 def run_checks(
-    data: dict, report: dict, theirs: dict, failed_readers: dict, now: datetime
+    data: dict,
+    report: dict,
+    theirs: dict,
+    failed_readers: dict,
+    now: datetime,
+    failed_last_night: set[str] | None = None,
 ) -> tuple[list[Problem], dict[str, Result]]:
     today = date.fromisoformat(data["today"])
     names = venue_names(data)
@@ -332,7 +343,7 @@ def run_checks(
             venues = []
         problems.append(scraper_problem(name, info, venues, names, health))
 
-    results = compare_all(data, theirs, today, now)
+    results = compare_all(data, theirs, today, now, report.get("last_day"))
     for venue, r in sorted(results.items()):
         if venue in broken_venues or venue not in names:
             continue
@@ -355,6 +366,10 @@ def run_checks(
         problems.append(problem)
 
     for group, error in sorted(failed_readers.items()):
+        # A site that couldn't be read one night is a hiccup; two nights running, a
+        # message (when last night is unknown, say so at once).
+        if failed_last_night is not None and group not in failed_last_night:
+            continue
         problems.append(
             Problem(
                 key=f"reader:{group}",
@@ -377,6 +392,17 @@ def run_checks(
     if decisions:
         problems.append(decisions)
     return problems, results
+
+
+def failed_last_night() -> set[str] | None:
+    """The sites the last kept night's check couldn't read (the nights branch)."""
+    try:
+        from watch import nights
+
+        kept = nights.nights()
+        return set(json.loads(nights.get(kept[-1], "check.json")).get("readers_failed", {}))
+    except Exception:
+        return None
 
 
 def table(results: dict[str, Result], names: dict, failed: dict) -> str:
@@ -409,7 +435,7 @@ def main(argv: list[str]) -> int:
         theirs, failed = {}, {}
     else:
         theirs, failed = read_theirs(groups, today, night / "pages")
-    problems, results = run_checks(data, report, theirs, failed, now)
+    problems, results = run_checks(data, report, theirs, failed, now, failed_last_night())
     if "--save-theirs" in argv:  # for test fixtures
         (night / "theirs.json").write_text(
             json.dumps(
