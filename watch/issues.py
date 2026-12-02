@@ -1,8 +1,8 @@
 """One message per problem, as a GitHub issue (B89; DECISIONS 2026-12-02 v3.4).
 
-GitHub emails the repository's owner about a new issue opened by the workflow's own
-token (github-actions[bot]); it never emails anyone about their own actions, which
-is why issues are not opened with Harvey's token. So:
+Issues are opened by the workflow's own token (github-actions[bot]), never with
+Harvey's: GitHub never emails anyone about their own actions. Each message mentions
+him (NOTIFY), so GitHub emails him even if he does not watch the repository. So:
 - a new problem opens one issue (one email);
 - while it lasts, each night edits that issue's text (no email): "still so on …";
 - when it is gone, a short comment says so and the issue closes (one email);
@@ -27,6 +27,9 @@ LABEL = "watch"
 REPO = os.environ.get("GITHUB_REPOSITORY", "Harveylrc/sydney-cine")
 API = "https://api.github.com"
 MARK = re.compile(r"<!-- watch key=(\S+) since=(\S+) family=(\S+) -->")
+# Mentioned in every message, so GitHub emails him whether or not he watches the
+# repository (it doesn't email anyone about their own actions, nor watchers only).
+NOTIFY = os.environ.get("WATCH_NOTIFY", "Harveylrc")
 
 
 @dataclass
@@ -56,6 +59,8 @@ def body(p: Problem, night: str) -> str:
     if p.details:
         parts.append(f"<details><summary>Details</summary>\n\n{p.details}\n\n</details>")
     parts += p.links
+    if NOTIFY:
+        parts.append(f"@{NOTIFY}")
     parts.append(f"<!-- watch key={p.key} since={p.since} family={p.family} -->")
     return "\n\n".join(parts)
 
