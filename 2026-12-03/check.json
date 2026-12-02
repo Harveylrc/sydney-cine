@@ -1,0 +1,1056 @@
+{
+ "checked_at": "2026-12-03T03:05:51+11:00",
+ "night": "2026-12-03",
+ "data_made": "2026-12-03T03:04:36+11:00",
+ "results": {
+  "event-bondi": {
+   "venue": "event-bondi",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 0,
+   "theirs_found": 0,
+   "ours": 0,
+   "ours_found": 0,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "too few sessions on the days both cover to judge",
+   "name": "Event Bondi"
+  },
+  "event-burwood": {
+   "venue": "event-burwood",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 402,
+   "theirs_found": 401,
+   "ours": 401,
+   "ours_found": 401,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Burwood"
+  },
+  "event-campbelltown": {
+   "venue": "event-campbelltown",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 322,
+   "theirs_found": 320,
+   "ours": 328,
+   "ours_found": 328,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "10:00",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    },
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Campbelltown"
+  },
+  "event-castle-hill": {
+   "venue": "event-castle-hill",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 195,
+   "theirs_found": 194,
+   "ours": 194,
+   "ours_found": 194,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Castle Hill"
+  },
+  "event-drive-in-blacktown": {
+   "venue": "event-drive-in-blacktown",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 12,
+   "theirs_found": 12,
+   "ours": 12,
+   "ours_found": 12,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Drive-In Blacktown"
+  },
+  "event-ed-square": {
+   "venue": "event-ed-square",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 186,
+   "theirs_found": 185,
+   "ours": 185,
+   "ours_found": 185,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Ed Square"
+  },
+  "event-george-street": {
+   "venue": "event-george-street",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 449,
+   "theirs_found": 448,
+   "ours": 457,
+   "ours_found": 457,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event George Street"
+  },
+  "event-hornsby": {
+   "venue": "event-hornsby",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 318,
+   "theirs_found": 317,
+   "ours": 317,
+   "ours_found": 317,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Hornsby"
+  },
+  "event-hurstville": {
+   "venue": "event-hurstville",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 246,
+   "theirs_found": 245,
+   "ours": 245,
+   "ours_found": 245,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:25",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Hurstville"
+  },
+  "event-imax-sydney": {
+   "venue": "event-imax-sydney",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 21,
+   "theirs_found": 21,
+   "ours": 21,
+   "ours_found": 21,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event IMAX Sydney"
+  },
+  "event-liverpool": {
+   "venue": "event-liverpool",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 172,
+   "theirs_found": 171,
+   "ours": 171,
+   "ours_found": 171,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Liverpool"
+  },
+  "event-macquarie": {
+   "venue": "event-macquarie",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 481,
+   "theirs_found": 480,
+   "ours": 490,
+   "ours_found": 490,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Macquarie"
+  },
+  "event-miranda": {
+   "venue": "event-miranda",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 261,
+   "theirs_found": 260,
+   "ours": 266,
+   "ours_found": 266,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Miranda"
+  },
+  "event-parramatta": {
+   "venue": "event-parramatta",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 307,
+   "theirs_found": 306,
+   "ours": 324,
+   "ours_found": 324,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Parramatta"
+  },
+  "event-top-ryde-city": {
+   "venue": "event-top-ryde-city",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 234,
+   "theirs_found": 233,
+   "ours": 233,
+   "ours_found": 233,
+   "missing": [
+    {
+     "day": "2026-12-05",
+     "time": "12:30",
+     "title": "Heated Rivalry: Season 1 Marathon"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Top Ryde City"
+  },
+  "glenbrook-cinema": {
+   "venue": "glenbrook-cinema",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 26,
+   "theirs_found": 26,
+   "ours": 26,
+   "ours_found": 26,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Glenbrook Cinema"
+  },
+  "golden-age": {
+   "venue": "golden-age",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 14,
+   "theirs_found": 14,
+   "ours": 14,
+   "ours_found": 14,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Golden Age"
+  },
+  "govindas": {
+   "venue": "govindas",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06"
+   ],
+   "theirs": 17,
+   "theirs_found": 17,
+   "ours": 17,
+   "ours_found": 17,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Govinda's Movie Room"
+  },
+  "hoyts-bankstown": {
+   "venue": "hoyts-bankstown",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 253,
+   "theirs_found": 253,
+   "ours": 253,
+   "ours_found": 253,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Bankstown"
+  },
+  "hoyts-blacktown": {
+   "venue": "hoyts-blacktown",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 300,
+   "theirs_found": 300,
+   "ours": 300,
+   "ours_found": 300,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Blacktown"
+  },
+  "hoyts-broadway": {
+   "venue": "hoyts-broadway",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 369,
+   "theirs_found": 369,
+   "ours": 369,
+   "ours_found": 369,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Broadway"
+  },
+  "hoyts-chatswood-mandarin": {
+   "venue": "hoyts-chatswood-mandarin",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 256,
+   "theirs_found": 256,
+   "ours": 256,
+   "ours_found": 256,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Chatswood Mandarin"
+  },
+  "hoyts-chatswood-westfield": {
+   "venue": "hoyts-chatswood-westfield",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 204,
+   "theirs_found": 204,
+   "ours": 204,
+   "ours_found": 204,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Chatswood Westfield"
+  },
+  "hoyts-cronulla": {
+   "venue": "hoyts-cronulla",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 208,
+   "theirs_found": 208,
+   "ours": 208,
+   "ours_found": 208,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Cronulla"
+  },
+  "hoyts-eastgardens": {
+   "venue": "hoyts-eastgardens",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 247,
+   "theirs_found": 247,
+   "ours": 247,
+   "ours_found": 247,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Eastgardens"
+  },
+  "hoyts-entertainment-quarter": {
+   "venue": "hoyts-entertainment-quarter",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 317,
+   "theirs_found": 317,
+   "ours": 317,
+   "ours_found": 317,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Entertainment Quarter"
+  },
+  "hoyts-mt-druitt": {
+   "venue": "hoyts-mt-druitt",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 250,
+   "theirs_found": 250,
+   "ours": 250,
+   "ours_found": 250,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Mt Druitt"
+  },
+  "hoyts-penrith": {
+   "venue": "hoyts-penrith",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 325,
+   "theirs_found": 325,
+   "ours": 325,
+   "ours_found": 325,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Penrith"
+  },
+  "hoyts-warringah-mall": {
+   "venue": "hoyts-warringah-mall",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 299,
+   "theirs_found": 299,
+   "ours": 299,
+   "ours_found": 299,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Warringah Mall"
+  },
+  "hoyts-wetherill-park": {
+   "venue": "hoyts-wetherill-park",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 341,
+   "theirs_found": 341,
+   "ours": 341,
+   "ours_found": 341,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Wetherill Park"
+  },
+  "mount-vic-flicks": {
+   "venue": "mount-vic-flicks",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 20,
+   "theirs_found": 20,
+   "ours": 20,
+   "ours_found": 20,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Mount Vic Flicks"
+  },
+  "orpheum": {
+   "venue": "orpheum",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 71,
+   "theirs_found": 71,
+   "ours": 71,
+   "ours_found": 71,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hayden Orpheum"
+  },
+  "palace-central": {
+   "venue": "palace-central",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 86,
+   "theirs_found": 86,
+   "ours": 86,
+   "ours_found": 86,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Central"
+  },
+  "palace-norton-street": {
+   "venue": "palace-norton-street",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 79,
+   "theirs_found": 79,
+   "ours": 79,
+   "ours_found": 79,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Norton Street"
+  },
+  "palace-moore-park": {
+   "venue": "palace-moore-park",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 12,
+   "theirs_found": 12,
+   "ours": 12,
+   "ours_found": 12,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Moore Park"
+  },
+  "reading-rhodes": {
+   "venue": "reading-rhodes",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 100,
+   "theirs_found": 100,
+   "ours": 100,
+   "ours_found": 100,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Reading Rhodes"
+  },
+  "reading-auburn": {
+   "venue": "reading-auburn",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 22,
+   "theirs_found": 22,
+   "ours": 22,
+   "ours_found": 22,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Reading Auburn"
+  },
+  "reading-rouse-hill": {
+   "venue": "reading-rouse-hill",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 97,
+   "theirs_found": 97,
+   "ours": 97,
+   "ours_found": 97,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Reading Rouse Hill"
+  },
+  "ritz-randwick": {
+   "venue": "ritz-randwick",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 31,
+   "theirs_found": 31,
+   "ours": 31,
+   "ours_found": 31,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Ritz Randwick"
+  },
+  "roseville": {
+   "venue": "roseville",
+   "days": [
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "theirs": 61,
+   "theirs_found": 61,
+   "ours": 61,
+   "ours_found": 61,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Roseville Cinemas"
+  }
+ },
+ "readers_failed": {},
+ "problems": [
+  {
+   "key": "decisions",
+   "family": "decisions",
+   "title": "Small decisions waiting (no hurry)",
+   "wrong": "9 session tag(s) we haven't decided on are left off the page (the sessions themselves are listed):\n\n- “Infinity Vision” at Hoyts Blacktown (4 sessions)\n- “Infinity Vision” at Hoyts Broadway (4 sessions)\n- “Infinity Vision” at Hoyts Chatswood Westfield (2 sessions)\n- “Infinity Vision” at Hoyts Eastgardens (4 sessions)\n- “Infinity Vision” at Hoyts Entertainment Quarter (6 sessions)\n- “Infinity Vision” at Hoyts Mt Druitt (2 sessions)\n- “Infinity Vision” at Hoyts Penrith (2 sessions)\n- “Infinity Vision” at Hoyts Wetherill Park (6 sessions)\n- “Sneak Peek” at Roseville Cinemas (1 sessions)",
+   "visitors": "Those sessions without that tag.",
+   "cause": "New wording at the cinemas.",
+   "fix": "When you have a minute, say for each one: show it (and how it should read) or drop it. This message is edited each night, never re-sent.",
+   "details": "",
+   "since": "",
+   "links": []
+  }
+ ]
+}
