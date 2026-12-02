@@ -638,3 +638,9 @@ def test_cinema_list_refuses_a_venue_without_map_details():
     }
     with pytest.raises(ValueError, match="suburb"):
         cinema_list(venues, [])
+
+
+def test_programme_labels_are_dropped():
+    """2026-12-02 (Harvey, issue #1): they name a programme, not how the film is shown."""
+    for tag in ("XMAS", "CULT", "SPECEVENT", "Advance Screening"):
+        assert tag_status(tag) == ("dropped", tag)
