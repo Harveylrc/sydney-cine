@@ -69,7 +69,7 @@ def cinema_head(c: dict, count: int) -> tuple[str, str]:
 
 def film_head(film: dict, sessions: int, cinemas: int) -> tuple[str, str]:
     year = f" ({film['year']})" if film.get("year") else ""
-    by = f", directed by {film['director']}" if film.get("director") else ""
+    by = f", directed by {film['director']}," if film.get("director") else ""
     return (
         f"{film['title']}{year} session times in Sydney{SUFFIX}",
         f"Where and when to see {film['title']}{year}{by} in Sydney: "

@@ -179,6 +179,9 @@ def test_the_written_rows_are_kept_on_arrival(built):
                 assert posters and all(posters), (path, posters)  # the written-in posters, kept
                 label = page.evaluate("() => document.getElementById('filters-label').textContent")
                 assert label == "Filters|1", path
+                # The tab's title, set by the page, is the one written into the file.
+                written = head((public / path.lstrip("/")).read_text(), r"<title>([^<]*)</title>")
+                assert page.title() == written, path
             browser.close()
     finally:
         server.shutdown()

@@ -2236,7 +2236,25 @@ body.map-page {
     if (pageStillSet()) return;
     pageState = null;
     delete listings.dataset.fullDay;
-    if (document.body.dataset.view === "showings") history.replaceState({ view: "showings", page: null }, "", "/");
+    if (document.body.dataset.view !== "showings") return;
+    history.replaceState({ view: "showings", page: null }, "", "/");
+    document.title = SHOWINGS_TITLE;
+  }
+  // The tab's title on a cinema's or film's page: as scripts/pages.py writes it
+  // into the published file (tests/test_pages.py checks they agree).
+  const SHOWINGS_TITLE = "Showings | Sydney Cinema Guide";
+  function pageTitle() {
+    if (!pageState) return null;
+    const suffix = " | Sydney Cinema Guide";
+    if (pageState.cinema) {
+      const c = (data.cinemas || []).find((x) => x.slug === pageState.cinema);
+      const name = pageCinemaName(pageState.cinema);
+      return c && !c.closed && listsSessions(pageState.cinema) ? `${name} session times${suffix}` : name + suffix;
+    }
+    const film = filmsById.get(pageState.film);
+    const year = film.year ? ` (${film.year})` : "";
+    const twins = data.films.filter((f) => f.title === film.title && f.year === film.year && byFilm.has(f.id));
+    return `${film.title}${year} session times in Sydney${twins.length > 1 ? ` (${film.slug})` : ""}${suffix}`;
   }
   function routePage() {
     if (!pageState) return null;
@@ -2301,6 +2319,7 @@ body.map-page {
     if (page && page.film && !film) {
       render();
       note("This film isn't showing in Sydney right now. ", el("a", { href: "/" }, "See what's showing"));
+      if (document.body.dataset.view === "showings") document.title = "Not showing | Sydney Cinema Guide";
       return;
     }
     render();
@@ -2314,15 +2333,18 @@ body.map-page {
         note(c.closed ? "Temporarily closed. " : "We can't list this cinema's sessions yet. ",
           el("a", { href: c.website, target: "_blank", rel: "noopener" }, "Visit the cinema's website"));
       }
+      if (document.body.dataset.view === "showings") document.title = pageTitle() || SHOWINGS_TITLE;
       return;
     }
     if (page && page.cinema && page.open) openFilm(page.open);
+    if (document.body.dataset.view === "showings") document.title = pageTitle() || SHOWINGS_TITLE;
   }
   // For the router (the one page, B62, B86): a link or Back/Forward to a page, and
   // where Showings is when the header comes back to it.
   window.sydneyShowings = {
     go: (page) => (data ? applyPage(page) : (window.sydneyArrival = { view: "showings", page })),
     follow: (page) => data && pageKey(page) !== pageKey(routePage()) && applyPage(page),
+    title: () => (data ? pageTitle() : undefined), // undefined: the data isn't in yet
     here: () => {
       const page = routePage();
       return { page, url: !page ? "/" : page.cinema ? `/cinema/${page.cinema}` : `/film/${page.film}` };
@@ -3543,7 +3565,10 @@ body.map-page {
     for (const name of Object.keys(VIEWS)) document.getElementById(`view-${name}`).hidden = name !== view;
     document.body.className = ["page-surface", VIEWS[view].page].filter(Boolean).join(" ");
     document.body.dataset.view = view;
-    document.title = VIEWS[view].title;
+    // Showings on a cinema's or film's page has that page's title (B91); before the
+    // data is in, the title written into the file stays.
+    const own = view === "showings" && window.sydneyShowings ? window.sydneyShowings.title() : null;
+    if (own !== undefined) document.title = own || VIEWS[view].title;
     for (const a of navLinks) {
       if (a.dataset.view === view) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
