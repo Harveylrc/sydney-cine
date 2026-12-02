@@ -11,11 +11,18 @@ Run after anything that changes public/index.html: `make stamp` does, and the
 Publish and nightly jobs run it again after the first films are written in
 (scripts/stamp_films.py). tests/test_views.py fails if the copies drift.
 
-    python -m scripts.views
+    python -m scripts.views          # the copies, notes and all (make stamp)
+    python -m scripts.views --trim   # the published copies: notes left out (B88)
+
+`--trim` also trims index.html, so it is run only as the last step of the Publish
+and nightly jobs, on the copy they publish, never on the source (scripts/trim.py).
 """
 
 import re
+import sys
 from pathlib import Path
+
+from scripts.trim import trim
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 SITE = "https://sydneycinema.com"
@@ -117,13 +124,16 @@ def page_for(html: str, view: str) -> str:
     return html
 
 
-def write(public: Path = PUBLIC) -> list[str]:
-    """Write map.html and about.html from index.html; index.html is set as Showings."""
+def write(public: Path = PUBLIC, trimmed: bool = False) -> list[str]:
+    """Write map.html and about.html from index.html; index.html is set as Showings.
+    trimmed: all three without our notes, for publishing (B88)."""
     index = public / "index.html"
     html = index.read_text()
     written = []
     for view, page in PAGES.items():
         out = page_for(html, view)
+        if trimmed:
+            out = trim(out)
         target = public / page["file"]
         if not target.exists() or target.read_text() != out:
             target.write_text(out)
@@ -132,5 +142,7 @@ def write(public: Path = PUBLIC) -> list[str]:
 
 
 if __name__ == "__main__":
-    changed = write()
-    print("pages written: " + (", ".join(changed) if changed else "none changed"))
+    trimmed = "--trim" in sys.argv[1:]
+    changed = write(trimmed=trimmed)
+    note = " (notes left out)" if trimmed else ""
+    print("pages written" + note + ": " + (", ".join(changed) if changed else "none changed"))
