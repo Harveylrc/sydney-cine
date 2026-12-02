@@ -64,8 +64,9 @@ jobs:
         run: python -m scripts.stamp_films || echo "::warning::Published without the first films written in"
 
       # /map and /about are the same page (B86): written again now it has its films.
+      # The three published copies leave out our notes (B88); the repo keeps them.
       - name: Write the Map and About pages
-        run: python -m scripts.views
+        run: python -m scripts.views --trim
 
       - uses: actions/upload-pages-artifact@v3
         with:

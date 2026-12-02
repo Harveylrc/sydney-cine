@@ -26,15 +26,15 @@ first. Never edit those two by hand. Other spellings forward to the true address
 `/#cinema=<slug>&film=<id>` open Showings at `/`. `public/sitemap.xml` lists the three
 addresses. Plain JavaScript, no framework; it reads `data.json` once.
 
-What the page remembers (B87): on the device (localStorage), films per page and the
-Letterboxd connection; until the tab is closed (sessionStorage, `sydney-cine.list`),
-View, Sort, every filter and each view's page; never the view itself (the address
-decides), scroll or the map's position. The rule is `restoreList()` in the page's
-memory block, tested by `tests/test_memory.py`.
+The page is full of notes that explain it to us (comments). Visitors don't get them:
+the last step of the Publish and nightly jobs, `python -m scripts.views --trim`, leaves
+them out of the three copies it publishes (B88, `scripts/trim.py`), which makes the
+page about a third smaller. The files in the repo keep their notes; never run `--trim`
+on your own copy.
 
 - `public/site.css`: the one stylesheet; every colour and size is a variable in
   `:root`. After editing it run `make stamp`, which copies it into the page (B74) and writes
-  on the page's link so phones fetch the new copy.
+  the Map and About copies again.
 - `public/fonts/`: Inter, served from the site.
 - Map: MapLibre GL JS and the PMTiles reader in `public/vendor/`, and one map file
   of OpenStreetMap data, `map/sydney.pmtiles` (outside `public/`), cut by `scripts/build_map` and then into small tile files under `public/map-data/tiles/<build id>/` by `scripts/cut_tiles.py` (B77)
