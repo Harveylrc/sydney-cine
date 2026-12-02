@@ -191,21 +191,24 @@ def png_pixels(data: bytes) -> tuple[int, list[bytes]]:
 
 
 def test_favicon_is_the_projected_screen():
-    """B65 (DECISIONS v3 (13)): favicon.svg is design/v3/favicon-screen.svg exactly, a
-    #F8D748 screen at an angle on #F5F5F4; the three PNGs are renders of it, linked
-    with ?v=7."""
+    """B65, B90 (DECISIONS v3 (14)): favicon.svg is design/v3/favicon-screen.svg
+    exactly, a white #FFFFFF screen at an angle on a #F8D748 square; the three PNGs are
+    renders of it, linked with ?v=8."""
     import struct
 
     svg = (PUBLIC / "favicon.svg").read_bytes()
     assert svg == (PUBLIC.parent / "design" / "v3" / "favicon-screen.svg").read_bytes()
     assert svg == (
         b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-        b'<rect width="32" height="32" fill="#F5F5F4"/>'
-        b'<path d="M4 12Q16 5.8 28 2L28 29Q16 28.1 4 24Z" fill="#F8D748"/></svg>'
+        b'<rect width="32" height="32" fill="#F8D748"/>'
+        b'<path d="M4 12Q16 5.8 28 2L28 29Q16 28.1 4 24Z" fill="#FFFFFF"/></svg>'
     )
-    grey, yellow = (0xF5, 0xF5, 0xF4), (0xF8, 0xD7, 0x48)
-    # Points in the SVG's 32-unit square, and the colour each must be.
-    probes = {(0.5, 0.5): grey, (16, 16): yellow, (5, 10): grey, (27.5, 3): yellow, (30, 16): grey}
+    yellow, white = (0xF8, 0xD7, 0x48), (0xFF, 0xFF, 0xFF)
+    # Points in the SVG's 32-unit square, and the colour each must be (the B65 probes:
+    # yellow where it was grey, white where it was yellow).
+    probes = {
+        (0.5, 0.5): yellow, (16, 16): white, (5, 10): yellow, (27.5, 3): white, (30, 16): yellow
+    }  # fmt: skip
     for n in (32, 180, 512):
         png = (PUBLIC / f"favicon-{n}.png").read_bytes()
         assert png[:8] == b"\x89PNG\r\n\x1a\n"
@@ -214,8 +217,19 @@ def test_favicon_is_the_projected_screen():
         for (x, y), colour in probes.items():
             px, py = min(n - 1, int(x * n / 32)), min(n - 1, int(y * n / 32))
             assert tuple(rows[py][px * channels : px * channels + 3]) == colour, (n, x, y)
-    assert HTML.count("png?v=7") == 3
-    assert "png?v=6" not in HTML
+    assert HTML.count("png?v=8") == 3
+    assert "png?v=7" not in HTML
+    for n in (32, 180, 512):
+        assert (PUBLIC / f"favicon-{n}.png").stat().st_size < 6000
+    instagram = PUBLIC.parent / "design" / "social" / "instagram-profile.svg"
+    assert instagram.read_bytes() == (
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        b'<rect width="32" height="32" fill="#F8D748"/>'
+        b'<path d="M7.36 13.48Q16 9.02 24.64 6.28L24.64 25.72Q16 25.07 7.36 22.12Z" '
+        b'fill="#FFFFFF"/></svg>'
+    )
+    for page in PUBLIC.rglob("*.html"):
+        assert "instagram" not in page.read_text(), page
 
 
 def test_filters_fields_and_drop_downs():
