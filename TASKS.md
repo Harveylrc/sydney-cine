@@ -340,7 +340,7 @@ Still one page with instant switching between views; these tasks change what the
 
 ## Brief 1 Keeping it right (Harvey, 2026-12-02; SPEC "Keeping it right"; rules in DECISIONS 2026-12-02 v3.4)
 
-- [ ] **B89 Keeping it right.** A brief, not a list of steps.
+- [ ] **B89 Keeping it right.** A brief, not a list of steps. **Built 2 Dec (LOG); not ticked until the coming nights show fresh data before 5 am three nights running and the Worker has its token (DECISIONS Open).**
   **Why (planner, Wed 2 Dec 11:30 am):** the nightly run is late and nobody knew (live data made 5:29 pm Tue; run #176, due 16:00 UTC, started 06:26 UTC; Wednesday's 3 am run had not started 8 hours on). Broken cinemas are found by accident (Roseville, late November). Warnings (failed scrapers, venue health, unknown tags) appear only on the run's own page. Nothing compares us with the cinemas: a cinema with a third of its sessions, or every time an hour out, passes. Two quiet expiries: `cache/reading-latest.json` is from 19 Oct; `manual/sydney-cinematheque.yaml` ends 20 Dec. No history: each night replaces the last.
   **Outcome:** every morning the page holds last night's sessions for every cinema we cover, matching what the cinemas show. When that stops being true Harvey gets one plain message (which cinema, since when, what visitors see meanwhile, likely cause, proposed fix). On a good night he hears nothing. Every night's data is kept.
   **Done when** (each proved, evidence in LOG):
