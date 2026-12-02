@@ -360,7 +360,7 @@ Still one page with instant switching between views; these tasks change what the
 
 ## v3.5 Pages a search can land on (Harvey, 2026-12-02; SPEC "Pages per cinema and per film"; rules in DECISIONS 2026-12-02 v3.5) — B90 first, then B91
 
-- [ ] **B90 Favicon, white screen on yellow.** (DECISIONS 2026-12-02 v3 (14)) A look-only change on its own branch; the artwork is Harvey's, used exactly as written.
+- [x] **B90 Favicon, white screen on yellow.** (DECISIONS 2026-12-02 v3 (14)) A look-only change on its own branch; the artwork is Harvey's, used exactly as written.
   **Build:** `design/v3/favicon-screen.svg` and `public/favicon.svg` become the new artwork byte for byte (white `#FFFFFF` screen on a yellow `#F8D748` square, the B65 shape unchanged); fresh `favicon-32.png`, `favicon-180.png`, `favicon-512.png`; every page that links an icon links it with `?v=8` (`/`, `/map`, `/about`, the 404 page, the new cinema and film pages); `og:image` still `favicon-512.png`. `design/social/instagram-profile.svg` is the Instagram artwork byte for byte; nothing under `public/` uses it.
   **Done when:** the files match byte for byte; the B65 test expects yellow where it expected grey and white where it expected yellow, at the same probe points, and passes; the PNGs stay under 6 KB each; nothing else a visitor sees changes; `make check`; after publishing, the three live PNGs with `?v=8` return the new picture.
   **Harvey checks:** (1) The tab, light and dark: does the yellow square read as ours at a glance? (2) Add the site to your home screen and send yourself the link: the picture is the new mark (phones and apps may keep the old one for a day or so).
