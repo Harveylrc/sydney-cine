@@ -116,6 +116,8 @@ DROPPED_TAGS = frozenset(
         "Cinema Event Tickets", "RomCom", "Cronenberg", "DOC", "FFFA", "30th anniversary",
         "Event Junior", "JUNIOR", "Bring Your Baby", "BYOBaby", "Q&A", "Accessible",
         "Audio Description", "Closed Captions",
+        # Programme names, not how the film is shown (Harvey, 2026-12-02; issue #1).
+        "XMAS", "CULT", "SPECEVENT", "Advance Screening",
     }
 )  # fmt: skip
 
