@@ -237,3 +237,7 @@ worker/.wrangler/
 
 # First-seen history, kept out of data.json (B81)
 public/seen.json
+
+# Pages per cinema and per film, written at publish time (B91, scripts/pages.py)
+public/cinema/
+public/film/

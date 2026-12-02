@@ -928,6 +928,11 @@ body.page-surface {
   padding: 0;
   list-style: none;
 }
+/* A film's own page (B91): all of the day's times, no scrolling inside the box. */
+#listings[data-full-day] .sessions {
+  max-height: none;
+  overflow-y: visible;
+}
 .sessions::-webkit-scrollbar {
   display: none;
 }

@@ -16,7 +16,7 @@ not in SPEC.md, do not build it.
   in `design/perf-2026-12.md` worse needs saying before it is merged.
 - Frontend (v3, DECISIONS 2026-11-28 v3 (10)): one page, `public/index.html`, with
   three views (Showings at `/`, Map at `/map`, About at `/about`; `scripts/views.py`
-  writes the page out as `map.html` and `about.html`, never edit those, B86) and `public/site.css` (copied into the page by
+  writes the page out as `map.html` and `about.html`, never edit those, B86), plus a page per cinema and per film at `/cinema/<slug>` and `/film/<slug>`, written at publish time by `scripts/pages.py` (never kept in git, B91) and `public/site.css` (copied into the page by
   `make stamp`, B74). Vanilla JS that loads `data.json` and filters client-side. No
   framework, no build step beyond that copy and the nightly stamping of the first
   ten films (B76).

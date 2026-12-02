@@ -98,8 +98,14 @@ CASES = [
     ("/", "#about", "about", "/about"),
     ("/", "#showings", "showings", "/"),
     ("/", "#film=tmdb-1", "showings", "/#film=tmdb-1"),
-    ("/", "#cinema=ritz&film=tmdb-1", "showings", "/#cinema=ritz&film=tmdb-1"),
-    ("/map", "#cinema=ritz", "showings", "/#cinema=ritz"),
+    ("/", "#cinema=ritz&film=tmdb-1", "showings", "/cinema/ritz"),
+    ("/map", "#cinema=ritz", "showings", "/cinema/ritz"),
+    ("/cinema/ritz-randwick", "", "showings", "/cinema/ritz-randwick"),
+    ("/cinema/ritz-randwick/", "", "showings", "/cinema/ritz-randwick"),
+    ("/cinema/ritz-randwick.html", "", "showings", "/cinema/ritz-randwick"),
+    ("/cinema/ritz-randwick", "#film=tmdb-1", "showings", "/cinema/ritz-randwick"),
+    ("/film/wild-horse-nine-2026", "", "showings", "/film/wild-horse-nine-2026"),
+    ("/film/wild-horse-nine-2026", "#map", "showings", "/film/wild-horse-nine-2026"),
     ("/about", "#film=tmdb-1", "showings", "/#film=tmdb-1"),
     ("/about", "#map", "map", "/map"),
     ("/map", "#nothing", "map", "/map"),
@@ -120,3 +126,11 @@ def test_route_sends_every_spelling_to_its_true_address():
     got = json.loads(out.stdout)
     for (path, hash_, view, url), result in zip(CASES, got, strict=True):
         assert (result["view"], result["url"]) == (view, url), (path, hash_)
+    pages = {(c[0], c[1]): r["page"] for c, r in zip(CASES, got, strict=True)}
+    assert pages[("/cinema/ritz-randwick", "#film=tmdb-1")] == {
+        "cinema": "ritz-randwick",
+        "open": "tmdb-1",
+    }
+    assert pages[("/film/wild-horse-nine-2026", "")] == {"film": "wild-horse-nine-2026"}
+    assert pages[("/", "#film=tmdb-1")] == {"filmId": "tmdb-1"}
+    assert pages[("/map", "")] is None

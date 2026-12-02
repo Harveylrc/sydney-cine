@@ -51,6 +51,41 @@
   // into the page (B76) is not shown first; the router clears this once it has shown
   // the right view and put the true address (/map, /about) in the bar (B86).
   if (/^#(maps?|about)$/.test(location.hash)) document.documentElement.dataset.arrive = "other";
+
+  // route:start — which view an address shows, and its one true address (B86, B91).
+  // tests/test_views.py runs this block in node.
+  // /map and /about (also /map.html, /maps, a trailing slash) name their view;
+  // /cinema/<slug> and /film/<slug> are Showings set for that cinema or film (B91);
+  // anything else is Showings. Old links: #map and #maps are the Map, #about About,
+  // #showings Showings; #cinema=<slug> goes to /cinema/<slug> (with &film=<id>, that
+  // film opens there); #film=<id> waits for the data to name the film's address.
+  function route(pathname, hash) {
+    const name = pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
+    const h = hash.replace(/^#/, "");
+    const params = new URLSearchParams(h);
+    const own = /^(cinema|film)\/([a-z0-9-]+)$/.exec(name);
+    if (own) {
+      const page = { [own[1]]: own[2] };
+      if (own[1] === "cinema" && params.get("film")) page.open = params.get("film");
+      return { view: "showings", url: `/${own[1]}/${own[2]}`, page };
+    }
+    if (params.get("cinema")) {
+      const page = { cinema: params.get("cinema") };
+      if (params.get("film")) page.open = params.get("film");
+      return { view: "showings", url: `/cinema/${encodeURIComponent(page.cinema)}`, page };
+    }
+    if (params.get("film")) return { view: "showings", url: "/#" + h, page: { filmId: params.get("film") } };
+    const old = { map: "map", maps: "map", about: "about", showings: "showings" }[h];
+    const view = old || { map: "map", maps: "map", about: "about" }[name] || "showings";
+    return { view, url: { showings: "/", map: "/map", about: "/about" }[view], page: null };
+  }
+  // route:end
+  // Arrival: the bar shows the true address at once (a ?… search is kept), and the
+  // page this address names is remembered with it, for Back and Forward.
+  window.sydneyRoute = route;
+  window.sydneyArrival = route(location.pathname, location.hash);
+  history.replaceState({ view: sydneyArrival.view, page: sydneyArrival.page }, "",
+    sydneyArrival.url.replace(/^[^#]*/, (path) => path + location.search));
 </script>
 <title>Map | Sydney Cinema Guide</title>
 <meta name="description" content="A map of every cinema in Sydney and what each one is showing this week.">
@@ -1003,6 +1038,11 @@ body.page-surface {
   padding: 0;
   list-style: none;
 }
+/* A film's own page (B91): all of the day's times, no scrolling inside the box. */
+#listings[data-full-day] .sessions {
+  max-height: none;
+  overflow-y: visible;
+}
 .sessions::-webkit-scrollbar {
   display: none;
 }
@@ -1752,6 +1792,10 @@ body.map-page {
   let unfiltered = new Map(); // view -> film id -> all its showings in that view, for ranking
   let byFilm = new Map(); // film id -> all its showings in start order, for its times box
   let view = "week"; // "week": the next 7 days; "all": all showings (B24)
+  // A cinema's or a film's own page (B91; DECISIONS v3.5): { cinema: slug } or
+  // { film: id }, while the page's own cinema or film is still in Filters.
+  let pageState = null;
+  let openOnShow = null; // a film opened as its page is drawn, so the drawing matches
 
   // Element helper: text is always set as text, never parsed as HTML.
   function el(tag, attrs = {}, ...children) {
@@ -1857,7 +1901,10 @@ body.map-page {
   }
 
   function matches(s, film, f) {
-    if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
+    const own = pageState && pageState.film && filmsById.get(pageState.film);
+    if (own && f.film === fold(own.title)) {
+      if (s.film !== own.id) return false; // a film's page: that one film
+    } else if (f.film && !fold(film.title).includes(f.film) && !fold(s.title).includes(f.film)) return false;
     if (f.director && !fold(film.director).includes(f.director)) return false;
     if (f.cinema && !cinemaMatches(s.venue, f.cinema)) return false;
     if (f.rating && !ratingAtLeast(film.rating, f.rating)) return false; // no rating: left out
@@ -1959,9 +2006,8 @@ body.map-page {
       wrap.classList.toggle("open", open);
       if (open) openRow = { id: film.id, close: () => setOpen(false), button };
       else if (openRow && openRow.id === film.id) openRow = null;
-      // The address names the film that is open, so it can be shared; no history entry.
-      if (open) writeHash(film.id);
-      else if (hashFilm() === film.id) writeHash(null);
+      // Opening a row leaves the address alone (B91): a film's own page is its address,
+      // and a refresh starts clean.
     }
     wrap.open = () => setOpen(true);
     button.addEventListener("click", () => setOpen(button.getAttribute("aria-expanded") !== "true"));
@@ -2066,9 +2112,14 @@ body.map-page {
       // The dot and the sentence go together (Harvey, 2026-11-28): neither shows on
       // a day showDayNote() rules out.
       const dotted = isPartial(d) && !byDay.get(d).every((s) => PLANNED_AHEAD.has(s.type)) && showDayNote(d, firstDay);
-      const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}` });
-      if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
-      panel.append(sessionList(byDay.get(d)));
+      // A day's sessions are put in when its tab is first shown (B91: a busy film's
+      // page carries its first day, not two weeks of times).
+      const panel = el("div", { role: "tabpanel", id: `${id}-day-${i}`, "aria-labelledby": `${id}-tab-${i}`, hidden: "" });
+      panel.fill = () => {
+        if (panel.firstChild) return;
+        if (dotted) panel.append(el("p", { class: "note", text: PARTIAL_NOTE }));
+        panel.append(sessionList(byDay.get(d)));
+      };
       panels.append(panel);
       const tab = el("button", { type: "button", role: "tab", id: `${id}-tab-${i}`, "aria-controls": `${id}-day-${i}` }, shortDay(d));
       if (dotted) {
@@ -2080,6 +2131,7 @@ body.map-page {
       return tab;
     });
     function select(i, focus = false) {
+      panels.children[i].fill();
       buttons.forEach((b, j) => {
         b.setAttribute("aria-selected", String(i === j));
         b.tabIndex = i === j ? 0 : -1;
@@ -2157,36 +2209,43 @@ body.map-page {
   }
   // note:end
 
-  // The address can name a cinema, a film, or both (B48; DECISIONS v3 (9d)):
-  // #cinema=<slug>, #film=<id>, #cinema=<slug>&film=<id>.
-  function parseHash() {
-    const params = new URLSearchParams(location.hash.slice(1));
-    return { cinema: params.get("cinema"), film: params.get("film") };
+  // A cinema's or film's own page (B91; DECISIONS v3.5). Arriving at its address,
+  // or following a link to it, sets its starting state: its cinema (Filters | 1), or
+  // its film in the Film field with its row open and the whole day of times shown;
+  // View and Sort at their defaults; nothing else. Changing other filters keeps the
+  // address; taking the page's own cinema or film out of Filters makes it /.
+  const pageCinemaName = (slug) => (data.venues[slug] && data.venues[slug].name)
+    || ((data.cinemas || []).find((c) => c.slug === slug) || {}).name || slug;
+  const listsSessions = (slug) => data.showings.some((s) => s.venue === slug);
+  function resetFilters() {
+    form.reset();
+    setRating(null, false);
+    setWatchlistOn(false, false); // off, but still connected
+    selectedDays.clear();
+    selectedRegions.clear();
+    syncRegionButtons();
   }
-  const hashFilm = () => parseHash().film;
-  const knownCinema = (slug) => Boolean(slug && data && Object.hasOwn(data.venues, slug));
-  // Opening a row writes #film=, keeping a cinema= already there while that cinema
-  // is still the Cinema filter.
-  function writeHash(id) {
-    const { cinema } = parseHash();
-    const keep = knownCinema(cinema) && form.elements.cinema.value.trim() === venueName(cinema);
-    const parts = [];
-    if (keep) parts.push("cinema=" + encodeURIComponent(cinema));
-    if (id) parts.push("film=" + encodeURIComponent(id));
-    // history.state keeps the view this entry belongs to (B62).
-    history.replaceState(history.state, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
+  function pageStillSet() {
+    if (!pageState) return true;
+    const f = form.elements;
+    if (pageState.cinema) return fold(f.cinema.value.trim()) === fold(pageCinemaName(pageState.cinema));
+    const film = filmsById.get(pageState.film);
+    return Boolean(film) && fold(f.film.value.trim()) === fold(film.title);
   }
-
-  // On arrival and whenever the address changes: a known cinema's slug sets the
-  // Cinema filter (an unknown one is ignored); then a film's row opens, turning to
-  // the page it is on; a film not in the next 7 days (under that filter) is looked
-  // for in All showings.
-  function openFromHash() {
-    const { cinema, film: id } = parseHash();
-    if (knownCinema(cinema)) {
-      form.elements.cinema.value = venueName(cinema);
-      render();
-    }
+  function leavePageIfGone() {
+    if (pageStillSet()) return;
+    pageState = null;
+    delete listings.dataset.fullDay;
+    if (document.body.dataset.view === "showings") history.replaceState({ view: "showings", page: null }, "", "/");
+  }
+  function routePage() {
+    if (!pageState) return null;
+    if (pageState.cinema) return { cinema: pageState.cinema };
+    return { film: filmsById.get(pageState.film).slug };
+  }
+  const pageKey = (page) => (page ? JSON.stringify([page.cinema || null, page.film || null]) : "");
+  // A film's row, wherever it is in the list: its page turned to, or All showings.
+  function openFilm(id) {
     const find = () => {
       const at = id && pager ? pager.ordered.findIndex((o) => o.film.id === id) : -1;
       if (at < 0) return null;
@@ -2199,12 +2258,76 @@ body.map-page {
       row = find();
     }
     if (!row) return;
-    row.open();
+    if (!row.classList.contains("open")) row.open();
     row.scrollIntoView({ block: "start" });
   }
-  // In the one page (B62) the router calls this when a link or the address names a
-  // cinema or film.
-  window.sydneyShowings = { openFromHash: () => data && openFromHash() };
+  function note(...parts) {
+    listings.replaceChildren(boxTitle, el("p", { class: "empty" }, ...parts));
+  }
+  function applyPage(page) {
+    resetFilters();
+    sortField = "picks";
+    view = "week";
+    pageState = null;
+    openOnShow = null;
+    delete listings.dataset.fullDay;
+    let film = null;
+    if (page && page.filmId) {
+      // An old /#film=<id> link: the film's own address, once the data names it.
+      film = filmsById.get(page.filmId) || null;
+      if (film && film.slug) {
+        history.replaceState({ view: "showings", page: { film: film.slug } }, "", `/film/${film.slug}`);
+      } else {
+        refreshFields();
+        render();
+        openFilm(page.filmId); // no address for it (data from before B91): as before
+        return;
+      }
+    } else if (page && page.film) {
+      film = data.films.find((f) => f.slug === page.film) || null;
+    }
+    if (page && page.cinema) {
+      pageState = { cinema: page.cinema };
+      form.elements.cinema.value = pageCinemaName(page.cinema);
+    } else if (film) {
+      pageState = { film: film.id };
+      form.elements.film.value = film.title;
+      openOnShow = film.id;
+      listings.dataset.fullDay = "";
+      if (!(byFilm.get(film.id) || []).some((s) => inView(s, "week"))) view = "all";
+    }
+    populateDays();
+    refreshFields();
+    if (page && page.film && !film) {
+      render();
+      note("This film isn't showing in Sydney right now. ", el("a", { href: "/" }, "See what's showing"));
+      return;
+    }
+    render();
+    openOnShow = null;
+    if (page && page.cinema && !listsSessions(page.cinema)) {
+      // As its Map card says (B60): closed, or not one we can list.
+      const c = (data.cinemas || []).find((x) => x.slug === page.cinema);
+      if (!c) {
+        note("This cinema isn't showing in Sydney right now. ", el("a", { href: "/" }, "See what's showing"));
+      } else {
+        note(c.closed ? "Temporarily closed. " : "We can't list this cinema's sessions yet. ",
+          el("a", { href: c.website, target: "_blank", rel: "noopener" }, "Visit the cinema's website"));
+      }
+      return;
+    }
+    if (page && page.cinema && page.open) openFilm(page.open);
+  }
+  // For the router (the one page, B62, B86): a link or Back/Forward to a page, and
+  // where Showings is when the header comes back to it.
+  window.sydneyShowings = {
+    go: (page) => (data ? applyPage(page) : (window.sydneyArrival = { view: "showings", page })),
+    follow: (page) => data && pageKey(page) !== pageKey(routePage()) && applyPage(page),
+    here: () => {
+      const page = routePage();
+      return { page, url: !page ? "/" : page.cinema ? `/cinema/${page.cinema}` : `/film/${page.film}` };
+    },
+  };
 
 
   // Pagination (B26, B33; DECISIONS 2026-11-01 v2.1.1 (3)): `perPage` films at a time,
@@ -2258,6 +2381,7 @@ body.map-page {
       const shown = ordered.slice(from, from + perPage);
       openRow = null; // the open row, if any, leaves with its page
       const built = shown.map(({ film, showings }, i) => filmRow(film, showings, current === 1 ? i : null));
+      if (openOnShow) built.find((row) => row.dataset.film === openOnShow)?.open();
       const tapped = takeOver(built);
       rows.replaceChildren(...built);
       if (tapped) built.find((row) => row.dataset.film === tapped)?.open();
@@ -2279,6 +2403,7 @@ body.map-page {
   // keepPage: a view switch shows that view's page; anything else starts at page 1.
   function render(keepPage = false) {
     if (!keepPage) pageOf[view] = 1;
+    leavePageIfGone();
     const f = currentFilters();
     const films = new Map(); // film id -> its showings in the view, in start order
     let count = 0;
@@ -2502,12 +2627,7 @@ body.map-page {
   $("#filters-close").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-show").addEventListener("click", (e) => closeFilters(e.detail > 0 ? "mouse" : "keyboard"));
   $("#filters-clear").addEventListener("click", () => {
-    form.reset();
-    setRating(null, false);
-    setWatchlistOn(false, false); // off, but still connected
-    selectedDays.clear();
-    selectedRegions.clear();
-    syncRegionButtons();
+    resetFilters();
     refreshFields();
     if (data) render();
   });
@@ -3036,11 +3156,15 @@ body.map-page {
       for (const film of data.films) {
         for (const name of (film.director || "").split(", ")) if (name) showingDirectors.add(name);
       }
-      populateDays();
       populateRegions();
-      render();
+      const arrival = window.sydneyArrival && window.sydneyArrival.page;
+      if (arrival) {
+        applyPage(arrival); // a cinema's or film's page, or an old link (B91)
+      } else {
+        populateDays();
+        render();
+      }
       window.sydneyShowingsLive = true; // the list is the page's own from here (B76)
-      openFromHash(); // a linked #cinema=<slug> and/or #film=<id>
       // Showings is up once the first page's posters are in (or have failed): the
       // map script may then fetch its program in the background (B75).
       const posters = [...listings.querySelectorAll("img.poster")];
@@ -3333,7 +3457,7 @@ body.map-page {
           } else {
             parts.push(el("p", { class: "card-note", text: "Nothing in the next 7 days" }));
           }
-          parts.push(el("a", { class: "card-link", href: `/#cinema=${slug}` }, "All showings at this cinema", arrow()));
+          parts.push(el("a", { class: "card-link", href: `/cinema/${slug}` }, "All showings at this cinema", arrow()));
         }
         cardBody.replaceChildren(...parts);
       }
@@ -3429,57 +3553,49 @@ body.map-page {
     if (view === "map") loadMap().then((map) => map.resize());
   }
 
-  // route:start — which view an address shows, and its one true address (B86).
-  // tests/test_views.py runs this block in node.
-  // /map and /about (also /map.html, /maps, a trailing slash) name their view;
-  // anything else is Showings. Old links: #map and #maps are the Map, #about About,
-  // #showings Showings. A #film= or #cinema= link is always Showings, at /.
-  function route(pathname, hash) {
-    const name = pathname.replace(/\/+$/, "").replace(/\.html$/, "").replace(/^\//, "");
-    const h = hash.replace(/^#/, "");
-    const params = new URLSearchParams(h);
-    if (params.has("film") || params.has("cinema")) return { view: "showings", url: "/#" + h, film: true };
-    const old = { map: "map", maps: "map", about: "about", showings: "showings" }[h];
-    const view = old || { map: "map", maps: "map", about: "about" }[name] || "showings";
-    return { view, url: { showings: "/", map: "/map", about: "/about" }[view], film: false };
-  }
-  // route:end
 
-  // Arrival: the bar shows the true address (a ?… search is kept).
-  const first = route(location.pathname, location.hash);
-  history.replaceState({ view: first.view }, "", first.url.replace(/^[^#]*/, (path) => path + location.search));
-  show(first.view);
+  // Arrival: the head script has put the true address in the bar (route() there).
+  const route = window.sydneyRoute;
+  show(window.sydneyArrival.view);
 
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    // The header's links, and the map card's (/#cinema=…&film=…: Showings with that
-    // cinema and film open).
-    const a = e.target.closest('.site-nav a, a[href^="/#"]');
+    // The header's links; a cinema's or film's own address (the map card's "All
+    // showings at this cinema"); old /#cinema=…&film=… links (the map card's films).
+    const a = e.target.closest('.site-nav a, a[href^="/#"], a[href^="/cinema/"], a[href^="/film/"]');
     if (!a) return;
     e.preventDefault();
     const to = route(a.pathname, a.hash);
-    if (to.film) {
-      history.pushState({ view: to.view }, "", to.url);
+    if (to.page) {
+      history.pushState({ view: to.view, page: to.page }, "", to.url);
       show(to.view);
-      window.sydneyShowings.openFromHash();
+      window.sydneyShowings.go(to.page);
     } else if (to.view === current) {
-      if (location.hash) history.replaceState({ view: to.view }, "", to.url); // clears any hash
+      if (location.hash) history.replaceState({ view: to.view, page: null }, "", to.url); // clears any hash
+    } else if (to.view === "showings") {
+      // Back to Showings from the Map or About: the list as it was left, at its address.
+      const here = window.sydneyShowings.here();
+      history.pushState({ view: "showings", page: here.page }, "", here.url);
+      show("showings");
     } else {
-      history.pushState({ view: to.view }, "", to.url); // the header
+      history.pushState({ view: to.view, page: null }, "", to.url); // the header
       show(to.view);
     }
   });
 
-  // Back and Forward, and an address typed into the bar that only changes the #.
+  // Back and Forward (a cinema's or film's page comes back in its starting state when
+  // the list shows something else), and an address typed into the bar that only
+  // changes the #.
   window.addEventListener("popstate", (e) => {
     if (e.state && e.state.view) {
       show(e.state.view);
+      if (e.state.view === "showings") window.sydneyShowings.follow(e.state.page || null);
       return;
     }
     const to = route(location.pathname, location.hash);
-    history.replaceState({ view: to.view }, "", to.url);
+    history.replaceState({ view: to.view, page: to.page }, "", to.url);
     show(to.view);
-    if (to.film) window.sydneyShowings.openFromHash();
+    if (to.page) window.sydneyShowings.go(to.page);
   });
 })();
 </script>
