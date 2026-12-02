@@ -60,6 +60,8 @@ jobs:
     if: needs.when.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.gather.outputs.failed }}
     # Shares a queue with Publish (publish.yml), so the two never publish at once.
     concurrency:
       group: nightly
@@ -143,6 +145,7 @@ jobs:
 
       # The night's files, for the nights branch (B89). Never stops the publishing.
       - name: Gather the night's files
+        id: gather
         continue-on-error: true
         run: |
           mkdir -p night
@@ -151,6 +154,7 @@ jobs:
           {"run_id": ${{ github.run_id }}, "run_number": ${{ github.run_number }}, "event": "${{ github.event_name }}", "started_by": "${{ github.event.inputs.started_by }}", "created": "$(date -u +%FT%TZ)"}
           JSON
           [ -f cache/night-report.json ] && cp cache/night-report.json night/ || true
+          python -c "import json; r = json.load(open('night/night-report.json')); print('failed=' + ' '.join(n for n, i in r['scrapers'].items() if i.get('error') and n != 'manual'))" >> "$GITHUB_OUTPUT" || true
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -185,10 +189,141 @@ jobs:
       actions: read
     uses: ./.github/workflows/watch.yml
 
+  # The fix is proposed (B89; watch/propose.py), only on a night a scraper failed:
+  # Claude suggests a patch (ask), its tests run with no secrets (try), and a patch
+  # whose tests pass is pushed as a branch (push). Nothing merges itself.
+  ask:
+    needs: build
+    if: needs.build.outputs.failed != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: night
+          path: night
+      - env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m watch.propose ask night
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposals-asked
+          path: night/proposals
+          retention-days: 7
+
+  try:
+    needs: ask
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposals-asked
+          path: night/proposals
+      - run: python -m watch.propose try night
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposals-tried
+          path: night/proposals
+          retention-days: 7
+
+  push:
+    needs: [build, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: night
+          path: night
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposals-tried
+          path: night/proposals
+      - run: python -m watch.propose push night
+      - uses: actions/upload-artifact@v4
+        with:
+          name: night-with-fix
+          path: night/night-report.json
+          retention-days: 7
+
+  # Compared with the cinemas (B89; watch/check.py): every cinema against its own
+  # site, plus what the run itself reported. Problems go to Harvey as GitHub issues.
+  # After the publishing, so it can never hold the listings back.
+  check:
+    needs: [build, deploy, push]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: night
+          path: night
+      - uses: actions/download-artifact@v4
+        continue-on-error: true  # only on a night a fix was proposed
+        with:
+          name: night-with-fix
+          path: night
+      - name: Compare with the cinemas
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCH_DRY_RUN: ${{ vars.WATCH_DRY_RUN }}
+        run: python -m watch.check night
+      - name: The check itself failed
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCH_DRY_RUN: ${{ vars.WATCH_DRY_RUN }}
+        run: python -m watch.check --failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: night/check.json
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Every night kept (B89): the night's files on the nights branch, by Sydney date.
   # Runs after the publishing and can't stop it.
   keep:
-    needs: [build, deploy]
+    needs: [build, deploy, check]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -204,5 +339,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: night
+          path: night
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: check
           path: night
       - run: pip install --quiet requests && python -m watch.nights save night

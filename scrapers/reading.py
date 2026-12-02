@@ -51,6 +51,9 @@ CINEMAS = {
 }
 LATEST = Path(__file__).resolve().parent.parent / "cache" / "reading-latest.json"
 MAX_AGE = timedelta(days=8)
+# What the last fetch() used, for the nightly checks (B89): source "live", "copy"
+# or "none", the live error, and when the saved copy was made.
+STATUS: dict = {}
 SERIES = {  # title prefix -> (film type, tag)
     "Reading Rewind - ": ("retrospective", "Reading Rewind"),
     "Tributes Night - ": ("special", "Tributes Night"),
@@ -174,12 +177,20 @@ def save_latest(payload: dict, path: Path = LATEST) -> None:
 
 
 def fetch() -> list[Showing]:
+    STATUS.clear()
     try:
         payload = ReadingScraper().fetch_live()
     except (requests.RequestException, KeyError, ValueError) as error:
         log.info("Reading: live API unavailable (%s); it answers Australian addresses only", error)
+        STATUS.update({"source": "none", "live_error": f"{type(error).__name__}: {error}"})
+        if LATEST.exists():
+            saved = json.loads(LATEST.read_text(encoding="utf-8")).get("fetched")
+            STATUS["copy_fetched"] = saved
         payload = load_latest()
+        if payload:
+            STATUS["source"] = "copy"
         return parse(payload) if payload else []
+    STATUS.update({"source": "live", "fetched": payload["fetched"]})
     save_latest(payload)
     return parse(payload)
 

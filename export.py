@@ -68,6 +68,7 @@ log = logging.getLogger("export")
 DATA_PATH = Path(__file__).resolve().parent / "public" / "data.json"
 FILMS_PATH = DATA_PATH.with_name("films.json")
 SEEN_PATH = DATA_PATH.with_name("seen.json")  # first-seen history (B81: out of data.json)
+NIGHT_REPORT = Path(__file__).resolve().parent / "cache" / "night-report.json"  # B89 checks
 VENUES_PATH = Path(__file__).resolve().parent / "venues.yaml"
 
 
@@ -399,25 +400,53 @@ def build_film_details(showings: list[Showing], data: dict, details: dict[int, d
     return {fid: entry for fid, entry in cleaned.items() if entry}
 
 
-def scrape_all(scrapers) -> list[Showing]:
+def scrape_all(scrapers, report: dict | None = None) -> list[Showing]:
     """Run each scraper module's fetch(); one venue failing (site down, markup
-    changed) is logged and skipped so the rest still publish. All failing is fatal."""
+    changed) is logged and skipped so the rest still publish. All failing is fatal.
+    report, if given, gets each scraper's count, or its error and why (B89)."""
     showings, failed = [], []
     for scraper in scrapers:
         name = scraper.__name__.rsplit(".", 1)[-1]
         try:
             found = scraper.fetch()
-        except Exception:
+        except Exception as error:
             log.exception("Scraper %s failed; its venues are missing tonight", name)
             failed.append(name)
+            if report is not None:
+                report[name] = {"count": 0, **_diagnosis(error)}
             continue
         log.info("Scraper %s: %d showings", name, len(found))
         showings.extend(found)
+        if report is not None:
+            report[name] = {
+                "count": len(found),
+                "venues": dict(Counter(s.venue_slug for s in found)),
+            }
     if failed and os.environ.get("GITHUB_ACTIONS"):
         print(f"::warning::Scrapers failed: {', '.join(failed)}")  # shown on the run page
     if len(failed) == len(scrapers):
         raise SystemExit("Every scraper failed; not writing data.json")
     return showings
+
+
+def _diagnosis(error: Exception) -> dict:
+    """Why a scraper failed, for the nightly checks (watch/diagnose.py); never raises."""
+    try:
+        from watch.diagnose import describe
+
+        return describe(error)
+    except Exception as failed:  # the report must not stop the run
+        return {"error": f"{type(error).__name__}: {error}", "diagnosis_failed": str(failed)}
+
+
+def write_night_report(report: dict, path: Path = NIGHT_REPORT) -> None:
+    """cache/night-report.json: what the nightly checks need from this run (B89).
+    Not published; a failure here never stops the run."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, ensure_ascii=False, default=str, indent=1))
+    except Exception:
+        log.exception("Night report not written")
 
 
 def load_previous(path: Path = DATA_PATH) -> dict | None:
@@ -476,7 +505,9 @@ if __name__ == "__main__":
         reading,
         manual,
     )
-    scraped = scrape_all(scrapers)
+    night_report: dict = {"scrapers": {}}  # for the nightly checks (B89; watch/)
+    scraped = scrape_all(scrapers, night_report["scrapers"])
+    night_report["reading"] = dict(reading.STATUS)
     chooser = claude_chooser()
     client, cache = TMDBClient(load_token()), Cache()
     showings = enrich(scraped, client, cache, load_overrides(), chooser)
@@ -507,10 +538,16 @@ if __name__ == "__main__":
         rows = data["showings"]
         data["regions"] = [r for r in REGIONS if any(r in row["regions"] for row in rows)]
     health.report(problems)
+    night_report["health"] = problems
     # Last night's kept rows (health) go through the same keep-list as tonight's.
     for row in data["showings"]:
         row["attributes"] = tidy_tags(row["attributes"])
     report_tags(tag_tally)
+    night_report["unknown_tags"] = [
+        {"tag": name, "venue": venue, "sessions": n}
+        for (s, name, venue), n in sorted(tag_tally.items())
+        if s == "unknown"
+    ]
     # Letterboxd ratings (B69): listed films, the most sessions first.
     sessions_per_film = Counter(row["film"] for row in data["showings"])
     listed = [
@@ -535,6 +572,8 @@ if __name__ == "__main__":
     data["region_lgas"] = load_regions()
     data["cinemas"] = cinema_list(venue_info, data["showings"])
     write(datafile.compact(data))  # the lean data.json (B81; datafile.py)
+    night_report["generated_at"] = data["generated_at"]
+    write_night_report(night_report)
     write(data["seen"], SEEN_PATH)
     film_details_out = build_film_details(showings, data, details)
     for film in data["films"]:
