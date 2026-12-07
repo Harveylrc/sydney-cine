@@ -1,0 +1,340 @@
+{
+ "scrapers": {
+  "ritz": {
+   "count": 447,
+   "venues": {
+    "ritz-randwick": 447
+   }
+  },
+  "hoyts": {
+   "count": 7032,
+   "venues": {
+    "hoyts-bankstown": 503,
+    "hoyts-blacktown": 649,
+    "hoyts-broadway": 786,
+    "hoyts-chatswood-mandarin": 555,
+    "hoyts-chatswood-westfield": 551,
+    "hoyts-cronulla": 213,
+    "hoyts-eastgardens": 511,
+    "hoyts-entertainment-quarter": 701,
+    "hoyts-mt-druitt": 537,
+    "hoyts-penrith": 630,
+    "hoyts-warringah-mall": 575,
+    "hoyts-wetherill-park": 821
+   }
+  },
+  "palace": {
+   "count": 502,
+   "venues": {
+    "palace-central": 211,
+    "palace-norton-street": 178,
+    "palace-moore-park": 113
+   }
+  },
+  "orpheum": {
+   "count": 306,
+   "venues": {
+    "orpheum": 306
+   }
+  },
+  "golden_age": {
+   "count": 55,
+   "venues": {
+    "golden-age": 55
+   }
+  },
+  "roseville": {
+   "count": 123,
+   "venues": {
+    "roseville": 123
+   }
+  },
+  "event": {
+   "count": 4928,
+   "venues": {
+    "event-bondi": 304,
+    "event-burwood": 500,
+    "event-campbelltown": 435,
+    "event-castle-hill": 323,
+    "event-drive-in-blacktown": 5,
+    "event-ed-square": 238,
+    "event-george-street": 589,
+    "event-hornsby": 394,
+    "event-hurstville": 303,
+    "event-imax-sydney": 33,
+    "event-liverpool": 84,
+    "event-macquarie": 628,
+    "event-miranda": 380,
+    "event-parramatta": 422,
+    "event-top-ryde-city": 290
+   }
+  },
+  "glenbrook": {
+   "count": 68,
+   "venues": {
+    "glenbrook-cinema": 68
+   }
+  },
+  "mount_vic_flicks": {
+   "count": 16,
+   "venues": {
+    "mount-vic-flicks": 16
+   }
+  },
+  "govindas": {
+   "count": 23,
+   "venues": {
+    "govindas": 23
+   }
+  },
+  "reading": {
+   "count": 0,
+   "venues": {}
+  },
+  "manual": {
+   "count": 8,
+   "venues": {
+    "sydney-cinematheque": 8
+   }
+  }
+ },
+ "reading": {
+  "source": "none",
+  "live_error": "HTTPError: 403 Client Error: Forbidden for url: https://prod-api.readingcinemas.com.au/settings/1",
+  "copy_fetched": "2026-10-19T11:09:29+11:00"
+ },
+ "health": [],
+ "unknown_tags": [
+  {
+   "tag": "Final Session",
+   "venue": "Glenbrook Cinema",
+   "sessions": 3
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Blacktown",
+   "sessions": 44
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Broadway",
+   "sessions": 47
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Chatswood Westfield",
+   "sessions": 34
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Eastgardens",
+   "sessions": 39
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Entertainment Quarter",
+   "sessions": 71
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Mt Druitt",
+   "sessions": 22
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Penrith",
+   "sessions": 22
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Wetherill Park",
+   "sessions": 74
+  },
+  {
+   "tag": "Nepalese",
+   "venue": "Event Burwood",
+   "sessions": 12
+  },
+  {
+   "tag": "Nepalese",
+   "venue": "Event Hurstville",
+   "sessions": 25
+  },
+  {
+   "tag": "Nepalese",
+   "venue": "Event Parramatta",
+   "sessions": 11
+  },
+  {
+   "tag": "One Final Session",
+   "venue": "Glenbrook Cinema",
+   "sessions": 1
+  },
+  {
+   "tag": "Sneak Peek",
+   "venue": "Roseville Cinemas",
+   "sessions": 9
+  },
+  {
+   "tag": "THEATRE",
+   "venue": "Ritz Randwick",
+   "sessions": 3
+  },
+  {
+   "tag": "Upgrade",
+   "venue": "Palace Norton Street",
+   "sessions": 14
+  }
+ ],
+ "generated_at": "2026-12-08T03:04:24+11:00",
+ "last_day": {
+  "hoyts-cronulla": {
+   "tonight": "2026-12-20",
+   "before": "2026-12-20"
+  },
+  "event-macquarie": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-hornsby": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-imax-sydney": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-george-street": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "hoyts-wetherill-park": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "event-burwood": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-liverpool": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "palace-moore-park": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-bankstown": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-entertainment-quarter": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "event-ed-square": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-parramatta": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "hoyts-broadway": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-chatswood-westfield": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-mt-druitt": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-penrith": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-warringah-mall": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "event-campbelltown": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-castle-hill": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-hurstville": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-miranda": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "event-top-ryde-city": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "hoyts-blacktown": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "roseville": {
+   "tonight": "2026-12-20",
+   "before": "2026-12-20"
+  },
+  "hoyts-chatswood-mandarin": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "hoyts-eastgardens": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "palace-norton-street": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "ritz-randwick": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "palace-central": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "orpheum": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "glenbrook-cinema": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "golden-age": {
+   "tonight": "2026-12-21",
+   "before": "2026-12-20"
+  },
+  "event-drive-in-blacktown": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  },
+  "mount-vic-flicks": {
+   "tonight": "2026-12-13",
+   "before": "2026-12-13"
+  },
+  "sydney-cinematheque": {
+   "tonight": "2026-12-20",
+   "before": "2026-12-20"
+  },
+  "event-bondi": {
+   "tonight": "2026-12-16",
+   "before": "2026-12-16"
+  }
+ }
+}
