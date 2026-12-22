@@ -373,3 +373,8 @@ Still one page with instant switching between views; these tasks change what the
   **Harvey checks:** (1) One cinema's page and one film's page on your phone: each exactly Showings in that state; does the film's page with the whole day listed feel right? (2) The title and description wording for a cinema and for a film in a search result.
   **Not in this brief:** any new design (no heading, no name on the page, no change to the list, the pager line or the film row); pages for directors, regions or days; Google Search Console and visit counts; credits; the six cinemas we cannot list.
   **Afterwards:** the planning chat checks ten random addresses against the data, the sitemap's count equals cinemas plus films, and the speed figures.
+
+## v4 The Version 10 look (Harvey, 2026-12-22; `design/v10/` = source of truth; rules in DECISIONS 2026-12-22 v4)
+
+- [x] **B92 The Version 10 look.** Brief 3, `design/v10/BRIEF.md`, built in one go and published once. Evidence in LOG 2026-12-22.
+  **Harvey checks:** (1) Your Mac and your phone, five minutes each: does it look like Version 10? (2) "All showings at this cinema": is the arrow turning into a tick worth the short wait?

@@ -43,9 +43,9 @@ page about a third smaller. The files in the repo keep their notes; never run `-
 on your own copy.
 
 - `public/site.css`: the one stylesheet; every colour and size is a variable in
-  `:root`. After editing it run `make stamp`, which copies it into the page (B74) and writes
-  the Map and About copies again.
-- `public/fonts/`: Inter, served from the site.
+  `:root`. After editing it run `make stamp`, which copies it into the page (B74), writes
+  the Map and About copies again and copies the header into `404.html`.
+- No font is downloaded: the page uses the visitor's own system font. The look is `design/v10/`.
 - Map: MapLibre GL JS and the PMTiles reader in `public/vendor/`, and one map file
   of OpenStreetMap data, `map/sydney.pmtiles` (outside `public/`), cut by `scripts/build_map` and then into small tile files under `public/map-data/tiles/<build id>/` by `scripts/cut_tiles.py` (B77)
   (run by hand). They load only when the Map is first opened. Region names on the
