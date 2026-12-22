@@ -43,7 +43,7 @@ from scripts.trim import trim
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 SITE = "https://sydneycinema.com"
 SUFFIX = " | Sydney Cinema Guide"
-BLOCKED = ("/vendor/", "/map-data/", "/fonts/")
+BLOCKED = ("/vendor/", "/map-data/")
 
 
 def plural(n: int, word: str) -> str:

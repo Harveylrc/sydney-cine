@@ -1,5 +1,7 @@
 # design/v3 — the v3 design (2026-11-28)
 
+**No longer the site's design.** Since 2026-12-22 (v4) the look is `design/v10/`; start with its BRIEF.md. Kept for the record and for the favicon artwork, which is still used.
+
 - `mock.html` — Harvey's design canvas, saved as one file. Open it in a browser to SEE every frame (phone and desktop).
 - `frames/` — the same frames as plain HTML with inline styles, one file each, for READING exact sizes, colours, spacing and markup. They do not render on their own: the `{{...}}` placeholders are filled by the small script at the bottom of each file, which also holds the styles that change with state (selected tab, open button, region buttons, dots). Films, sessions, counts and map positions in them are sample data.
 

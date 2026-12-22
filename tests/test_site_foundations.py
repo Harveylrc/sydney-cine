@@ -1,5 +1,5 @@
-"""B43, B56: v3 foundations. Tokens live only in site.css :root; one page, public/index.html,
-with three views under one header."""
+"""B43, B56, B92: the look's foundations. Tokens live only in site.css :root; one page,
+public/index.html, with three views under one header."""
 
 import re
 from pathlib import Path
@@ -25,8 +25,6 @@ def _root_block(css: str) -> str:
 def _outside_root(css: str) -> str:
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r":root\s*\{.*?\n\}", "", css, count=1, flags=re.S)
-    # @font-face names the family; that is the font's definition, not a use.
-    css = re.sub(r"@font-face\s*\{.*?\}", "", css, flags=re.S)
     return css
 
 
@@ -36,9 +34,12 @@ def test_tokens_defined():
         "--ink": "#181d16",
         "--ink-62": "rgba(24, 29, 22, 0.62)",
         "--line": "rgba(24, 29, 22, 0.13)",
-        "--outline": "rgba(24, 29, 22, 0.08)",
-        "--surface": "#f5f5f4",
-        "--white": "#ffffff",
+        "--card-line": "rgba(24, 29, 22, 0.08)",
+        "--field-line": "rgba(24, 29, 22, 0.1)",
+        "--page": "#fcfcfb",
+        "--box": "#f3f3f1",
+        "--map-land": "#fcfcfb",
+        "--map-sea": "#f3f3f1",
         "--blue": "#3f8ef7",
         "--yellow": "#f8d748",
     }.items():
@@ -62,7 +63,7 @@ def test_page_header_and_meta():
     assert "noindex" not in HTML  # B56: the site is live
     # B66: the site opens on Showings; tab titles use a bar.
     assert "<title>Showings | Sydney Cinema Guide</title>" in HTML
-    assert '<body class="page-surface" data-view="showings">' in HTML
+    assert '<body class="" data-view="showings">' in HTML
     assert '<div class="view" id="view-showings">' in HTML
     assert '<div class="view" id="view-about" hidden>' in HTML
     assert '<div class="view" id="view-map" hidden>' in HTML
@@ -118,14 +119,45 @@ def test_switch_over_left_nothing_behind():
                 assert gone not in text, (f, gone)
 
 
-def test_fonts_present():
-    fonts = PUBLIC / "fonts"
-    for subset in ("latin", "latin-ext", "vietnamese"):
-        f = fonts / f"inter-400-{subset}.woff2"
-        assert f.read_bytes()[:4] == b"wOF2", f
-        assert f"/fonts/inter-400-{subset}.woff2" in CSS
-    assert "SIL Open Font License" in (fonts / "LICENSE.txt").read_text()
-    assert CSS.count("font-display: swap") == 3
+def test_nothing_of_the_old_look_is_left():
+    """B92: the system font only, no font file; no pure white or the old grey; three
+    type sizes; no leftovers of the old header, the day tabs' dot or the Updated line."""
+    assert not (PUBLIC / "fonts").exists()
+    pages = [PUBLIC / name for name in ("site.css", "index.html", "404.html")]
+    for page in pages:
+        text = page.read_text()
+        for old in ("@font-face", ".woff", "/fonts/", "#ffffff", "#fff;", "#f5f5f4", "nav-link"):
+            assert old not in text.lower(), (page.name, old)
+        assert not re.search(r"\bInter\b(?! West)", text), page.name
+    assert re.findall(r"--(?:large|text|small): (\d+)px", CSS) == ["18", "16", "14"]
+    assert set(re.findall(r"font-size: ([^;]+);", CSS)) == {
+        "var(--large)", "var(--text)", "var(--small)"
+    }  # fmt: skip
+    assert "font-weight: var(--weight)" in CSS and "--weight: 400;" in CSS
+    for gone in ("dotted", "isPartial", "PLANNED_AHEAD", "Updated every night at"):
+        assert gone not in HTML, gone
+
+
+def test_every_style_is_used():
+    """B92: every class and id in site.css is in the page's markup or script."""
+    css = re.sub(r"/\*.*?\*/", "", _outside_root(CSS), flags=re.S)
+    selectors = " ".join(re.findall(r"([^{}]+)\{", css))
+    used = HTML + (PUBLIC / "404.html").read_text()
+    for name in sorted(set(re.findall(r"[.#]([a-z][a-z-]+)", selectors))):
+        assert re.search(rf"(?<![\w-]){name}(?![\w-])", used), name
+
+
+def test_header_is_the_same_on_the_missing_page():
+    """B92: `make stamp` copies the header into 404.html; its wordmark is Harvey's
+    drawing, exactly."""
+    from scripts.stamp import HEADER, header
+
+    missing = (PUBLIC / "404.html").read_text()
+    assert HEADER.findall(missing) == [header(HTML_WITH_CSS)], "run `make stamp`"
+    assert "aria-current=" not in HEADER.search(missing).group(0).split("<script>")[0]
+    drawing = (PUBLIC.parent / "design" / "v10" / "wordmark.svg").read_text()
+    shape = re.search(r' d="([^"]+)"', drawing).group(1)
+    assert HTML.count(f' d="{shape}"') == 1
 
 
 def test_showings_has_no_released_filter_or_chips():
@@ -135,19 +167,17 @@ def test_showings_has_no_released_filter_or_chips():
     assert "chip" not in html.lower()
 
 
-def test_about_copy_is_word_for_word_from_decisions():
-    """B49: the three About paragraphs equal DECISIONS v3 (4) (a)–(c) exactly."""
-    decisions = (PUBLIC.parent / "DECISIONS.md").read_text()
-    entry = next(line for line in decisions.splitlines() if "v3 (4) About and favicon" in line)
-    copy = re.findall(r'\(([abc])\) "([^"]+)"', entry)
-    assert [k for k, _ in copy] == ["a", "b", "c"]
+def test_about_copy_is_word_for_word_from_the_brief():
+    """B49, B92: the About paragraphs equal the brief's (DECISIONS v4) exactly."""
+    brief = (PUBLIC.parent / "design" / "v10" / "BRIEF.md").read_text()
+    copy = re.findall(r"^> (.+)$", brief[brief.index("**9. About.**") :], re.M)[:3]
+    assert len(copy) == 3
     html = HTML
     paragraphs = re.findall(r"<p>([^<]+)</p>", html)
-    assert paragraphs == [text for _, text in copy]
+    assert paragraphs == copy
     # B66: the two buttons are gone; the header does their job.
     assert "See showings" not in html and "Open the map" not in html
     assert "about-link" not in html and "about-link" not in CSS
-    assert "Updated every night at 3 am, Sydney time" in html
 
 
 def png_pixels(data: bytes) -> tuple[int, list[bytes]]:

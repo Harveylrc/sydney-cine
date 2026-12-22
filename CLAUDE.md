@@ -21,11 +21,11 @@ not in SPEC.md, do not build it.
   framework, no build step beyond that copy and the nightly stamping of the first
   ten films (B76).
 - The Map uses the MapLibre library and small map tile files, both kept in the
-  repo (`public/vendor/`, `public/map-data/tiles/`; source `map/sydney.pmtiles`, B77). Fonts are in `public/fonts/`.
+  repo (`public/vendor/`, `public/map-data/tiles/`; source `map/sydney.pmtiles`, B77). No font files: the visitor's system font (B92).
   Nothing is loaded from an outside service except TMDB poster images and, for
   the watchlist filter, our own Cloudflare Worker in `worker/` (it keeps nothing;
   the only server-side piece a visitor reaches).
-- Design reference: `design/v3/` (start with its README).
+- Design reference: `design/v10/` (start with BRIEF.md; `screens/` are the pictures, `built/` the site beside them). `design/v3/` is the older look; its favicon artwork is still used.
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
   GitHub Actions secrets; never committed.
 - Keeping it right (B89; SPEC "Keeping it right"): `watch/` holds the nightly checks

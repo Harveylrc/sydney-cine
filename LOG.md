@@ -241,3 +241,14 @@
   - **Speed:** in design/perf-2026-12.md (live: `/` 0.37 s against 0.36 s; pages 0.37–0.39 s). The first build missed the margin on the busiest film (0.56 s, 47.6 KB): day lists are now filled when their tab is shown (32.8 KB, 0.35 s locally).
   - **Nightly:** pages step 9–11 s locally, 32 s on GitHub; ordinary night estimated ~7 min. A failure only warns, and the B89 check now sends "Cinema and film pages: not all written tonight" (tested). `make check`: 644 passed, 1 skipped (a fixture with no unlistable cinema).
   - **Still to show:** tonight's scheduled run writes the pages itself and its check passes.
+- 2026-12-22 **B92 The Version 10 look (brief 3), built in one go.** Evidence for "Done when":
+  - **Pictures (1):** 18 screenshots of the site in `design/v10/built/` beside `screens/`. 107 positions, sizes and colours measured at 1440 x 900 and 390 x 844, in Chrome's and in Safari's engine: all within 1px (filters panel height within 2). Left different on purpose: arrows on desktop (the pictures use an older arrow; the brief's shape wins), dots 11px and region names 14px (bigger in the pictures only because the map there is an enlarged picture), dates in the Date menu keep "Wed, 23 Dec", an open Date field has the blue line.
+  - **Every page (2):** `/`, `/map`, `/about`, not-found, five cinemas, five films at 1440, 1024, 900, 768, 390, 375, 360 and 320: header there, nothing scrolls sideways, no Inter. The pager stays on one line at 320 by tighter gaps.
+  - **Nothing old (3):** tests/test_site_foundations.py checks fonts, old colours, three sizes, every class in site.css used, 404's header in step.
+  - **Half rows (4):** heights 560 to 1200 in steps of 40, both widths: times 0.50, card 0.50, Date 0.50, Region 0.38 to 0.53 of the last row, or the whole list when it fits.
+  - **No dot, no inner sentence (5):** 148 day tabs opened in All showings, with 25 and 31 Dec and 1 to 5 Jan not fully published; the note under the title shows.
+  - **Map (6):** at the six sizes no dot behind the header on opening; all 49 cards at each size leave their dot in view (the map moves, or zooms in a little, when needed).
+  - **Icons (7):** the menu icon goes through 17 shapes in 0.29 s; double presses end right; with reduced motion one step and no wait. "All showings": 0.43 s.
+  - **Behaviour (8):** addresses, Back/Forward, refresh, old links, filters, dates, Letterboxd field, booking links, keyboard: pass, no console errors. The nightly run's own page-writing steps ran on the new page.
+  - **Speed (9):** design/perf-2026-12.md: readable 0.33 to 0.26 s; page 29.1 to 33.9 KB, Inter's 30 KB gone.
+  - The cross-company review did not run (its usage limit was reached); the diff was read through by the builder only.

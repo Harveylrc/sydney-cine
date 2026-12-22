@@ -34,14 +34,14 @@ PAGES = {
         "title": "Showings | Sydney Cinema Guide",
         "description": "Every film showing at every Sydney cinema, with times, on one page. "
         "Updated every night.",
-        "body": "page-surface",
+        "body": "",
     },
     "map": {
         "file": "map.html",
         "path": "/map",
         "title": "Map | Sydney Cinema Guide",
         "description": "A map of every cinema in Sydney and what each one is showing this week.",
-        "body": "page-surface map-page",
+        "body": "map-page",
     },
     "about": {
         "file": "about.html",
@@ -49,7 +49,7 @@ PAGES = {
         "title": "About | Sydney Cinema Guide",
         "description": "Why Sydney Cinema Guide exists: one page for every session at every "
         "Sydney cinema.",
-        "body": "page-surface about-page",
+        "body": "",
     },
 }
 VIEWS = list(PAGES)
