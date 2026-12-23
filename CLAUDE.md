@@ -25,7 +25,7 @@ not in SPEC.md, do not build it.
   Nothing is loaded from an outside service except TMDB poster images and, for
   the watchlist filter, our own Cloudflare Worker in `worker/` (it keeps nothing;
   the only server-side piece a visitor reaches).
-- Design reference: `design/v10/` (start with BRIEF.md; `screens/` are the pictures, `built/` the site beside them). `design/v3/` is the older look; its favicon artwork is still used.
+- Design reference: `design/v10/` (start with BRIEF.md; `screens/` are the pictures, `built/` the site beside them); `design/v11/` is the same look in dark (B93): the visitor's device decides, colours only, both lists at the top of `site.css`, no colour anywhere else. `design/v3/` is the older look; its favicon artwork is still used.
 - Enrichment via TMDB API (year, director, ratings). Keys in .env locally and in
   GitHub Actions secrets; never committed.
 - Keeping it right (B89; SPEC "Keeping it right"): `watch/` holds the nightly checks

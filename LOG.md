@@ -252,3 +252,14 @@
   - **Behaviour (8):** addresses, Back/Forward, refresh, old links, filters, dates, Letterboxd field, booking links, keyboard: pass, no console errors. The nightly run's own page-writing steps ran on the new page.
   - **Speed (9):** design/perf-2026-12.md: readable 0.33 to 0.26 s; page 29.1 to 33.9 KB, Inter's 30 KB gone.
   - The cross-company review did not run (its usage limit was reached); the diff was read through by the builder only.
+- 2026-12-23 **Map card: "All showings at this cinema" opens at once (Harvey).** The arrow no longer turns into a tick first; 0.42 s to 0.006 s. Published with B93.
+- 2026-12-23 **B93 Dark mode, the Version 11 look (brief 4), built in one go.** Evidence for "Done when":
+  - **Pictures (1):** the 18 states in `design/v11/built/` beside `screens/`; every colour in the brief's table read back from the running page on `/`, `/map`, `/about` and not-found, in Chrome's and Safari's engines, the map's own paint included. Different on purpose: what B92 settled (arrows, map label and dot sizes, dates), real posters; words waiting in empty fields are a little lighter than the pictures (62%, so they pass 4.5 to 1); the empty poster block is the table's 15% line, a touch lighter than the pictures' grey.
+  - **Light untouched (2):** the 18 states at double size, same data and clock, before (6096f6c) and after: identical pixel for pixel, 18 of 18.
+  - **Every page (3):** `/`, `/map`, `/about`, not-found, five cinemas, five films, both sizes, both engines, with every poster refused: nothing light. Looked at: typing and suggestions, stars, regions and their notes, Letterboxd error and connected, no films, pager, a cinema we can't list (page and card), keyboard focus, a browser-filled name.
+  - **No flash (4):** every frame painted on a slow connection (400 ms, 0.5 Mbit/s): brightest frame 34 of 255.
+  - **Live change (5):** film open, Filters open, card open on a moved map: nothing lost, same picture as opening it in dark, and light again after. Also when switched while the map is still loading.
+  - **Contrast (6):** lowest 5.3 to 1 (blue on the lighter dark); grey 6.3 to 1; words 14.7 to 1.
+  - **One list (7):** tests: every light colour has a dark value or a "same in dark" note; the dark values are the brief's; the map repaints every layer; every page's theme-color matches.
+  - **Speed (8):** design/perf-2026-12.md: unchanged; page +0.4 KB.
+  - **Caught in review:** the outside review (Gemini) found that posters refused while the lists are written in at publish time were being marked as failed, which would have left them blank in dark. Fixed where the lists are written, with tests; my own checks had missed it.

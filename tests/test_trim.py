@@ -111,7 +111,9 @@ STEPS = """async () => {
     check();
   });
   await wait(() => window.sydneyShowingsLive === true);
-  const list = () => document.getElementById("listings").innerHTML;
+  // Posters are refused here, at a moment of their own: their mark (B93) is left out.
+  const list = () =>
+    document.getElementById("listings").innerHTML.replaceAll("poster failed", "poster");
   const seen = [list()];
   const click = (selector) => document.querySelector(selector).click();
   click("#sort-button");

@@ -377,4 +377,9 @@ Still one page with instant switching between views; these tasks change what the
 ## v4 The Version 10 look (Harvey, 2026-12-22; `design/v10/` = source of truth; rules in DECISIONS 2026-12-22 v4)
 
 - [x] **B92 The Version 10 look.** Brief 3, `design/v10/BRIEF.md`, built in one go and published once. Evidence in LOG 2026-12-22.
-  **Harvey checks:** (1) Your Mac and your phone, five minutes each: does it look like Version 10? (2) "All showings at this cinema": is the arrow turning into a tick worth the short wait?
+  **Harvey checks:** (1) Your Mac and your phone, five minutes each: does it look like Version 10? (2) "All showings at this cinema": is the arrow turning into a tick worth the short wait? **Answered 23 Dec: no; the link now opens at once.**
+
+## v4.1 Dark mode (Harvey, 2026-12-23; `design/v11/` = source of truth for the dark colours; DECISIONS 2026-12-23 v4.1)
+
+- [x] **B93 Dark mode.** Brief 4, `design/v11/BRIEF.md`, built in one go and published once. Evidence in LOG 2026-12-23.
+  **Harvey checks:** (1) Your phone and your Mac set to dark, five minutes each, with the real posters: does it look like Version 11? Try the Map as well. (2) Set the phone back to light with the site open: does it change over cleanly?

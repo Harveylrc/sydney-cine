@@ -37,7 +37,7 @@ from pathlib import Path
 import datafile
 import slugs
 from scripts import views
-from scripts.stamp_films import REGION, Quiet, unstamped
+from scripts.stamp_films import REGION, Quiet, unmarked, unstamped
 from scripts.trim import trim
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
@@ -168,9 +168,8 @@ def draw_all(public: Path, paths: list[str], timeout_ms: int = 30000) -> dict[st
                 page.wait_for_function(
                     "() => window.sydneyShowingsLive === true", timeout=timeout_ms
                 )
-                drawn[path] = page.evaluate(
-                    "() => document.getElementById('listings').innerHTML"
-                ).strip()
+                markup = page.evaluate("() => document.getElementById('listings').innerHTML")
+                drawn[path] = unmarked(markup).strip()
             browser.close()
     finally:
         server.shutdown()
