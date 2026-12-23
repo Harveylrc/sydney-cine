@@ -36,6 +36,12 @@ def unstamped(html: str) -> str:
     return new
 
 
+def unmarked(markup: str) -> str:
+    """The drawn list without the page's mark for a poster that didn't arrive (B93):
+    none can arrive while the list is being written, but they will for a visitor."""
+    return markup.replace('class="poster failed"', 'class="poster"')
+
+
 def draw(public: Path, timeout_ms: int = 30000) -> str:
     """The list's markup as the page draws it from public/data.json."""
     from playwright.sync_api import sync_playwright
@@ -64,7 +70,7 @@ def draw(public: Path, timeout_ms: int = 30000) -> str:
         server.shutdown()
     if 'class="film"' not in markup:
         raise RuntimeError("the page drew no films")
-    return markup.strip()
+    return unmarked(markup).strip()
 
 
 def stamp(public: Path = PUBLIC) -> int:

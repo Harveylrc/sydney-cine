@@ -25,7 +25,87 @@ def _root_block(css: str) -> str:
 def _outside_root(css: str) -> str:
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r":root\s*\{.*?\n\}", "", css, count=1, flags=re.S)
+    # B93: the one list of dark colours, right after it.
+    css = re.sub(rf"{DARK}\s*:root\s*\{{.*?\n  \}}", "", css, count=1, flags=re.S)
     return css
+
+
+DARK = r"@media \(prefers-color-scheme: dark\) \{"
+TOKEN = re.compile(r"^\s*(--[\w-]+):\s*([^;]+);[ \t]*(/\*.*?\*/)?", re.M | re.S)
+
+
+def _dark_block(css: str) -> str:
+    m = re.search(rf"{DARK}\s*:root\s*\{{(.*?)\n  \}}", css, re.S)
+    assert m, "site.css has no list of dark colours"
+    return m.group(1)
+
+
+def test_every_colour_has_its_dark_value():
+    """B93: a colour in the light list has a dark value, or its note says "same in
+    dark"; the dark list has colours only, all of them in the light list."""
+    light = {n: (v, note) for n, v, note in TOKEN.findall(_root_block(CSS)) if COLOUR.search(v)}
+    dark = {n: v for n, v, _ in TOKEN.findall(_dark_block(CSS))}
+    assert len(light) == 17
+    for name, (_, note) in light.items():
+        assert (name in dark) != ("same in dark" in note), name
+    assert set(dark) <= set(light)
+    assert len(re.findall(DARK, CSS)) == 1
+
+
+def test_dark_values_are_the_briefs():
+    ink = "rgba(236, 236, 234, {})".format
+    assert {n: v for n, v, _ in TOKEN.findall(_dark_block(CSS))} == {
+        "--page": "#10120f",
+        "--box": "#191b18",
+        "--ink": "#ececea",
+        "--ink-62": ink("0.62"),
+        "--ink-30": ink("0.3"),
+        "--line": ink("0.15"),
+        "--field-line": ink("0.12"),
+        "--card-line": ink("0.12"),
+        "--dim": "rgba(0, 0, 0, 0.5)",
+        "--map-land": "#10120f",
+        "--map-sea": "#191b18",
+        "--map-road-10": "#262825",
+        "--map-road-5": "#1b1d1a",
+        "--map-region": ink("0.3"),
+        "--shadow": f"0 0 0 1px {ink('0.12')}, 0 8px 32px rgba(0, 0, 0, 0.5)",
+    }
+
+
+def test_no_page_is_written_with_a_poster_marked_failed():
+    """B93: posters can't load while the lists are written in; marked, they would stay
+    blank in dark mode."""
+    from scripts.stamp_films import unmarked
+
+    assert unmarked('<img class="poster failed" src="a">') == '<img class="poster" src="a">'
+    for script in ("stamp_films.py", "pages.py"):
+        text = (PUBLIC.parent / "scripts" / script).read_text()
+        assert "unmarked(" in text.replace("def unmarked(", ""), script
+
+
+def test_the_map_repaints_every_layer():
+    """B93: each layer with a colour is repainted when the device turns light or dark."""
+    layers = re.search(r"\n      layers: \[(.*?)\n      \],", HTML, re.S).group(1)
+    ids = set(re.findall(r'\bid: "(\w+)"|road\("(\w+)"', layers))
+    repaint = re.search(r"function repaint\(\) \{(.*?)\n    \}", HTML, re.S).group(1)
+    names = {a or b for a, b in ids}
+    assert names == {"sea", "land", "water", "minor", "through", "main"}
+    for name in names:
+        assert f'"{name}"' in repaint, name
+
+
+def test_pages_tell_the_browser_they_can_be_dark():
+    """B93: dark before anything is painted; the bar around the page takes --page, copied
+    by `make stamp`; light has no such tag, as before."""
+    for name in ("index.html", "map.html", "about.html", "404.html", "maps.html", "showings.html"):
+        head = (PUBLIC / name).read_text().split("</head>")[0]
+        scheme = '<meta name="color-scheme" content="light dark">'
+        assert scheme in head and head.index(scheme) < head.index("<script>"), name
+        if name not in ("maps.html", "showings.html"):
+            assert re.findall(r'<meta name="theme-color"[^>]*>', head) == [
+                '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10120f">'
+            ], f"{name}: run `make stamp`"
 
 
 def test_tokens_defined():
@@ -54,7 +134,9 @@ def test_no_colour_or_font_outside_variables():
 
 
 def test_page_has_no_inline_colour_or_font():
-    assert not COLOUR.findall(HTML)
+    # B93: but for the dark theme-color, which `make stamp` copies from site.css
+    page = re.sub(r'<meta name="theme-color"[^>]*>', "", HTML)
+    assert not COLOUR.findall(page)
     assert "font-family" not in HTML
     assert "style=" not in HTML and "<style" not in HTML
 

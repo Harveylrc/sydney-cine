@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Light or dark as the visitor's device is set (v4.1): the browser's own parts, and
+     the bar around the page on phones; its colour is copied from site.css by `make stamp`. -->
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10120f">
 <script>
   // Asked for before anything else on the page (B74; DECISIONS v3.2): data.json,
   // shared by Showings and the Map (B62), and films.json (posters and running times;
@@ -47,6 +51,13 @@
   window.sydneyFilms = fetch("/films.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));
+  // A poster that didn't arrive is marked, for the dark look (site.css; B93), until one
+  // does. The rows written in at publish time never carry the mark (stamp_films.py).
+  for (const type of ["error", "load"]) {
+    addEventListener(type, ({ target }) => {
+      if (target instanceof HTMLImageElement) target.classList.toggle("failed", type === "error");
+    }, true);
+  }
   // Arriving on Map or About by an old #map, #maps or #about link: the list written
   // into the page (B76) is not shown first; the router clears this once it has shown
   // the right view and put the true address (/map, /about) in the bar (B86).
@@ -109,7 +120,9 @@
 <style id="site-css">
 /* sydney-cine v4, the Version 10 look (DECISIONS 2026-12-22 v4; design/v10/BRIEF.md).
    The page is soft white, things that sit on it are grey, things that pop out over it
-   are soft white again. Every colour and size the pages use is in :root below. */
+   are soft white again. Every colour and size the pages use is in :root below.
+   On a device set to dark (v4.1, design/v11/BRIEF.md) the colours, and only they, are
+   the second list: near-black, a little lighter, near-black again with a thin line. */
 
 :root {
   /* The visitor's own system font, one weight. */
@@ -126,7 +139,8 @@
   --small-line: 20px;
   --track-map-region: 2.4px; /* region names on the map */
 
-  /* Colours */
+  /* Colours. Each has its dark value in the list after this one, or says here that it
+     is the same in dark; a test checks. */
   --page: #fcfcfb; /* page, header, pop-outs */
   --box: #f3f3f1; /* the three buttons, the film box, fields and buttons in pop-outs */
   --ink: #181d16;
@@ -136,8 +150,8 @@
   --field-line: rgba(24, 29, 22, 0.1); /* fields and buttons in pop-outs */
   --card-line: rgba(24, 29, 22, 0.08); /* the Map's cinema card */
   --dim: rgba(24, 29, 22, 0.18); /* the page behind the phone menu */
-  --blue: #3f8ef7; /* open, in use or chosen */
-  --yellow: #f8d748; /* a cinema */
+  --blue: #3f8ef7; /* open, in use or chosen; same in dark */
+  --yellow: #f8d748; /* a cinema; same in dark */
   /* Map. Roads are the ink at a strength, mixed onto the land in advance (solid, so
      crossing roads don't darken where they overlap). */
   --map-land: #fcfcfb;
@@ -168,6 +182,40 @@
   --time-width: 80px;
   --tag-gap: 8px;
   --row: 40px; /* one time, one film on the card */
+}
+
+/* The dark colours: the visitor's device decides, there is no switch. `make stamp`
+   copies --page from here into the pages' theme-color (the bar around the page). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #10120f;
+    --box: #191b18;
+    --ink: #ececea;
+    --ink-62: rgba(236, 236, 234, 0.62);
+    --ink-30: rgba(236, 236, 234, 0.3);
+    --line: rgba(236, 236, 234, 0.15);
+    --field-line: rgba(236, 236, 234, 0.12);
+    --card-line: rgba(236, 236, 234, 0.12);
+    --dim: rgba(0, 0, 0, 0.5);
+    --map-land: #10120f;
+    --map-sea: #191b18;
+    --map-road-10: #262825;
+    --map-road-5: #1b1d1a;
+    --map-region: rgba(236, 236, 234, 0.3);
+    --shadow: 0 0 0 1px rgba(236, 236, 234, 0.12), 0 8px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  /* A name the browser fills in keeps the field's own colours. */
+  .field input:-webkit-autofill {
+    box-shadow: inset 0 0 0 44px var(--box);
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+  }
+  /* A poster that didn't arrive: the quiet block alone, without the browser's own light
+     outline and broken-picture sign (an empty picture stands in for it). */
+  .poster.failed {
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E");
+  }
 }
 
 @media (min-width: 900px) {
@@ -1671,7 +1719,7 @@ window.sydneyIcons = (() => {
     if (!stamped) return null;
     built.forEach((row, i) => {
       const old = stamped[i];
-      if (!old || old.outerHTML !== row.outerHTML) return;
+      if (!old || old.outerHTML.replace("poster failed", "poster") !== row.outerHTML) return;
       const img = row.querySelector("img.poster");
       const shown = old.querySelector("img.poster");
       if (img && shown) img.replaceWith(shown);
@@ -3217,7 +3265,8 @@ window.sydneyIcons = (() => {
     // opening view centred where the phone's is (otherwise it would be pushed west).
     const LIMITS = [FILE_AREA[0], [152.0, FILE_AREA[1][1]]];
 
-    // Colours come from site.css, so none is written here (B43).
+    // Colours come from site.css, so none is written here (B43). Read when asked for:
+    // they change with the visitor's device (light or dark, below).
     const css = getComputedStyle(document.documentElement);
     const token = (name) => css.getPropertyValue(name).trim();
 
@@ -3240,6 +3289,7 @@ window.sydneyIcons = (() => {
     // land use or boundaries. Smaller roads are drawn first, bigger ones on top.
     const style = {
       version: 8,
+      transition: { duration: 0 }, // light to dark at once, with the rest of the page
       sources: {
         osm: {
           type: "vector",
@@ -3299,6 +3349,21 @@ window.sydneyIcons = (() => {
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     window.sydneyMap = map; // for checks in the browser console
+
+    // The device turns light or dark while the map is there: the same map, repainted.
+    let drawn = false;
+    function repaint() {
+      if (!drawn) return; // it is on its way, and "style.load" repaints
+      map.setPaintProperty("sea", "background-color", token("--map-sea"));
+      map.setPaintProperty("land", "fill-color", token("--map-land"));
+      map.setPaintProperty("water", "fill-color", token("--map-sea"));
+      for (const id of ["minor", "through", "main"]) map.setPaintProperty(id, "line-color", token(roads[id]));
+    }
+    map.on("style.load", () => {
+      drawn = true;
+      repaint();
+    });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaint);
 
     let moved = false; // by the visitor
     map.on("movestart", (event) => { if (event.originalEvent) moved = true; });
@@ -3363,31 +3428,9 @@ window.sydneyIcons = (() => {
     const cardCross = document.querySelector("#card-close .icon");
     let selected = null; // { cinema, dot }
 
-    // "All showings at this cinema": the arrow turns into a tick, then Showings opens
-    // (0.42 s in all; at once for a visitor who asks for less motion). A click meant for
-    // a new tab is left alone.
+    // "All showings at this cinema": a plain link; the router below opens it at once.
     function allShowings(href) {
-      const arrow = icons.make("arrow");
-      const link = el("a", { class: "card-link", href }, "All showings at this cinema", arrow);
-      let waiting = false;
-      let ready = false;
-      link.addEventListener("click", (event) => {
-        if (ready || icons.calm() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        if (waiting) return;
-        waiting = true;
-        icons.set(arrow, "check");
-        setTimeout(() => {
-          waiting = false;
-          if (link.isConnected && !card.hidden && document.body.dataset.view === "map") {
-            ready = true;
-            link.click(); // the router below takes it from here
-            ready = false;
-          }
-          icons.set(arrow, "arrow", true);
-        }, 420);
-      });
-      return link;
+      return el("a", { class: "card-link", href }, "All showings at this cinema", icons.make("arrow"));
     }
 
     // How tall the card's list is: all of it when it fits, otherwise ending half-way

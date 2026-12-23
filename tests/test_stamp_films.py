@@ -56,6 +56,8 @@ def test_stamped_rows_are_what_the_page_draws(stamped):
     assert rows == 10
     html = (public / "index.html").read_text()
     written = REGION.search(html).group(0)
+    # B93: no poster can load while drawing; the page must not say they failed.
+    assert 'class="poster"' in written and "failed" not in written
     # Draw again from the same data, from the committed page: identical markup.
     again = draw(public)
     assert again in written
