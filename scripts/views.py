@@ -5,7 +5,8 @@ copied to public/map.html (served at /map) and public/about.html (at /about). Th
 copies are the same page; they differ only in:
 - which view shows first (so /map never flashes the Showings list);
 - the title, description, canonical address and sharing tags;
-- on /map, the map program asked for in the head, so it is fetched at once.
+- on /map, the map program asked for in the head, so it is fetched at once, and the
+  posters of the list behind the map left until the map is drawn (B94).
 
 Run after anything that changes public/index.html: `make stamp` does, and the
 Publish and nightly jobs run it again after the first films are written in
@@ -54,6 +55,7 @@ PAGES = {
 }
 VIEWS = list(PAGES)
 MAPLIBRE_JS = re.compile(r'const MAPLIBRE_JS = "([^"]+)";')
+POSTER = re.compile(r'<img class="poster"[^>]*>')
 MAPLIBRE_CSS = re.compile(r'const MAPLIBRE_CSS = "([^"]+)";')
 
 
@@ -121,6 +123,7 @@ def page_for(html: str, view: str) -> str:
             '<link rel="preconnect" href="https://image.tmdb.org">',
             html,
         )
+        html = POSTER.sub(lambda m: m.group(0).replace('loading="eager"', 'loading="lazy"'), html)
     return html
 
 

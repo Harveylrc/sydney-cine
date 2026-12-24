@@ -1863,18 +1863,19 @@ window.sydneyIcons = (() => {
   // Posters (B74): a 60×90 box takes 60, 120 or 180 pixels across at 1×, 2× or 3×;
   // the browser picks the smallest of TMDB's w92, w154 and w185 that is still sharp.
   // The first page's posters are fetched at once, the first four first; the rest
-  // when scrolled near.
+  // when scrolled near. Behind the Map they wait until the map is drawn (B94).
   const TMDB_IMG = "https://image.tmdb.org/t/p/";
   function posterImg(path, place) {
     const attrs = {
       class: "poster",
+      // before the addresses, or the browser fetches a "lazy" one at once (B94)
+      loading: place == null || !$("#view-map").hidden ? "lazy" : "eager",
       srcset: ["w92 92w", "w154 154w", "w185 185w"].map((w) => `${TMDB_IMG}${w.split(" ")[0]}${path} ${w.split(" ")[1]}`).join(", "),
       sizes: "60px",
       src: `${TMDB_IMG}w185${path}`,
       alt: "",
       width: "60",
       height: "90",
-      loading: place == null ? "lazy" : "eager",
       decoding: "async",
     };
     if (place != null && place < 4) attrs.fetchpriority = "high";
@@ -3166,6 +3167,8 @@ window.sydneyIcons = (() => {
   // tiles:end
   const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
   const MAPLIBRE_CSS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+  // Its helper (a worker), at exactly the address the program asks for it (B94).
+  const MAPLIBRE_WORKER = "/vendor/maplibre-gl-6.18.0/maplibre-gl-worker.mjs?v=6.18.0";
   const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
 
   // Map tiles (B77): small files cut from one OpenStreetMap file (scripts/build_map,
@@ -3173,9 +3176,13 @@ window.sydneyIcons = (() => {
   // a browser can keep them. Each is stored gzip-compressed, as the host serves it
   // byte for byte, and unpacked here; a tile the map has no file for is empty.
   const tileUrl = (z, x, y) => `/map-data/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
+  const ahead = new Map(); // tile address -> its bytes, fetched ahead (null: it failed)
   async function gzTile(params, abortController) {
     const url = params.url.replace(/^gz:\/\//, `${location.protocol}//`);
-    const response = await fetch(url, { signal: abortController.signal });
+    const { pathname } = new URL(url);
+    const held = await ahead.get(pathname);
+    ahead.delete(pathname);
+    const response = held ? new Response(held) : await fetch(url, { signal: abortController.signal });
     if (response.status === 404) return { data: new ArrayBuffer(0) };
     if (!response.ok) throw new Error(`Map tile: HTTP ${response.status}`);
     const plain = response.body.pipeThrough(new DecompressionStream("gzip"));
@@ -3213,6 +3220,7 @@ window.sydneyIcons = (() => {
   }
   function loadMap() {
     if (!mapReady) {
+      prefetchMap(); // the helper and the tiles arrive while the program starts (B94)
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = MAPLIBRE_CSS;
@@ -3239,9 +3247,14 @@ window.sydneyIcons = (() => {
       document.head.append(link);
       return link;
     });
-    // The tiles once the program is in, so they never hold it back (the dots wait for
-    // the program; on a slow connection the two would share it).
-    const tiles = () => openingTiles().forEach((url) => fetch(url, { priority: "low" }).catch(() => {}));
+    // The program's helper and the tiles once the program is in, so they never hold it
+    // back (the dots wait for the program; on a slow connection they would share it).
+    const bytes = (url, priority) =>
+      fetch(url, { priority }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    const tiles = () => {
+      bytes(MAPLIBRE_WORKER, "high");
+      openingTiles().forEach((url) => ahead.set(url, bytes(url, "low")));
+    };
     links[0].addEventListener("load", tiles, { once: true });
     links[0].addEventListener("error", tiles, { once: true });
   }
@@ -3347,6 +3360,10 @@ window.sydneyIcons = (() => {
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     window.sydneyMap = map; // for checks in the browser console
+    // The map is drawn: now the posters of the list behind it (B94), ready for Showings.
+    map.once("idle", () => {
+      for (const img of document.querySelectorAll("#listings img.poster")) img.loading = "eager";
+    });
 
     // The device turns light or dark while the map is there: the same map, repainted.
     let drawn = false;

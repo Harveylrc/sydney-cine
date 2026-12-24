@@ -78,6 +78,25 @@ def test_map_program_fetched_ahead_but_not_run():
     assert HTML.count("import(MAPLIBRE_JS)") == 1
 
 
+def test_map_helper_fetched_at_the_address_the_program_uses():
+    """B94: the program's worker is fetched ahead; another address would be fetched twice."""
+    folder, version = re.search(r'MAPLIBRE_JS = "(/vendor/maplibre-gl-([\d.]+))/', HTML).groups()
+    worker = f"{folder}/maplibre-gl-worker.mjs"
+    assert f'const MAPLIBRE_WORKER = "{worker}?v={version}";' in HTML
+    assert (PUBLIC / worker.lstrip("/")).is_file()
+    program = (PUBLIC / folder.lstrip("/") / "maplibre-gl.mjs").read_text()
+    assert "`maplibre-gl-worker.mjs`" in program and "searchParams.set(`v`" in program
+    load = HTML[HTML.index("function loadMap()") : HTML.index("import(MAPLIBRE_JS)")]
+    assert "prefetchMap()" in load
+
+
+def test_a_poster_is_marked_lazy_before_its_address():
+    """B94: set after the address, "lazy" comes too late and the poster is fetched at once."""
+    attrs = HTML[HTML.index("function posterImg(") :]
+    places = [attrs.index(f"      {name}: ") for name in ("loading", "srcset", "src")]
+    assert places == sorted(places)
+
+
 def test_map_is_small_kept_files():
     """B77: the map as tile files under a build folder the page names; every file
     small, the whole site within Cloudflare's limits (20,000 files, 25 MB each)."""

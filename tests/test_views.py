@@ -66,6 +66,16 @@ def test_each_page_names_itself():
     assert 'rel="modulepreload"' not in INDEX.read_text()
 
 
+def test_posters_behind_the_map_wait():
+    """B94: only on /map are the stamped posters left until the map is drawn."""
+    poster = '<img class="poster" src="a.jpg" loading="eager" decoding="async">'
+    html = INDEX.read_text().replace("</main>", poster + "</main>", 1)
+    assert poster.replace("eager", "lazy") in views.page_for(html, "map")
+    for view in ("about", "showings"):
+        assert poster in views.page_for(html, view)
+    assert 'map.once("idle"' in html
+
+
 def test_forwarding_pages_404_and_sitemap():
     for name, to in (("maps", "/map"), ("showings", "/")):
         html = (PUBLIC / f"{name}.html").read_text()

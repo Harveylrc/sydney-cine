@@ -263,3 +263,4 @@
   - **One list (7):** tests: every light colour has a dark value or a "same in dark" note; the dark values are the brief's; the map repaints every layer; every page's theme-color matches.
   - **Speed (8):** design/perf-2026-12.md: unchanged; page +0.4 KB.
   - **Caught in review:** the outside review (Gemini) found that posters refused while the lists are written in at publish time were being marked as failed, which would have left them blank in dark. Fixed where the lists are written, with tests; my own checks had missed it.
+- 2026-12-24 B94 a faster Map, built on task/B94-faster-map, not published. Found on the way: the nightly Letterboxd reading has stopped early every night since 4 December (until the 14th, one film, TMDB 1212734, whose address answered 200 instead of a redirect, ended each run; since the 15th HTTP 403 on the second request). Harvey asked about 5 requests a second; not done, the decision on Letterboxd is his.
