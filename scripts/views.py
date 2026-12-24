@@ -5,7 +5,7 @@ copied to public/map.html (served at /map) and public/about.html (at /about). Th
 copies are the same page; they differ only in:
 - which view shows first (so /map never flashes the Showings list);
 - the title, description, canonical address and sharing tags;
-- on /map, the map program asked for in the head, so it is fetched at once.
+- on /map, the posters of the list behind the map left until the map is drawn (B94).
 
 Run after anything that changes public/index.html: `make stamp` does, and the
 Publish and nightly jobs run it again after the first films are written in
@@ -53,8 +53,7 @@ PAGES = {
     },
 }
 VIEWS = list(PAGES)
-MAPLIBRE_JS = re.compile(r'const MAPLIBRE_JS = "([^"]+)";')
-MAPLIBRE_CSS = re.compile(r'const MAPLIBRE_CSS = "([^"]+)";')
+POSTER = re.compile(r'<img class="poster"[^>]*>')
 
 
 def _sub(pattern: str, repl: str, html: str) -> str:
@@ -111,16 +110,7 @@ def page_for(html: str, view: str) -> str:
             html,
         )
     if view == "map":
-        # Arriving straight at /map: the map program is asked for with the page.
-        js = MAPLIBRE_JS.search(html).group(1)
-        css = MAPLIBRE_CSS.search(html).group(1)
-        html = _sub(
-            r'(<link rel="preconnect" href="https://image.tmdb.org">)',
-            f'<link rel="modulepreload" href="{js}">\n'
-            f'<link rel="preload" href="{css}" as="style">\n'
-            '<link rel="preconnect" href="https://image.tmdb.org">',
-            html,
-        )
+        html = POSTER.sub(lambda m: m.group(0).replace('loading="eager"', 'loading="lazy"'), html)
     return html
 
 

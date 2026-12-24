@@ -38,6 +38,7 @@
   --map-sea: #f3f3f1;
   --map-road-10: #e5e6e4; /* ink 10% */
   --map-road-5: #f1f1f0; /* ink 5% */
+  --map-font: "Helvetica Neue", Arial, Helvetica, sans-serif; /* the map program's own, for region names */
   --map-region: rgba(24, 29, 22, 0.3); /* region names */
 
   --shadow: 0 8px 32px rgba(24, 29, 22, 0.16); /* pop-outs */
@@ -1121,6 +1122,22 @@ body.map-page {
 }
 .map {
   background: var(--map-sea);
+}
+
+/* The first map (B95): over the live one until that has drawn. */
+.map-first {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.map-first > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.map-first .map-region {
+  font-family: var(--map-font);
 }
 
 /* Labels: region names, ordinary text placed at coordinates

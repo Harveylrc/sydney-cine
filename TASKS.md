@@ -383,3 +383,7 @@ Still one page with instant switching between views; these tasks change what the
 
 - [x] **B93 Dark mode.** Brief 4, `design/v11/BRIEF.md`, built in one go and published once. Evidence in LOG 2026-12-23.
   **Harvey checks:** (1) Your phone and your Mac set to dark, five minutes each, with the real posters: does it look like Version 11? Try the Map as well. (2) Set the phone back to light with the site open: does it change over cleanly?
+
+- [ ] **B94 A faster Map (Harvey, 2026-12-24: "can we make the site much faster?").** The map's helper program is fetched ahead with the tiles; arriving at `/map`, the hidden list's posters wait until the map is drawn; a poster is marked lazy before its address is set. Built and measured (design/perf-2026-12.md); published 2026-12-24. Letterboxd's pace is unchanged: it has refused the nightly job (HTTP 403) every night since 15 December.
+- [ ] **B95 The first map drawn by the page, and Letterboxd without its closed shortcut (Harvey, 2026-12-24).** Built on task/B94-faster-map; published 2026-12-24. Evidence in LOG and design/perf-2026-12.md. After publishing: read the first nightly run's "Ratings:" line; only that shows whether Letterboxd lets GitHub's computers read film pages.
+- [ ] **B96 A faster watchlist (Harvey, 2026-12-24).** Five pages a second in place of three. 43 pages: 15.0 s before (live), 9.0 s after (the new page against the real Worker), every page answered.

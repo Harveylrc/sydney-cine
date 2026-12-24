@@ -42,7 +42,6 @@ def test_copies_differ_only_in_head_and_first_view(view):
     allowed = re.compile(
         r"<title>|<meta name=\"description\"|<link rel=\"canonical\"|<meta property=\"og:"
         r"|<body |<div class=\"view\" id=\"view-|<a href=\"[^\"]*\" data-view="
-        r"|<link rel=\"modulepreload\"|<link rel=\"preload\" href=\"/vendor/"
     )
     assert changed and all(allowed.match(line) for line in changed), changed
 
@@ -62,8 +61,19 @@ def test_each_page_names_itself():
             shown = f'<div class="view" id="view-{name}">' in html
             assert shown == (name == view)
         assert f'href="{page["path"]}" data-view="{view}" aria-current="page"' in html
-    assert 'rel="modulepreload"' in (PUBLIC / "map.html").read_text()
+    # The map's tiles come before its program (B95), so no page asks for it in the head.
+    assert 'rel="modulepreload"' not in (PUBLIC / "map.html").read_text()
     assert 'rel="modulepreload"' not in INDEX.read_text()
+
+
+def test_posters_behind_the_map_wait():
+    """B94: only on /map are the stamped posters left until the map is drawn."""
+    poster = '<img class="poster" src="a.jpg" loading="eager" decoding="async">'
+    html = INDEX.read_text().replace("</main>", poster + "</main>", 1)
+    assert poster.replace("eager", "lazy") in views.page_for(html, "map")
+    for view in ("about", "showings"):
+        assert poster in views.page_for(html, view)
+    assert 'map.once("idle"' in html
 
 
 def test_forwarding_pages_404_and_sitemap():

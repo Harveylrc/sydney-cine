@@ -57,11 +57,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import requests
 import yaml
 
 import health
 import slugs
-from enrich import normalise, search_terms
+from enrich import normalise, release_year, search_terms
 from models import SYDNEY_TZ, Showing
 
 log = logging.getLogger("export")
@@ -229,6 +230,21 @@ def rating_fields(film: dict, letterboxd: dict | None) -> dict:
             "rating_count": votes,
         }
     return out | {"rating": None, "rating_source": None, "rating_count": None}
+
+
+def letterboxd_names(tmdb_id: int, films: list[dict], client) -> list[str]:
+    """The names Letterboxd may have for a film (B95): from TMDB's own title, its
+    original title, then the title we list."""
+    import letterboxd
+
+    listed = next(f for f in films if f["tmdb_id"] == tmdb_id)
+    try:
+        movie = client.movie(tmdb_id)
+    except requests.RequestException:
+        movie = {}
+    titles = [movie.get("title"), movie.get("original_title"), listed["title"]]
+    year = release_year(movie) or listed["year"]
+    return letterboxd.names_for([t for t in titles if t], year)
 
 
 def apply_ratings(films: list[dict], letterboxd: dict[int, dict]) -> Counter:
@@ -580,6 +596,7 @@ if __name__ == "__main__":
             i: date.fromisoformat(d["release_date"]) if d.get("release_date") else None
             for i, d in details.items()
         },
+        lambda i: letterboxd_names(i, data["films"], client),
     )
     letterboxd.log_report(lb_report)
     sources = apply_ratings(

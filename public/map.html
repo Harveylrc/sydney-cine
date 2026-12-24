@@ -113,8 +113,6 @@
 <link rel="icon" href="/favicon-512.png?v=8" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="/favicon-180.png?v=8">
 <!-- Posters come from TMDB: open that connection while the data is on its way (B74). -->
-<link rel="modulepreload" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs">
-<link rel="preload" href="/vendor/maplibre-gl-6.18.0/maplibre-gl.css" as="style">
 <link rel="preconnect" href="https://image.tmdb.org">
 <!-- public/site.css, copied in by `make stamp`: edit site.css, not this (B74). -->
 <style id="site-css">
@@ -158,6 +156,7 @@
   --map-sea: #f3f3f1;
   --map-road-10: #e5e6e4; /* ink 10% */
   --map-road-5: #f1f1f0; /* ink 5% */
+  --map-font: "Helvetica Neue", Arial, Helvetica, sans-serif; /* the map program's own, for region names */
   --map-region: rgba(24, 29, 22, 0.3); /* region names */
 
   --shadow: 0 8px 32px rgba(24, 29, 22, 0.16); /* pop-outs */
@@ -1243,6 +1242,22 @@ body.map-page {
   background: var(--map-sea);
 }
 
+/* The first map (B95): over the live one until that has drawn. */
+.map-first {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.map-first > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.map-first .map-region {
+  font-family: var(--map-font);
+}
+
 /* Labels: region names, ordinary text placed at coordinates
    (public/map-data/labels.json). They never catch a tap. */
 .map-region {
@@ -1692,6 +1707,7 @@ window.sydneyIcons = (() => {
 <div class="view" id="view-map">
 <main class="map-main">
   <div id="map" class="map" role="region" aria-label="Map of Sydney's cinemas"></div>
+  <div id="map-first" class="map-first"></div>
   <section id="card" class="cinema-card" aria-labelledby="card-name" hidden>
     <div class="card-head">
       <div>
@@ -1865,18 +1881,19 @@ window.sydneyIcons = (() => {
   // Posters (B74): a 60×90 box takes 60, 120 or 180 pixels across at 1×, 2× or 3×;
   // the browser picks the smallest of TMDB's w92, w154 and w185 that is still sharp.
   // The first page's posters are fetched at once, the first four first; the rest
-  // when scrolled near.
+  // when scrolled near. Behind the Map they wait until the map is drawn (B94).
   const TMDB_IMG = "https://image.tmdb.org/t/p/";
   function posterImg(path, place) {
     const attrs = {
       class: "poster",
+      // before the addresses, or the browser fetches a "lazy" one at once (B94)
+      loading: place == null || !$("#view-map").hidden ? "lazy" : "eager",
       srcset: ["w92 92w", "w154 154w", "w185 185w"].map((w) => `${TMDB_IMG}${w.split(" ")[0]}${path} ${w.split(" ")[1]}`).join(", "),
       sizes: "60px",
       src: `${TMDB_IMG}w185${path}`,
       alt: "",
       width: "60",
       height: "90",
-      loading: place == null ? "lazy" : "eager",
       decoding: "async",
     };
     if (place != null && place < 4) attrs.fetchpriority = "high";
@@ -2726,8 +2743,8 @@ window.sydneyIcons = (() => {
   });
 
   // My watchlist (B72; DECISIONS v3.1 (8)). The visitor types their Letterboxd
-  // username and taps Connect; the page reads their public watchlist one page a
-  // second through our Worker (the only thing sent anywhere is the username, to it),
+  // username and taps Connect; the page reads their public watchlist, five pages
+  // a second at most, through our Worker (the only thing sent anywhere is the username, to it),
   // then keeps the username and the watchlist's film names in this browser only.
   // The switch "My watchlist · 7" then lists only films on it.
   const WORKER = "https://watchlist.sydneycinema.com/";
@@ -2781,16 +2798,27 @@ window.sydneyIcons = (() => {
     if (rerender && data) render();
   }
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  // Pages read at once (B84; DECISIONS v3.1 (19)): each reader asks for its next page
-  // at most once a second, so Letterboxd gets at most this many requests a second.
-  const READERS = 3;
-  // A little over a second between one reader's requests: timers and clocks are only
-  // accurate to a millisecond or so, and "at most READERS in any one second" must hold
-  // at every edge (a live read once showed 4 with exactly 1000 ms).
+  // pace:start — tests/test_watchlist_pace.py runs this block in node.
+  // At most PER_SECOND pages are asked for in any one second (B96, Harvey; 3 before),
+  // counted over everything this page asks: Connect, Refresh and page 1 included.
+  const PER_SECOND = 5;
+  // A little over a second: timers and clocks are only accurate to a millisecond or so,
+  // and the limit must hold at every edge.
   const GAP = 1050;
   const now = () => performance.now();
+  const starts = []; // when each page was, or will be, asked for
+  async function turn() {
+    const free = starts.length < PER_SECOND ? 0 : starts[starts.length - PER_SECOND] + GAP;
+    const at = Math.max(now(), free, starts.at(-1) || 0);
+    starts.push(at);
+    if (at > now()) await pause(at - now());
+  }
+  // pace:end
+  const READERS = 10; // pages on their way at once, when Letterboxd is slow to answer
   class Stop extends Error {} // a page answered with an error: every reader stops
-  async function getPage(user, page) {
+  async function getPage(user, page, stopped = () => false) {
+    await turn();
+    if (stopped()) throw new Stop("failed"); // refused while this one waited: not asked
     let answer;
     try {
       answer = await (await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`)).json();
@@ -2800,10 +2828,9 @@ window.sydneyIcons = (() => {
     if (answer.error) throw new Stop(LB_MESSAGES[answer.error] ? answer.error : "failed");
     return answer;
   }
-  // The whole watchlist from page 1's answer on: the other pages READERS at a time.
+  // The whole watchlist from page 1's answer on: the other pages as fast as turn() allows.
   // The count climbs as pages land; the films are put together in page order.
-  // firstAsked: when page 1 was asked for, so no reader starts within a second of it.
-  async function readRest(user, first, firstAsked, shown) { // firstAsked: now() of page 1
+  async function readRest(user, first, shown) {
     const byPage = new Map([[1, first.films]]);
     let count = first.films.length;
     const landed = (page, films) => {
@@ -2815,15 +2842,10 @@ window.sydneyIcons = (() => {
     if (first.pages) {
       let nextPage = 2;
       const reader = async () => {
-        let started = firstAsked;
         while (!stop && nextPage <= first.pages) {
           const page = nextPage++;
-          const wait = GAP - (now() - started);
-          if (wait > 0) await pause(wait);
-          if (stop) return;
-          started = now();
           try {
-            landed(page, (await getPage(user, page)).films);
+            landed(page, (await getPage(user, page, () => stop)).films);
           } catch (error) {
             stop = stop || error.message;
           }
@@ -2831,13 +2853,11 @@ window.sydneyIcons = (() => {
       };
       await Promise.all(Array.from({ length: READERS }, reader));
     } else {
-      // Number of pages not known: rounds of READERS until a page says there is no
+      // Number of pages not known: rounds of PER_SECOND until a page says there is no
       // next; anything past that page is left out.
       let last = first.next ? null : 1;
-      if (last === null) await pause(Math.max(0, GAP - (now() - firstAsked)));
-      for (let start = 2; last === null && !stop; start += READERS) {
-        const started = now();
-        const round = Array.from({ length: READERS }, (_, k) => start + k);
+      for (let start = 2; last === null && !stop; start += PER_SECOND) {
+        const round = Array.from({ length: PER_SECOND }, (_, k) => start + k);
         const answers = await Promise.all(round.map((page) => getPage(user, page).catch((error) => error)));
         answers.forEach((answer, k) => {
           const page = round[k];
@@ -2848,8 +2868,6 @@ window.sydneyIcons = (() => {
             if (!answer.next) last = page;
           }
         });
-        const wait = GAP - (now() - started);
-        if (last === null && wait > 0) await pause(wait);
       }
     }
     if (stop) throw new Stop(stop);
@@ -2869,7 +2887,6 @@ window.sydneyIcons = (() => {
     let films = null;
     let total = null;
     let failure = null;
-    const firstAsked = now();
     try {
       const first = await getPage(user, 1);
       total = Number.isInteger(first.total) ? first.total : null;
@@ -2884,13 +2901,11 @@ window.sydneyIcons = (() => {
             break;
           }
           if (plan.action === "full") break;
-          const started = now();
           answer = await getPage(user, pagesRead.length + 1);
           pagesRead.push(answer.films);
-          await pause(Math.max(0, GAP - (now() - started)));
         }
       }
-      if (!films) films = await readRest(user, first, firstAsked, shown); // page 1 is not asked for twice
+      if (!films) films = await readRest(user, first, shown); // page 1 is not asked for twice
     } catch (error) {
       failure = error instanceof Stop ? error.message : "failed";
     }
@@ -3168,6 +3183,8 @@ window.sydneyIcons = (() => {
   // tiles:end
   const MAPLIBRE_JS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.mjs";
   const MAPLIBRE_CSS = "/vendor/maplibre-gl-6.18.0/maplibre-gl.css";
+  // Its helper (a worker), at exactly the address the program asks for it (B94).
+  const MAPLIBRE_WORKER = "/vendor/maplibre-gl-6.18.0/maplibre-gl-worker.mjs?v=6.18.0";
   const OPENING = [[151.09, -34.1], [151.31, -33.7]]; // inner and eastern Sydney (v3 (5))
 
   // Map tiles (B77): small files cut from one OpenStreetMap file (scripts/build_map,
@@ -3175,19 +3192,23 @@ window.sydneyIcons = (() => {
   // a browser can keep them. Each is stored gzip-compressed, as the host serves it
   // byte for byte, and unpacked here; a tile the map has no file for is empty.
   const tileUrl = (z, x, y) => `/map-data/tiles/${TILES.build}/${z}/${x}/${y}.pbf.gz`;
+  const ahead = new Map(); // tile address -> its bytes, fetched ahead (null: it failed)
   async function gzTile(params, abortController) {
     const url = params.url.replace(/^gz:\/\//, `${location.protocol}//`);
-    const response = await fetch(url, { signal: abortController.signal });
+    const { pathname } = new URL(url);
+    const held = await ahead.get(pathname);
+    ahead.delete(pathname);
+    const response = held ? new Response(held) : await fetch(url, { signal: abortController.signal });
     if (response.status === 404) return { data: new ArrayBuffer(0) };
     if (!response.ok) throw new Error(`Map tile: HTTP ${response.status}`);
     const plain = response.body.pipeThrough(new DecompressionStream("gzip"));
     return { data: await new Response(plain).arrayBuffer() };
   }
 
-  // The tiles the opening view draws: the same sums as the map's own fitBounds
-  // (512-pixel tiles, the box fitted below the header, the zoom's whole-number
-  // tiles across the window), so they can be fetched with the program.
-  function openingTiles() {
+  // The opening view, by the same sums as the map's own fitBounds (512-pixel tiles, the
+  // box fitted below the header): its zoom, its tiles, and where a place falls in the
+  // window. Used to fetch the tiles ahead and to draw the first map.
+  function openingView() {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const top = document.querySelector(".site-header").offsetHeight;
@@ -3200,53 +3221,334 @@ window.sydneyIcons = (() => {
     const zoom = Math.log2(Math.min(width / ((lx(east) - lx(west)) * 512), (height - top) / ((ly(south) - ly(north)) * 512)));
     const z = Math.max(TILES.minzoom, Math.min(TILES.maxzoom, Math.floor(zoom)));
     const world = 512 * 2 ** zoom;
-    const cx = ((lx(west) + lx(east)) / 2) * world;
-    const cy = ((ly(north) + ly(south)) / 2) * world - top / 2;
-    const tile = world / 2 ** z; // one tile of zoom z, in pixels at this zoom
+    const left = ((lx(west) + lx(east)) / 2) * world - width / 2;
+    const above = ((ly(north) + ly(south)) / 2) * world - top / 2 - height / 2;
+    const size = world / 2 ** z; // one tile of zoom z, in pixels at this zoom
     const [bw, bs, be, bn] = TILES.bounds;
     const range = (a, b, lo, hi) => {
       const out = [];
-      for (let i = Math.max(Math.floor(a / tile), Math.floor(lo * 2 ** z)); i <= Math.min(Math.floor(b / tile), Math.floor(hi * 2 ** z)); i++) out.push(i);
+      for (let i = Math.max(Math.floor(a / size), Math.floor(lo * 2 ** z)); i <= Math.min(Math.floor(b / size), Math.floor(hi * 2 ** z)); i++) out.push(i);
       return out;
     };
-    const xs = range(cx - width / 2, cx + width / 2, lx(bw), lx(be));
-    const ys = range(cy - height / 2, cy + height / 2, ly(bn), ly(bs));
-    return xs.flatMap((x) => ys.map((y) => tileUrl(z, x, y)));
+    const xs = range(left, left + width, lx(bw), lx(be));
+    const ys = range(above, above + height, ly(bn), ly(bs));
+    return {
+      width, height, zoom, size,
+      project: ([lon, lat]) => ({ x: lx(lon) * world - left, y: ly(lat) * world - above }),
+      tiles: xs.flatMap((x) => ys.map((y) => ({ url: tileUrl(z, x, y), x: x * size - left, y: y * size - above }))),
+    };
   }
+
+  // The map fetched ahead (B75, B77; order B94, B95): first the opening view's tiles
+  // (about 100 KB: enough to draw the first map, below), then the map program and its
+  // helper (about 435 KB), downloaded only, not run. In the background once Showings is
+  // up (its posters in, the browser idle), never when the browser asks to save data or
+  // reports a 2G-like connection; and, for everyone, the moment a finger or pointer goes
+  // down on the Map link.
+  let tilesIn = null;
+  function fetchTiles() {
+    if (tilesIn) return tilesIn;
+    const urls = openingView().tiles.map(({ url }) => url);
+    for (const url of urls) {
+      ahead.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+    }
+    // One stalled tile never holds the map program back for long.
+    tilesIn = Promise.race([
+      Promise.all(urls.map((url) => ahead.get(url))),
+      new Promise((done) => setTimeout(done, 3000)),
+    ]);
+    return tilesIn;
+  }
+  let prefetched = false;
+  function prefetchMap() {
+    if (prefetched) return;
+    prefetched = true;
+    fetchTiles().then(() => {
+      const links = [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]].map(([rel, href, as]) => {
+        const link = document.createElement("link");
+        link.rel = rel;
+        link.href = href;
+        if (as) link.as = as;
+        document.head.append(link);
+        return link;
+      });
+      // The helper once the program is in: the program needs it only after starting.
+      const helper = () => fetch(MAPLIBRE_WORKER).then((r) => r.arrayBuffer()).catch(() => {});
+      links[0].addEventListener("load", helper, { once: true });
+    });
+  }
+
+  // How wide roads are drawn, by zoom: [zoom, pixels, …]. For the map and the first map.
+  const ROAD_WIDTHS = {
+    minor: [12, 0.4, 14, 0.9, 16, 2.2],
+    through: [10, 0.5, 12, 0.9, 14, 1.5, 16, 3],
+    main: [9, 0.7, 12, 1.4, 14, 2.2, 16, 4],
+  };
+  function roadWidth(stops, zoom) { // as the map's ["exponential", 1.4]
+    let i = 0;
+    while (i < stops.length - 4 && zoom > stops[i + 2]) i += 2;
+    const [z0, w0, z1, w1] = stops.slice(i, i + 4);
+    const at = Math.min(1, Math.max(0, (1.4 ** (zoom - z0) - 1) / (1.4 ** (z1 - z0) - 1)));
+    return w0 + (w1 - w0) * at;
+  }
+
+  // One map tile (Mapbox Vector Tile 2.1) as shapes to paint: land, water, and the two
+  // kinds of road the opening view shows, by the same rules as the map's layers below.
+  function readTile(buffer, size) {
+    const bytes = new Uint8Array(buffer);
+    const text = new TextDecoder();
+    let i = 0;
+    const varint = () => {
+      let value = 0;
+      let scale = 1;
+      let byte;
+      do {
+        byte = bytes[i++];
+        value += (byte & 127) * scale;
+        scale *= 128;
+      } while (byte & 128);
+      return value;
+    };
+    // Calls each(field, value, end) for every field up to `end`.
+    const fields = (end, each) => {
+      while (i < end) {
+        const key = varint();
+        const wire = key & 7;
+        if (wire === 1) i += 8;
+        else if (wire === 5) i += 4;
+        else {
+          const value = varint();
+          const stop = wire === 2 ? i + value : i;
+          each(key >> 3, value, stop);
+          i = stop;
+        }
+      }
+    };
+    const shapes = { land: new Path2D(), water: new Path2D(), through: new Path2D(), main: new Path2D() };
+    fields(bytes.length, (field, _, layerEnd) => {
+      if (field !== 3) return;
+      let name = "";
+      let extent = 4096;
+      const keys = [];
+      const values = [];
+      const features = [];
+      fields(layerEnd, (f, value, end) => {
+        if (f === 1) name = text.decode(bytes.subarray(i, end));
+        else if (f === 2) features.push([i, end]);
+        else if (f === 3) keys.push(text.decode(bytes.subarray(i, end)));
+        else if (f === 4) {
+          let string = null;
+          fields(end, (kind, _, stop) => { if (kind === 1) string = text.decode(bytes.subarray(i, stop)); });
+          values.push(string);
+        } else if (f === 5) extent = value;
+      });
+      const scale = size / extent;
+      for (const [start, end] of features) {
+        let type = 0;
+        let shape = null;
+        let line = null;
+        const props = {};
+        i = start;
+        fields(end, (f, value, stop) => {
+          if (f === 2) while (i < stop) { const key = keys[varint()]; props[key] = values[varint()]; }
+          else if (f === 3) type = value;
+          else if (f === 4) line = [i, stop];
+        });
+        if (type === 3 && name === "earth") shape = shapes.land;
+        else if (type === 3 && name === "water") shape = shapes.water;
+        else if (type === 2 && name === "roads") {
+          const detail = props.kind_detail || "";
+          if (props.kind === "highway" || (props.kind === "major_road" && /^(trunk|primary)(_link)?$/.test(detail))) shape = shapes.main;
+          else if (props.kind === "major_road" && /^(secondary|tertiary)(_link)?$/.test(detail)) shape = shapes.through;
+        }
+        if (!shape || !line) continue;
+        i = line[0];
+        let x = 0;
+        let y = 0;
+        const step = () => { const n = varint(); return n % 2 ? -(n + 1) / 2 : n / 2; };
+        while (i < line[1]) {
+          const command = varint();
+          if ((command & 7) === 7) { shape.closePath(); continue; }
+          for (let n = command >> 3; n > 0; n--) {
+            x += step();
+            y += step();
+            if ((command & 7) === 1) shape.moveTo(x * scale, y * scale);
+            else shape.lineTo(x * scale, y * scale);
+          }
+        }
+      }
+    });
+    return shapes;
+  }
+  const unpacked = async (held) =>
+    new Response(new Response(held).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+
+  // The smallest nudge, in pixels, that satisfies `also` and leaves no dot behind the
+  // wordmark, the links or the menu icon (the Map's header has no background).
+  function headerNudge(points, also = () => true) {
+    const around = 10; // the dot's own 5.5px and a little air
+    const words = [...document.querySelectorAll(".wordmark, .site-nav a, .menu-button .icon")]
+      .map((part) => part.getBoundingClientRect()).filter((r) => r.width);
+    const dots = points.filter((p) => p.y > -120 && p.y < 200);
+    const clear = (dx, dy) => !dots.some((p) => words.some((r) =>
+      p.x + dx > r.left - around && p.x + dx < r.right + around && p.y + dy > r.top - around && p.y + dy < r.bottom + around));
+    const nudges = [];
+    for (let dx = -80; dx <= 80; dx += 2) for (let dy = -80; dy <= 80; dy += 2) nudges.push([dx, dy]);
+    nudges.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    return nudges.find(([dx, dy]) => also(dx, dy) && clear(dx, dy));
+  }
+
+  // The first map (B95): the opening view drawn by the page itself from the tiles, with
+  // its dots and names, long before the map program is in. It lies over the live map and
+  // goes when that has drawn the same view. A dot tapped meanwhile is ringed at once and
+  // its card opens as the live map takes over.
+  let mapLabels = null;
+  const labels = () => (mapLabels ||= fetch("/map-data/labels.json").then((r) => r.json()));
+  const first = { box: document.getElementById("map-first"), tapped: null, failed: false, redraw: () => {} };
+  async function drawFirstMap() {
+    const { box } = first;
+    const canvas = document.createElement("canvas");
+    let view = openingView();
+    let shapes = [];
+    let shift = [0, 0];
+    let places = []; // [element, [lon, lat]]
+    let cinemas = [];
+    const paint = () => {
+      const css = getComputedStyle(document.documentElement);
+      const colour = (name) => css.getPropertyValue(name).trim();
+      const ratio = window.devicePixelRatio || 1;
+      const { width, height, size, zoom } = view;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const pen = canvas.getContext("2d");
+      pen.fillStyle = colour("--map-sea");
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.lineCap = pen.lineJoin = "round";
+      for (const { x, y, shape } of shapes) {
+        const left = (x + shift[0]) * ratio;
+        const top = (y + shift[1]) * ratio;
+        const edge = (n) => Math.round(n);
+        pen.save();
+        pen.beginPath();
+        pen.rect(edge(left), edge(top), edge(left + size * ratio) - edge(left), edge(top + size * ratio) - edge(top));
+        pen.clip();
+        pen.setTransform(ratio, 0, 0, ratio, left, top);
+        pen.fillStyle = colour("--map-land");
+        pen.fill(shape.land);
+        pen.fillStyle = colour("--map-sea");
+        pen.fill(shape.water);
+        for (const [road, token] of [["through", "--map-road-5"], ["main", "--map-road-10"]]) {
+          pen.strokeStyle = colour(token);
+          pen.lineWidth = roadWidth(ROAD_WIDTHS[road], zoom);
+          pen.stroke(shape[road]);
+        }
+        pen.restore();
+      }
+      for (const [node, at] of places) {
+        const p = view.project(at);
+        node.style.transform = `translate(-50%, -50%) translate(${Math.round(p.x + shift[0])}px, ${Math.round(p.y + shift[1])}px)`;
+      }
+    };
+    let latest = 0; // a window still being resized: only the last drawing counts
+    const load = async () => {
+      const turn = ++latest;
+      const now = openingView();
+      const read = await Promise.all(now.tiles.map(async ({ url, x, y }) => {
+        const held = await (ahead.get(url) || fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+        return held && { x, y, shape: readTile(await unpacked(held), now.size) };
+      }));
+      if (turn !== latest) return;
+      view = now;
+      shapes = read.filter(Boolean);
+      settle();
+    };
+    const settle = () => {
+      shift = headerNudge(cinemas.map((c) => view.project([c.lon, c.lat]))) || [0, 0];
+      paint();
+    };
+    first.redraw = paint;
+    let waiting = null;
+    first.resize = () => {
+      clearTimeout(waiting);
+      waiting = setTimeout(() => load().catch(() => {}), 100);
+    };
+    box.append(canvas);
+    labels().then(({ regions }) => {
+      for (const { text, at } of regions) {
+        const name = document.createElement("span");
+        name.className = "map-region";
+        name.textContent = text;
+        box.append(name);
+        places.push([name, [at[1], at[0]]]);
+      }
+      paint();
+    }).catch(() => {});
+    window.sydneyData.then((data) => {
+      cinemas = data.cinemas || [];
+      for (const c of cinemas) {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "cinema-dot";
+        dot.dataset.cinema = c.slug;
+        dot.setAttribute("aria-label", c.name);
+        dot.setAttribute("aria-pressed", "false");
+        dot.append(document.createElement("span"));
+        dot.addEventListener("click", () => {
+          if (first.failed) location.href = `/cinema/${encodeURIComponent(c.slug)}`; // no live map: its page
+          first.tapped = c.slug;
+          for (const other of box.querySelectorAll(".cinema-dot")) other.setAttribute("aria-pressed", String(other === dot));
+        });
+        box.append(dot);
+        places.push([dot, [c.lon, c.lat]]);
+      }
+      settle();
+    }).catch(() => {});
+    await load();
+  }
+  // The live map has drawn its opening view: the first map goes, and what was tapped or
+  // focused on it carries over.
+  function endFirstMap() {
+    const focused = first.box.contains(document.activeElement) ? document.activeElement.dataset.cinema : null;
+    const live = (slug) => document.querySelector(`#map .cinema-dot[data-cinema="${CSS.escape(slug)}"]`);
+    first.box.remove();
+    first.redraw = first.resize = () => {};
+    if (focused) live(focused)?.focus({ preventScroll: true });
+    if (first.tapped) live(first.tapped)?.click();
+  }
+
+  // The live map is only made while the Map is on screen: made in a hidden box it would
+  // have no size to fit its opening view to.
+  let shown = null;
+  const onScreen = async () => {
+    while (document.getElementById("view-map").hidden) await new Promise((done) => (shown = done));
+  };
   function loadMap() {
+    shown?.();
     if (!mapReady) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = MAPLIBRE_CSS;
-      document.head.insertBefore(link, document.getElementById("site-css")); // ours win
-      mapReady = import(MAPLIBRE_JS).then((maplibregl) => initMap(maplibregl));
+      drawFirstMap().catch(() => {}); // the live map follows whatever happens to it
+      prefetchMap();
+      window.addEventListener("resize", () => first.resize?.());
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => first.redraw());
+      mapReady = fetchTiles().then(() => {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = MAPLIBRE_CSS;
+        document.head.insertBefore(link, document.getElementById("site-css")); // ours win
+        return import(MAPLIBRE_JS);
+      }).then(async (maplibregl) => {
+        await onScreen();
+        return initMap(maplibregl);
+      });
+      mapReady.catch(() => {
+        first.failed = true;
+        if (first.tapped) location.href = `/cinema/${encodeURIComponent(first.tapped)}`;
+      });
     }
     return mapReady;
   }
 
-  // The map program fetched ahead (B75; DECISIONS v3.2), and the opening view's tiles
-  // with it (B77): downloaded only, not run, so they are in the browser's cache when
-  // Map is tapped and loadMap() above starts at once. In the background once Showings is up (its posters in, the browser idle),
-  // never when the browser asks to save data or reports a 2G-like connection; and,
-  // for everyone, the moment a finger or pointer goes down on the Map link.
-  let prefetched = false;
-  function prefetchMap() {
-    if (prefetched || mapReady) return;
-    prefetched = true;
-    const links = [["modulepreload", MAPLIBRE_JS], ["preload", MAPLIBRE_CSS, "style"]].map(([rel, href, as]) => {
-      const link = document.createElement("link");
-      link.rel = rel;
-      link.href = href;
-      if (as) link.as = as;
-      document.head.append(link);
-      return link;
-    });
-    // The tiles once the program is in, so they never hold it back (the dots wait for
-    // the program; on a slow connection the two would share it).
-    const tiles = () => openingTiles().forEach((url) => fetch(url, { priority: "low" }).catch(() => {}));
-    links[0].addEventListener("load", tiles, { once: true });
-    links[0].addEventListener("error", tiles, { once: true });
-  }
   const savingData = () => {
     const c = navigator.connection;
     return Boolean(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")));
@@ -3315,16 +3617,16 @@ window.sydneyIcons = (() => {
           ["any",
             ["all", ["==", kind, "minor_road"], ["in", detail, ["literal", ["residential", "unclassified"]]]],
             ["all", ["==", kind, "other"], ["==", detail, "living_street"]]],
-          roads.minor, width(12, 0.4, 14, 0.9, 16, 2.2), roads.minorFrom),
+          roads.minor, width(...ROAD_WIDTHS.minor), roads.minorFrom),
         road("through",
           ["all", ["==", kind, "major_road"],
             ["in", detail, ["literal", ["secondary", "secondary_link", "tertiary", "tertiary_link"]]]],
-          roads.through, width(10, 0.5, 12, 0.9, 14, 1.5, 16, 3)),
+          roads.through, width(...ROAD_WIDTHS.through)),
         road("main",
           ["any", ["==", kind, "highway"],
             ["all", ["==", kind, "major_road"],
               ["in", detail, ["literal", ["trunk", "trunk_link", "primary", "primary_link"]]]]],
-          roads.main, width(9, 0.7, 12, 1.4, 14, 2.2, 16, 4)),
+          roads.main, width(...ROAD_WIDTHS.main)),
       ],
     };
 
@@ -3349,6 +3651,11 @@ window.sydneyIcons = (() => {
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     window.sydneyMap = map; // for checks in the browser console
+    // The map is drawn: now the posters of the list behind it (B94), ready for Showings.
+    map.once("idle", () => {
+      endFirstMap();
+      for (const img of document.querySelectorAll("#listings img.poster")) img.loading = "eager";
+    });
 
     // The device turns light or dark while the map is there: the same map, repainted.
     let drawn = false;
@@ -3370,19 +3677,7 @@ window.sydneyIcons = (() => {
     // The header has no background here: the opening view is nudged, by as little as
     // it takes, until no dot sits behind the wordmark, the links or the menu icon.
     let everyDot = []; // [lon, lat] of each cinema
-    // The smallest nudge that satisfies `also` and leaves no dot behind the header.
-    function clearNudge(also = () => true) {
-      const around = 10; // the dot's own 5.5px and a little air
-      const words = [...document.querySelectorAll(".wordmark, .site-nav a, .menu-button .icon")]
-        .map((part) => part.getBoundingClientRect()).filter((r) => r.width);
-      const dots = everyDot.map((at) => map.project(at)).filter((p) => p.y > -120 && p.y < 200);
-      const clear = (dx, dy) => !dots.some((p) => words.some((r) =>
-        p.x + dx > r.left - around && p.x + dx < r.right + around && p.y + dy > r.top - around && p.y + dy < r.bottom + around));
-      const nudges = [];
-      for (let dx = -80; dx <= 80; dx += 2) for (let dy = -80; dy <= 80; dy += 2) nudges.push([dx, dy]);
-      nudges.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-      return nudges.find(([dx, dy]) => also(dx, dy) && clear(dx, dy));
-    }
+    const clearNudge = (also) => headerNudge(everyDot.map((at) => map.project(at)), also);
     function clearHeader(cinemas) {
       everyDot = cinemas.map((c) => [c.lon, c.lat]);
       const [dx, dy] = clearNudge() || [0, 0];
@@ -3537,7 +3832,7 @@ window.sydneyIcons = (() => {
       }
 
       for (const c of cinemas) {
-        const dot = el("button", { type: "button", class: "cinema-dot", "aria-label": c.name, "aria-pressed": "false" },
+        const dot = el("button", { type: "button", class: "cinema-dot", "data-cinema": c.slug, "aria-label": c.name, "aria-pressed": "false" },
           el("span", { "aria-hidden": "true" }));
         // Reached with the keyboard: the map moves to it (the browser would scroll the
         // map's own box instead, and leave it crooked).
@@ -3591,10 +3886,9 @@ window.sydneyIcons = (() => {
     });
 
     // Labels: the region names, page text centred on coordinates from labels.json.
-    fetch("/map-data/labels.json")
-      .then((r) => r.json())
-      .then((labels) => {
-        for (const { text, at } of labels.regions) {
+    labels()
+      .then(({ regions }) => {
+        for (const { text, at } of regions) {
           const el = document.createElement("span");
           el.className = "map-region";
           el.textContent = text;
@@ -3635,7 +3929,7 @@ window.sydneyIcons = (() => {
     }
     current = view;
     window.scrollTo(0, scrolls[view] || 0);
-    if (view === "map") loadMap().then((map) => map.resize());
+    if (view === "map") loadMap().then((map) => map.resize(), () => {});
   }
 
 
