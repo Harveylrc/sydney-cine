@@ -2743,8 +2743,8 @@ window.sydneyIcons = (() => {
   });
 
   // My watchlist (B72; DECISIONS v3.1 (8)). The visitor types their Letterboxd
-  // username and taps Connect; the page reads their public watchlist one page a
-  // second through our Worker (the only thing sent anywhere is the username, to it),
+  // username and taps Connect; the page reads their public watchlist, five pages
+  // a second at most, through our Worker (the only thing sent anywhere is the username, to it),
   // then keeps the username and the watchlist's film names in this browser only.
   // The switch "My watchlist · 7" then lists only films on it.
   const WORKER = "https://watchlist.sydneycinema.com/";
@@ -2798,16 +2798,27 @@ window.sydneyIcons = (() => {
     if (rerender && data) render();
   }
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-  // Pages read at once (B84; DECISIONS v3.1 (19)): each reader asks for its next page
-  // at most once a second, so Letterboxd gets at most this many requests a second.
-  const READERS = 3;
-  // A little over a second between one reader's requests: timers and clocks are only
-  // accurate to a millisecond or so, and "at most READERS in any one second" must hold
-  // at every edge (a live read once showed 4 with exactly 1000 ms).
+  // pace:start — tests/test_watchlist_pace.py runs this block in node.
+  // At most PER_SECOND pages are asked for in any one second (B96, Harvey; 3 before),
+  // counted over everything this page asks: Connect, Refresh and page 1 included.
+  const PER_SECOND = 5;
+  // A little over a second: timers and clocks are only accurate to a millisecond or so,
+  // and the limit must hold at every edge.
   const GAP = 1050;
   const now = () => performance.now();
+  const starts = []; // when each page was, or will be, asked for
+  async function turn() {
+    const free = starts.length < PER_SECOND ? 0 : starts[starts.length - PER_SECOND] + GAP;
+    const at = Math.max(now(), free, starts.at(-1) || 0);
+    starts.push(at);
+    if (at > now()) await pause(at - now());
+  }
+  // pace:end
+  const READERS = 10; // pages on their way at once, when Letterboxd is slow to answer
   class Stop extends Error {} // a page answered with an error: every reader stops
-  async function getPage(user, page) {
+  async function getPage(user, page, stopped = () => false) {
+    await turn();
+    if (stopped()) throw new Stop("failed"); // refused while this one waited: not asked
     let answer;
     try {
       answer = await (await fetch(`${WORKER}?user=${encodeURIComponent(user)}&page=${page}`)).json();
@@ -2817,10 +2828,9 @@ window.sydneyIcons = (() => {
     if (answer.error) throw new Stop(LB_MESSAGES[answer.error] ? answer.error : "failed");
     return answer;
   }
-  // The whole watchlist from page 1's answer on: the other pages READERS at a time.
+  // The whole watchlist from page 1's answer on: the other pages as fast as turn() allows.
   // The count climbs as pages land; the films are put together in page order.
-  // firstAsked: when page 1 was asked for, so no reader starts within a second of it.
-  async function readRest(user, first, firstAsked, shown) { // firstAsked: now() of page 1
+  async function readRest(user, first, shown) {
     const byPage = new Map([[1, first.films]]);
     let count = first.films.length;
     const landed = (page, films) => {
@@ -2832,15 +2842,10 @@ window.sydneyIcons = (() => {
     if (first.pages) {
       let nextPage = 2;
       const reader = async () => {
-        let started = firstAsked;
         while (!stop && nextPage <= first.pages) {
           const page = nextPage++;
-          const wait = GAP - (now() - started);
-          if (wait > 0) await pause(wait);
-          if (stop) return;
-          started = now();
           try {
-            landed(page, (await getPage(user, page)).films);
+            landed(page, (await getPage(user, page, () => stop)).films);
           } catch (error) {
             stop = stop || error.message;
           }
@@ -2848,13 +2853,11 @@ window.sydneyIcons = (() => {
       };
       await Promise.all(Array.from({ length: READERS }, reader));
     } else {
-      // Number of pages not known: rounds of READERS until a page says there is no
+      // Number of pages not known: rounds of PER_SECOND until a page says there is no
       // next; anything past that page is left out.
       let last = first.next ? null : 1;
-      if (last === null) await pause(Math.max(0, GAP - (now() - firstAsked)));
-      for (let start = 2; last === null && !stop; start += READERS) {
-        const started = now();
-        const round = Array.from({ length: READERS }, (_, k) => start + k);
+      for (let start = 2; last === null && !stop; start += PER_SECOND) {
+        const round = Array.from({ length: PER_SECOND }, (_, k) => start + k);
         const answers = await Promise.all(round.map((page) => getPage(user, page).catch((error) => error)));
         answers.forEach((answer, k) => {
           const page = round[k];
@@ -2865,8 +2868,6 @@ window.sydneyIcons = (() => {
             if (!answer.next) last = page;
           }
         });
-        const wait = GAP - (now() - started);
-        if (last === null && wait > 0) await pause(wait);
       }
     }
     if (stop) throw new Stop(stop);
@@ -2886,7 +2887,6 @@ window.sydneyIcons = (() => {
     let films = null;
     let total = null;
     let failure = null;
-    const firstAsked = now();
     try {
       const first = await getPage(user, 1);
       total = Number.isInteger(first.total) ? first.total : null;
@@ -2901,13 +2901,11 @@ window.sydneyIcons = (() => {
             break;
           }
           if (plan.action === "full") break;
-          const started = now();
           answer = await getPage(user, pagesRead.length + 1);
           pagesRead.push(answer.films);
-          await pause(Math.max(0, GAP - (now() - started)));
         }
       }
-      if (!films) films = await readRest(user, first, firstAsked, shown); // page 1 is not asked for twice
+      if (!films) films = await readRest(user, first, shown); // page 1 is not asked for twice
     } catch (error) {
       failure = error instanceof Stop ? error.message : "failed";
     }
