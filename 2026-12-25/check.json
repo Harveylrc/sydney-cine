@@ -1,0 +1,1191 @@
+{
+ "checked_at": "2026-12-25T03:05:45+11:00",
+ "night": "2026-12-25",
+ "data_made": "2026-12-25T03:03:05+11:00",
+ "results": {
+  "event-bondi": {
+   "venue": "event-bondi",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 240,
+   "theirs_found": 240,
+   "ours": 250,
+   "ours_found": 250,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Bondi"
+  },
+  "event-burwood": {
+   "venue": "event-burwood",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 314,
+   "theirs_found": 314,
+   "ours": 314,
+   "ours_found": 314,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Burwood"
+  },
+  "event-campbelltown": {
+   "venue": "event-campbelltown",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 246,
+   "theirs_found": 246,
+   "ours": 260,
+   "ours_found": 260,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Campbelltown"
+  },
+  "event-castle-hill": {
+   "venue": "event-castle-hill",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 210,
+   "theirs_found": 210,
+   "ours": 215,
+   "ours_found": 215,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Castle Hill"
+  },
+  "event-drive-in-blacktown": {
+   "venue": "event-drive-in-blacktown",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 17,
+   "theirs_found": 17,
+   "ours": 17,
+   "ours_found": 17,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Drive-In Blacktown"
+  },
+  "event-ed-square": {
+   "venue": "event-ed-square",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 163,
+   "theirs_found": 163,
+   "ours": 163,
+   "ours_found": 163,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Ed Square"
+  },
+  "event-george-street": {
+   "venue": "event-george-street",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 346,
+   "theirs_found": 346,
+   "ours": 360,
+   "ours_found": 360,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event George Street"
+  },
+  "event-hornsby": {
+   "venue": "event-hornsby",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 215,
+   "theirs_found": 215,
+   "ours": 215,
+   "ours_found": 215,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Hornsby"
+  },
+  "event-hurstville": {
+   "venue": "event-hurstville",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 180,
+   "theirs_found": 180,
+   "ours": 180,
+   "ours_found": 180,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Hurstville"
+  },
+  "event-imax-sydney": {
+   "venue": "event-imax-sydney",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 27,
+   "theirs_found": 27,
+   "ours": 27,
+   "ours_found": 27,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event IMAX Sydney"
+  },
+  "event-liverpool": {
+   "venue": "event-liverpool",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 206,
+   "theirs_found": 206,
+   "ours": 206,
+   "ours_found": 206,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Liverpool"
+  },
+  "event-macquarie": {
+   "venue": "event-macquarie",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 374,
+   "theirs_found": 374,
+   "ours": 390,
+   "ours_found": 390,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Macquarie"
+  },
+  "event-miranda": {
+   "venue": "event-miranda",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 233,
+   "theirs_found": 233,
+   "ours": 244,
+   "ours_found": 244,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Miranda"
+  },
+  "event-parramatta": {
+   "venue": "event-parramatta",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 264,
+   "theirs_found": 264,
+   "ours": 283,
+   "ours_found": 283,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Parramatta"
+  },
+  "event-top-ryde-city": {
+   "venue": "event-top-ryde-city",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 165,
+   "theirs_found": 165,
+   "ours": 165,
+   "ours_found": 165,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Event Top Ryde City"
+  },
+  "glenbrook-cinema": {
+   "venue": "glenbrook-cinema",
+   "days": [
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 30,
+   "theirs_found": 30,
+   "ours": 30,
+   "ours_found": 30,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Glenbrook Cinema"
+  },
+  "golden-age": {
+   "venue": "golden-age",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 9,
+   "theirs_found": 9,
+   "ours": 9,
+   "ours_found": 9,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Golden Age"
+  },
+  "govindas": {
+   "venue": "govindas",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 0,
+   "theirs_found": 0,
+   "ours": 0,
+   "ours_found": 0,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "too few sessions on the days both cover to judge",
+   "name": "Govinda's Movie Room"
+  },
+  "hoyts-bankstown": {
+   "venue": "hoyts-bankstown",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 237,
+   "theirs_found": 237,
+   "ours": 237,
+   "ours_found": 237,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Bankstown"
+  },
+  "hoyts-blacktown": {
+   "venue": "hoyts-blacktown",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "theirs": 261,
+   "theirs_found": 261,
+   "ours": 261,
+   "ours_found": 261,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Blacktown"
+  },
+  "hoyts-broadway": {
+   "venue": "hoyts-broadway",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 371,
+   "theirs_found": 371,
+   "ours": 371,
+   "ours_found": 371,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Broadway"
+  },
+  "hoyts-chatswood-mandarin": {
+   "venue": "hoyts-chatswood-mandarin",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 237,
+   "theirs_found": 237,
+   "ours": 237,
+   "ours_found": 237,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Chatswood Mandarin"
+  },
+  "hoyts-chatswood-westfield": {
+   "venue": "hoyts-chatswood-westfield",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 218,
+   "theirs_found": 218,
+   "ours": 218,
+   "ours_found": 218,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Chatswood Westfield"
+  },
+  "hoyts-cronulla": {
+   "venue": "hoyts-cronulla",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 187,
+   "theirs_found": 187,
+   "ours": 187,
+   "ours_found": 187,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Cronulla"
+  },
+  "hoyts-eastgardens": {
+   "venue": "hoyts-eastgardens",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 259,
+   "theirs_found": 259,
+   "ours": 259,
+   "ours_found": 259,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Eastgardens"
+  },
+  "hoyts-entertainment-quarter": {
+   "venue": "hoyts-entertainment-quarter",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 338,
+   "theirs_found": 338,
+   "ours": 338,
+   "ours_found": 338,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Entertainment Quarter"
+  },
+  "hoyts-mt-druitt": {
+   "venue": "hoyts-mt-druitt",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 233,
+   "theirs_found": 233,
+   "ours": 233,
+   "ours_found": 233,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Mt Druitt"
+  },
+  "hoyts-penrith": {
+   "venue": "hoyts-penrith",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 318,
+   "theirs_found": 318,
+   "ours": 318,
+   "ours_found": 318,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Penrith"
+  },
+  "hoyts-warringah-mall": {
+   "venue": "hoyts-warringah-mall",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 273,
+   "theirs_found": 234,
+   "ours": 234,
+   "ours_found": 234,
+   "missing": [
+    {
+     "day": "2026-12-25",
+     "time": "09:20",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "10:30",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "12:40",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "14:00",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "15:30",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "16:50",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "18:10",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "19:45",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "21:15",
+     "title": "Jumanji: Open World"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "09:00",
+     "title": "The Angry Birds Movie 3"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "10:00",
+     "title": "The Angry Birds Movie 3"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "13:30",
+     "title": "The Angry Birds Movie 3"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "15:45",
+     "title": "The Angry Birds Movie 3"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "09:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "10:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "11:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "12:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "13:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "14:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "15:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "16:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "17:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "18:00",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "18:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "19:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "20:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "21:30",
+     "title": "Avengers: Doomsday"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "10:15",
+     "title": "Dune: Part Three"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "12:15",
+     "title": "Dune: Part Three"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "14:40",
+     "title": "Dune: Part Three"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "18:00",
+     "title": "Dune: Part Three"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "21:00",
+     "title": "Dune: Part Three"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "18:15",
+     "title": "King (Hindi, Eng Sub)"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "09:10",
+     "title": "Disney's Hexed"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "12:00",
+     "title": "Disney's Hexed"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "14:45",
+     "title": "The Hunger Games: Sunrise on the Reaping"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "19:00",
+     "title": "The Hunger Games: Sunrise on the Reaping"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "11:50",
+     "title": "Focker In-Law"
+    },
+    {
+     "day": "2026-12-25",
+     "time": "09:15",
+     "title": "Festive Fun with Peppa Cinema Experience"
+    }
+   ],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Warringah Mall"
+  },
+  "hoyts-wetherill-park": {
+   "venue": "hoyts-wetherill-park",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 375,
+   "theirs_found": 375,
+   "ours": 375,
+   "ours_found": 375,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hoyts Wetherill Park"
+  },
+  "mount-vic-flicks": {
+   "venue": "mount-vic-flicks",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 29,
+   "theirs_found": 29,
+   "ours": 29,
+   "ours_found": 29,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Mount Vic Flicks"
+  },
+  "orpheum": {
+   "venue": "orpheum",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 56,
+   "theirs_found": 56,
+   "ours": 56,
+   "ours_found": 56,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Hayden Orpheum"
+  },
+  "palace-central": {
+   "venue": "palace-central",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 95,
+   "theirs_found": 95,
+   "ours": 113,
+   "ours_found": 101,
+   "missing": [],
+   "extra": [
+    {
+     "day": "2026-12-26",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-26",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-27",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-27",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-28",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-28",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-29",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-29",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-30",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-30",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-31",
+     "time": "11:20",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    },
+    {
+     "day": "2026-12-31",
+     "time": "14:30",
+     "title": "Avengers: Doomsday [Chinese Simplifed Subtitled]"
+    }
+   ],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Central"
+  },
+  "palace-norton-street": {
+   "venue": "palace-norton-street",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 74,
+   "theirs_found": 74,
+   "ours": 74,
+   "ours_found": 74,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Norton Street"
+  },
+  "palace-moore-park": {
+   "venue": "palace-moore-park",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 20,
+   "theirs_found": 20,
+   "ours": 20,
+   "ours_found": 20,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Palace Moore Park"
+  },
+  "ritz-randwick": {
+   "venue": "ritz-randwick",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 104,
+   "theirs_found": 104,
+   "ours": 104,
+   "ours_found": 104,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Ritz Randwick"
+  },
+  "roseville": {
+   "venue": "roseville",
+   "days": [
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "theirs": 57,
+   "theirs_found": 57,
+   "ours": 57,
+   "ours_found": 57,
+   "missing": [],
+   "extra": [],
+   "renamed": [],
+   "pattern": "",
+   "shift": 0,
+   "problem": false,
+   "note": "",
+   "name": "Roseville Cinemas"
+  }
+ },
+ "readers_failed": {
+  "reading": "Refused: prod-api.readingcinemas.com.au answered 403"
+ },
+ "problems": [
+  {
+   "key": "reader:reading",
+   "family": "checker",
+   "title": "Check: couldn't read the reading cinemas' own site",
+   "wrong": "The nightly comparison couldn't read the reading site (Refused: prod-api.readingcinemas.com.au answered 403), so tonight those cinemas were not compared.",
+   "visitors": "Nothing different: this is about the check, not the listings.",
+   "cause": "The site was down, refused us, or its pages changed.",
+   "fix": "If it lasts, look at watch/readers/ for reading. If the site refuses us, we stop reading it (DECISIONS rules) and the check says so.",
+   "details": "",
+   "since": "",
+   "links": []
+  },
+  {
+   "key": "manual:sydney-cinematheque",
+   "family": "night",
+   "title": "Sydney Cinémathèque: hand-entered programme has ended",
+   "wrong": "The programme typed in for Sydney Cinémathèque (manual/sydney-cinematheque.yaml) ended on Sun 20 Dec.",
+   "visitors": "No sessions at Sydney Cinémathèque after Sun 20 Dec.",
+   "cause": "The next programme hasn't been copied in yet (last copied 2026-10-19).",
+   "fix": "Copy the next sessions from https://www.artgallery.nsw.gov.au/whats-on/cinema into manual/sydney-cinematheque.yaml (`python -m scripts.paste_to_manual` helps), then push.",
+   "details": "",
+   "since": "",
+   "links": []
+  },
+  {
+   "key": "reading:copy",
+   "family": "night",
+   "title": "Reading (Rhodes, Auburn, Rouse Hill): nothing listed",
+   "wrong": "Reading's own site refused tonight's run (HTTPError: 403 Client Error: Forbidden for url: https://prod-api.readingcinemas.com.au/settings/1) and our saved copy is 66 days old.",
+   "visitors": "No Reading sessions at all.",
+   "cause": "Reading's API answers Australian addresses only, and GitHub's runners are in the US.",
+   "fix": "On your Mac with the Australian VPN on, run `make reading-refresh` (it saves and pushes a fresh copy).",
+   "details": "",
+   "since": "",
+   "links": []
+  },
+  {
+   "key": "decisions",
+   "family": "decisions",
+   "title": "Small decisions waiting (no hurry)",
+   "wrong": "11 session tag(s) we haven't decided on are left off the page (the sessions themselves are listed):\n\n- “Infinity Vision” at Hoyts Blacktown (32 sessions)\n- “Infinity Vision” at Hoyts Broadway (76 sessions)\n- “Infinity Vision” at Hoyts Chatswood Westfield (42 sessions)\n- “Infinity Vision” at Hoyts Eastgardens (80 sessions)\n- “Infinity Vision” at Hoyts Entertainment Quarter (125 sessions)\n- “Infinity Vision” at Hoyts Mt Druitt (22 sessions)\n- “Infinity Vision” at Hoyts Penrith (38 sessions)\n- “Infinity Vision” at Hoyts Wetherill Park (99 sessions)\n- “NYE Screening” at Mount Vic Flicks (1 sessions)\n- “Sneak Peek” at Roseville Cinemas (9 sessions)\n- “Special New Year's Day Preview” at Mount Vic Flicks (1 sessions)",
+   "visitors": "Those sessions without that tag.",
+   "cause": "New wording at the cinemas.",
+   "fix": "When you have a minute, say for each one: show it (and how it should read) or drop it. This message is edited each night, never re-sent.",
+   "details": "",
+   "since": "",
+   "links": []
+  }
+ ]
+}
