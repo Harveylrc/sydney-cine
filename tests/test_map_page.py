@@ -97,6 +97,15 @@ def test_a_poster_is_marked_lazy_before_its_address():
     assert places == sorted(places)
 
 
+def test_first_map_and_live_map_share_their_rules():
+    """B95: the page draws the opening view itself until the live map has drawn; road
+    widths are written once, and a tapped dot carries over."""
+    assert HTML.count("ROAD_WIDTHS.") == 3 and HTML.count("const ROAD_WIDTHS") == 1
+    assert '<div id="map-first" class="map-first"></div>' in HTML
+    live = HTML[HTML.index("function initMap(") :]
+    assert "endFirstMap();" in live and '"data-cinema": c.slug' in live
+
+
 def test_map_is_small_kept_files():
     """B77: the map as tile files under a build folder the page names; every file
     small, the whole site within Cloudflare's limits (20,000 files, 25 MB each)."""
@@ -109,9 +118,10 @@ def test_map_is_small_kept_files():
     assert max(f.stat().st_size for f in files) < 25 * 1024 * 1024
     assert (build / "0" / "0" / "0.pbf.gz").read_bytes()[:2] == b"\x1f\x8b"  # gzip
     assert settings["maxzoom"] == 14 and len(settings["bounds"]) == 4
-    assert "DecompressionStream" in HTML and "openingTiles().forEach" in HTML
-    # the tiles wait for the program, so the dots are never held back
-    assert 'links[0].addEventListener("load", tiles' in HTML
+    assert "DecompressionStream" in HTML
+    # the program waits for the tiles: they are enough to draw the first map (B95)
+    assert "fetchTiles().then(() => {\n      const links" in HTML
+    assert "mapReady = fetchTiles().then(" in HTML
 
 
 def test_cut_tiles_reader():

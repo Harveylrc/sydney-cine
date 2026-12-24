@@ -8,6 +8,7 @@ import pytest
 import requests
 from requests.structures import CaseInsensitiveDict
 
+import export
 import letterboxd
 from export import apply_ratings, rating_fields
 from letterboxd import Film, Letterboxd, Store, allowed, gather, parse_film, robots_rules
@@ -51,12 +52,13 @@ class FakeSession:
         return answer(path) if callable(answer) else answer
 
 
-def film_page(slug, value=3.9, count=1234):
+def film_page(slug, value=3.9, count=1234, tmdb_id=0):
     return (
         '<html><head><title>Film</title></head><script type="application/ld+json">\n'
         '/* <![CDATA[ */\n{"@type":"Movie","url":"https://letterboxd.com/film/'
         f'{slug}/","aggregateRating":{{"ratingValue":{value},"ratingCount":{count}}}}}'
-        "\n/* ]]> */\n</script></html>"
+        "\n/* ]]> */\n</script>"
+        f'<a href="https://www.themoviedb.org/movie/{tmdb_id}/">TMDB</a></html>'
     )
 
 
@@ -64,8 +66,7 @@ def site(films):
     """A Letterboxd stand-in: tmdb id -> slug."""
     answers = {"/robots.txt": response(text=ROBOTS)}
     for tmdb_id, slug in films.items():
-        answers[f"/tmdb/{tmdb_id}/"] = response(302, headers={"Location": f"/film/{slug}/"})
-        answers[f"/film/{slug}/"] = response(text=film_page(slug))
+        answers[f"/film/{slug}/"] = response(text=film_page(slug, tmdb_id=tmdb_id))
     return answers
 
 
@@ -110,11 +111,40 @@ def test_refusals_are_recognised():
     assert letterboxd.refused(response(200, FIXTURE.read_text())) is None
 
 
-def test_tmdb_id_leads_to_the_film_one_request_a_second():
+def test_names_for_titles():
+    names = letterboxd.names_for
+    assert names(["Dune: Part Three"], 2026) == ["dune-part-three", "dune-part-three-2026"]
+    assert names(["Big Girls Don't Cry"], None) == ["big-girls-dont-cry"]
+    assert names(["Amélie"], None) == ["amelie"] and names(["花樣年華"], 2000) == []
+
+
+def test_a_page_naming_another_film_is_not_believed():
+    """Two films share a title: only the page naming our TMDB id counts."""
+    c, _ = client(site({5: "dada", 7: "dada-2026"}))
+    assert c.film(7, None, lambda: letterboxd.names_for(["Dada"], 2026)).slug == "dada-2026"
+    assert c.film(9, None, lambda: letterboxd.names_for(["Dada"], 2026)) == Film(None)
+
+
+def test_a_renamed_film_is_followed():
+    answers = site({7: "new-name"})
+    answers["/film/old-name/"] = response(301, headers={"Location": "/film/new-name/"})
+    c, _ = client(answers)
+    assert c.film(7, "old-name") == Film("new-name", 3.9, 1234)
+
+
+def test_title_leads_to_the_film_one_request_a_second():
     c, sleeps = client(site({843: "in-the-mood-for-love"}))
     c.read_robots()
-    assert c.film(843) == Film("in-the-mood-for-love", 3.9, 1234)
-    assert c.session.asked == ["/robots.txt", "/tmdb/843/", "/film/in-the-mood-for-love/"]
+    assert c.film(843, None, lambda: letterboxd.names_for(["Nope"], 1999)) == Film(None)
+    c.session.asked.clear()
+    sleeps.clear()
+    c.read_robots()
+    assert (
+        c.film(843, None, lambda: letterboxd.names_for(["In the Mood for Love"], 2000)).slug
+        == "in-the-mood-for-love"
+    )
+    assert c.session.asked == ["/robots.txt", "/film/in-the-mood-for-love/"]
+    assert "/tmdb/" not in "".join(c.session.asked)  # closed to robots: never asked
     assert sleeps == [1.0, 1.0]
     assert c.session.headers["User-Agent"].startswith("sydney-cine/")
 
@@ -136,17 +166,16 @@ def test_new_films_first_then_the_oldest_due():
     s.put(20, Film("old", 3.0, 99), TODAY - timedelta(days=20))
     s.put(30, Film("older", 2.0, 99), TODAY - timedelta(days=30))
     c, _ = client(site({10: "fresh", 20: "old", 30: "older", 40: "new"}))
-    found, report = gather([10, 20, 30, 40], s, c, TODAY)
+    found, report = gather([10, 20, 30, 40], s, c, TODAY, names=lambda i: ["new"])
     # 10 is fresh (re-read at most every 14 days); 40 is new so goes first.
     assert c.session.asked == [
         "/robots.txt",
-        "/tmdb/40/",
         "/film/new/",
         "/film/older/",
         "/film/old/",
     ]
     assert found[10] == Film("fresh", 4.0, 99) and found[40] == Film("new", 3.9, 1234)
-    assert (report.reachable, report.read, report.left, report.requests) == (True, 3, 0, 5)
+    assert (report.reachable, report.read, report.left, report.requests) == (True, 3, 0, 4)
 
 
 def test_nothing_due_asks_nothing():
@@ -159,9 +188,10 @@ def test_nothing_due_asks_nothing():
 
 
 def test_request_limit():
-    c, _ = client(site({1: "a", 2: "b", 3: "c"}), max_requests=5)
-    found, report = gather([1, 2, 3], store(), c, TODAY)
-    assert sorted(found) == [1, 2] and report.left == 1 and report.requests == 5
+    c, _ = client(site({1: "a", 2: "b", 3: "c"}), max_requests=3)
+    names = {1: ["a"], 2: ["b"], 3: ["c"]}
+    found, report = gather([1, 2, 3], store(), c, TODAY, names=names.get)
+    assert sorted(found) == [1, 2] and report.left == 1 and report.requests == 3
 
 
 @pytest.mark.parametrize(
@@ -179,8 +209,9 @@ def test_refused_stops_at_once_and_keeps_what_we_have(refusal):
     answers = site({1: "a", 2: "b", 9: "kept"})
     answers["/film/b/"] = refusal
     c, _ = client(answers)
-    found, report = gather([1, 2, 9], s, c, TODAY)
-    assert c.session.asked == ["/robots.txt", "/tmdb/1/", "/film/a/", "/tmdb/2/", "/film/b/"]
+    names = {1: ["a"], 2: ["b"]}
+    found, report = gather([1, 2, 9], s, c, TODAY, names=names.get)
+    assert c.session.asked == ["/robots.txt", "/film/a/", "/film/b/"]
     assert report.reachable is False and report.refused and report.left == 2
     assert found == {1: Film("a", 3.9, 1234), 9: Film("kept", 4.1, 50)}
 
@@ -197,7 +228,7 @@ def test_disallowed_page_is_never_fetched():
     answers = site({1: "a"})
     answers["/robots.txt"] = response(text="User-agent: *\nDisallow: /film/\n")
     c, _ = client(answers)
-    _, report = gather([1], store(), c, TODAY)
+    _, report = gather([1], store(), c, TODAY, names=lambda i: ["a"])
     assert "/film/a/" not in c.session.asked and "robots.txt" in report.refused
 
 
@@ -263,3 +294,35 @@ def test_no_release_date_keeps_fourteen_days():
     c, _ = client(site({1: "unknown-date"}))
     gather([1], s, c, TODAY, {1: None})
     assert c.session.asked == []
+
+
+def test_official_title_is_tried_before_the_cinemas():
+    class TMDB:
+        def movie(self, i):
+            return {
+                "title": "Lancelot of the Lake",
+                "original_title": "Lancelot du Lac",
+                "release_date": "1974-09-26",
+            }
+
+    films = [{"tmdb_id": 3, "title": "Lancelot 4K", "year": None}]
+    names = export.letterboxd_names(3, films, TMDB())
+    assert names[:2] == ["lancelot-of-the-lake", "lancelot-of-the-lake-1974"]
+    assert len(names) == letterboxd.MAX_NAMES
+
+
+def test_a_film_not_found_is_tried_again_after_a_week():
+    s = store()
+    s.put(1, Film(None), TODAY - timedelta(days=7))
+    s.put(2, Film(None), TODAY - timedelta(days=6))
+    c, _ = client(site({1: "found-now", 2: "too-soon"}))
+    found, report = gather([1, 2], s, c, TODAY, names=lambda i: ["found-now"])
+    assert found[1].slug == "found-now" and report.read == 1
+
+
+def test_a_name_that_only_redirects_is_not_a_refusal():
+    answers = site({})
+    for a, b in (("x", "y"), ("y", "z")):
+        answers[f"/film/{a}/"] = response(301, headers={"Location": f"/film/{b}/"})
+    c, _ = client(answers)
+    assert c.film(1, None, lambda: ["x"]) == Film(None)

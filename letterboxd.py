@@ -19,9 +19,13 @@ projects like this one. So the rules below are all kept, every night:
   no other addresses, no browser disguise, no retries. Any other unexpected answer
   stops the run too.
 
-A TMDB id leads to the film: https://letterboxd.com/tmdb/<id>/ answers with a
-redirect to /film/<name>/ (checked 2026-11-30). That name is the film's Letterboxd
-name (B72 needs it) and is kept, so a re-read goes straight to the film page. The
+Finding a film (B95): Letterboxd's shortcut from a TMDB id (/tmdb/<id>/) has asked
+robots for a browser check since mid-December 2026, so it is never asked. Its film
+pages answer us as before. A film's page is found from its TMDB titles and year
+(names_for: "dune-part-three", then "dune-part-three-2026") and believed only when
+the page itself names the same TMDB id; no match means "not found", never a guess.
+The name is the film's Letterboxd name (B72 needs it) and is kept, so a re-read
+takes one request. The
 average rating (out of 5) and the number of ratings come from the page's JSON-LD
 block; Letterboxd shows no average for a film with too few ratings.
 """
@@ -31,8 +35,11 @@ import logging
 import re
 import sqlite3
 import time
+import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import partial
 from urllib.parse import urlsplit
 
 import requests
@@ -46,6 +53,8 @@ AGENT = "sydney-cine"  # our User-Agent's product token, as robots.txt names age
 MAX_AGE = timedelta(days=14)
 MAX_AGE_NO_RATING = timedelta(days=2)  # recent films with no rating yet
 RECENT = timedelta(days=92)  # "released within the last 3 months"
+MAX_AGE_NOT_FOUND = timedelta(days=7)  # no page found under its names
+MAX_NAMES = 4  # names tried for one film
 MAX_REQUESTS = 150  # a night, robots.txt included
 MIN_INTERVAL = 1.0  # seconds between requests
 REDIRECTS = {301, 302, 303, 307, 308}
@@ -56,6 +65,7 @@ BLOCK_PAGE = re.compile(
 )
 LD_JSON = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 FILM_PATH = re.compile(r"/film/([^/]+)/")
+TMDB_LINK = re.compile(r"themoviedb\.org/movie/(\d+)")  # the film page's own TMDB link
 
 
 @dataclass(frozen=True)
@@ -149,6 +159,22 @@ def parse_film(html: str) -> Film | None:
     return None
 
 
+def names_for(titles: list[str], year: int | None) -> list[str]:
+    """The names Letterboxd would give a film with these titles, best first: each title,
+    then with its year (used when an earlier film has the plain name). At most
+    MAX_NAMES: each is a request."""
+    names = []
+    for title in titles:
+        if name := _name(title):
+            names += [name] + ([f"{name}-{year}"] if year else [])
+    return list(dict.fromkeys(names))[:MAX_NAMES]
+
+
+def _name(title: str) -> str:
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", re.sub(r"['`]", "", plain)).strip("-")
+
+
 def refused(response: requests.Response) -> str | None:
     """Why the answer is a refusal, or None."""
     if response.status_code in (403, 429):
@@ -202,27 +228,38 @@ class Letterboxd:
             raise Refused(f"robots.txt answered HTTP {response.status_code}")
         self.rules = robots_rules(response.text)
 
-    def film(self, tmdb_id: int, slug: str | None = None, renamed: bool = False) -> Film:
-        """Read one film: through /tmdb/<id>/ the first time, then by its name."""
-        if not slug:
-            response = self._get(f"/tmdb/{tmdb_id}/")
-            if response.status_code == 404:
-                return Film(None)  # not on Letterboxd
+    def _page(self, slug: str) -> tuple[Film, set[str]] | None:
+        """One film page and the TMDB ids it names; None when there is no such page.
+        A film renamed on Letterboxd redirects to its new name: followed once."""
+        for _ in range(2):
+            response = self._get(f"/film/{slug}/")
+            if response.status_code not in REDIRECTS:
+                break
             found = FILM_PATH.fullmatch(urlsplit(response.headers.get("Location", "")).path)
-            if response.status_code not in REDIRECTS or not found:
-                raise Refused(f"/tmdb/{tmdb_id}/ answered HTTP {response.status_code}")
+            if not found:
+                break
             slug = found.group(1)
-        response = self._get(f"/film/{slug}/")
-        if response.status_code in REDIRECTS and not renamed:  # renamed on Letterboxd
-            return self.film(tmdb_id, renamed=True)
-        if response.status_code == 404:
-            return Film(None)
+        if response.status_code == 404 or response.status_code in REDIRECTS:
+            return None
         if response.status_code != 200:
             raise Refused(f"/film/{slug}/ answered HTTP {response.status_code}")
         film = parse_film(response.text)
         if film is None:  # a 200 with no film in it: treat it as a block page
             raise Refused(f"/film/{slug}/ had no film in it")
-        return Film(film.slug or slug, film.rating, film.count)
+        ids = set(TMDB_LINK.findall(response.text))
+        return Film(film.slug or slug, film.rating, film.count), ids
+
+    def film(
+        self, tmdb_id: int, slug: str | None = None, names: Callable[[], list[str]] = list
+    ) -> Film:
+        """Read one film: by its Letterboxd name when we know it, else by the likely
+        names (names_for), believing only a page that names this TMDB id."""
+        if slug and (page := self._page(slug)):
+            return page[0]
+        for name in names():
+            if name != slug and (page := self._page(name)) and str(tmdb_id) in page[1]:
+                return page[0]
+        return Film(None)
 
 
 # ---- the cache and the night's run ----
@@ -275,11 +312,13 @@ def gather(
     client: Letterboxd,
     today: date,
     released: dict[int, date | None] | None = None,
+    names: Callable[[int], list[str]] = lambda tmdb_id: [],
 ) -> tuple[dict[int, Film], Report]:
     """Read the films that are due, in the order given, films never read first; then
     tmdb id -> Film for every listed film we have an answer for, however old.
     released: tmdb id -> TMDB release date, for the two-day re-read of recent films
-    with no rating. Stops at once when Letterboxd refuses us, and at the night's
+    with no rating. names: tmdb id -> its likely names, asked only for a film to be found.
+    Stops at once when Letterboxd refuses us, and at the night's
     request limit."""
     released = released or {}
     known = store.all()
@@ -288,6 +327,8 @@ def gather(
         film, fetched = known[i]
         if film.rating is None and recent(released.get(i), today):
             return fetched <= today - MAX_AGE_NO_RATING
+        if film.slug is None:
+            return fetched <= today - MAX_AGE_NOT_FOUND
         return fetched <= today - MAX_AGE
 
     new = [i for i in tmdb_ids if i not in known]
@@ -299,7 +340,8 @@ def gather(
             client.read_robots()
             report.reachable = True
             for tmdb_id in due:
-                film = client.film(tmdb_id, known[tmdb_id][0].slug if tmdb_id in known else None)
+                slug = known[tmdb_id][0].slug if tmdb_id in known else None
+                film = client.film(tmdb_id, slug, partial(names, tmdb_id))
                 store.put(tmdb_id, film, today)
                 known[tmdb_id] = (film, today)
                 report.read += 1
