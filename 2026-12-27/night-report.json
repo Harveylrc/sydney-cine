@@ -1,0 +1,358 @@
+{
+ "scrapers": {
+  "ritz": {
+   "count": 463,
+   "venues": {
+    "ritz-randwick": 463
+   }
+  },
+  "hoyts": {
+   "count": 0,
+   "error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 14753 (char 14752)",
+   "traceback": "Traceback (most recent call last):\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py\", line 1116, in json\n    return complexjson.loads(self.text, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/__init__.py\", line 346, in loads\n    return _default_decoder.decode(s)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py\", line 338, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/json/decoder.py\", line 354, in raw_decode\n    obj, end = self.scan_once(s, idx)\n               ^^^^^^^^^^^^^^^^^^^^^^\njson.decoder.JSONDecodeError: Expecting ',' delimiter: line 1 column 14753 (char 14752)\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/home/runner/work/sydney-cine/sydney-cine/export.py\", line 430, in scrape_all\n    found = scraper.fetch()\n            ^^^^^^^^^^^^^^^\n  File \"/home/runner/work/sydney-cine/sydney-cine/scrapers/hoyts.py\", line 152, in fetch\n    return HoytsScraper().fetch()\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/sydney-cine/sydney-cine/scrapers/hoyts.py\", line 144, in fetch\n    sessions = self.get(f\"{API}/sessions/{cinema}\").json()\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py\", line 1120, in json\n    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)\nrequests.exceptions.JSONDecodeError: Expecting ',' delimiter: line 1 column 14753 (char 14752)\n",
+   "where": "scrapers/hoyts.py:144 (fetch)",
+   "line": "sessions = self.get(f\"{API}/sessions/{cinema}\").json()",
+   "reading": {
+    "cinema": "'PENRTH'",
+    "sessions": "[{\"id\": 339557, \"cinemaId\": \"MTDRTT\", \"movieId\": \"HO00008578\", \"date\": \"2026-12-27T09:00:00\", \"utcDate\": \"2026-12-26T22:00:00+00:00\", \"typeId\": \"STANDARD\", \"originalTags\": [\"DBOX Rows\", \"DAYBEDS\", \"RC\", \"AD\", \"CC\", \"DISCOUNT\", \"MOW\"], \"disabled\": false, \"allocatedSeating\": true, \"discount\": true, \"screenName\": \"Cinema 04\", \"screenNumber\": 4, \"operator\": \"MTD\", \"link\": \"/orders/tickets?cinemaId=MTD…"
+   },
+   "cause": "JSONDecodeError Expecting ',' delimiter: line 1 column 14753 (char 14752) at scrapers/hoyts.py:144 (fetch): `sessions = self.get(f\"{API}/sessions/{cinema}\").json()`. It was reading cinema = 'PENRTH'"
+  },
+  "palace": {
+   "count": 670,
+   "venues": {
+    "palace-central": 273,
+    "palace-norton-street": 245,
+    "palace-moore-park": 152
+   }
+  },
+  "orpheum": {
+   "count": 385,
+   "venues": {
+    "orpheum": 385
+   }
+  },
+  "golden_age": {
+   "count": 0,
+   "venues": {}
+  },
+  "roseville": {
+   "count": 210,
+   "venues": {
+    "roseville": 210
+   }
+  },
+  "event": {
+   "count": 2560,
+   "venues": {
+    "event-bondi": 200,
+    "event-burwood": 220,
+    "event-campbelltown": 208,
+    "event-castle-hill": 172,
+    "event-drive-in-blacktown": 37,
+    "event-ed-square": 116,
+    "event-george-street": 266,
+    "event-hornsby": 172,
+    "event-hurstville": 128,
+    "event-imax-sydney": 47,
+    "event-liverpool": 147,
+    "event-macquarie": 290,
+    "event-miranda": 226,
+    "event-parramatta": 199,
+    "event-top-ryde-city": 132
+   }
+  },
+  "glenbrook": {
+   "count": 55,
+   "venues": {
+    "glenbrook-cinema": 55
+   }
+  },
+  "mount_vic_flicks": {
+   "count": 50,
+   "venues": {
+    "mount-vic-flicks": 50
+   }
+  },
+  "govindas": {
+   "count": 53,
+   "venues": {
+    "govindas": 53
+   }
+  },
+  "reading": {
+   "count": 0,
+   "venues": {}
+  },
+  "manual": {
+   "count": 0,
+   "venues": {}
+  }
+ },
+ "reading": {
+  "source": "none",
+  "live_error": "HTTPError: 403 Client Error: Forbidden for url: https://prod-api.readingcinemas.com.au/settings/1",
+  "copy_fetched": "2026-10-19T11:09:29+11:00"
+ },
+ "health": [
+  {
+   "venue": "golden-age",
+   "name": "Golden Age",
+   "before": 37,
+   "now": 0,
+   "kept": 37,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-bankstown",
+   "name": "Hoyts Bankstown",
+   "before": 425,
+   "now": 0,
+   "kept": 390,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-blacktown",
+   "name": "Hoyts Blacktown",
+   "before": 538,
+   "now": 0,
+   "kept": 491,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-broadway",
+   "name": "Hoyts Broadway",
+   "before": 650,
+   "now": 0,
+   "kept": 593,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-chatswood-mandarin",
+   "name": "Hoyts Chatswood Mandarin",
+   "before": 422,
+   "now": 0,
+   "kept": 386,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-chatswood-westfield",
+   "name": "Hoyts Chatswood Westfield",
+   "before": 389,
+   "now": 0,
+   "kept": 356,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-cronulla",
+   "name": "Hoyts Cronulla",
+   "before": 339,
+   "now": 0,
+   "kept": 311,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-eastgardens",
+   "name": "Hoyts Eastgardens",
+   "before": 444,
+   "now": 0,
+   "kept": 405,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-entertainment-quarter",
+   "name": "Hoyts Entertainment Quarter",
+   "before": 607,
+   "now": 0,
+   "kept": 557,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-mt-druitt",
+   "name": "Hoyts Mt Druitt",
+   "before": 422,
+   "now": 0,
+   "kept": 387,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-penrith",
+   "name": "Hoyts Penrith",
+   "before": 566,
+   "now": 0,
+   "kept": 519,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-warringah-mall",
+   "name": "Hoyts Warringah Mall",
+   "before": 486,
+   "now": 0,
+   "kept": 447,
+   "second_night": false
+  },
+  {
+   "venue": "hoyts-wetherill-park",
+   "name": "Hoyts Wetherill Park",
+   "before": 654,
+   "now": 0,
+   "kept": 598,
+   "second_night": false
+  }
+ ],
+ "unknown_tags": [
+  {
+   "tag": "NYE Screening",
+   "venue": "Mount Vic Flicks",
+   "sessions": 1
+  },
+  {
+   "tag": "Sneak Peek",
+   "venue": "Roseville Cinemas",
+   "sessions": 9
+  },
+  {
+   "tag": "Special New Year's Day Preview",
+   "venue": "Mount Vic Flicks",
+   "sessions": 1
+  }
+ ],
+ "generated_at": "2026-12-27T03:03:49+11:00",
+ "last_day": {
+  "event-bondi": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-campbelltown": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-castle-hill": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-george-street": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-macquarie": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-top-ryde-city": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-ed-square": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-hornsby": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-liverpool": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-miranda": {
+   "tonight": "2027-01-06",
+   "before": "2027-01-06"
+  },
+  "event-parramatta": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-hurstville": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "event-burwood": {
+   "tonight": "2026-12-30",
+   "before": "2026-12-30"
+  },
+  "ritz-randwick": {
+   "tonight": "2027-01-08",
+   "before": "2027-01-08"
+  },
+  "glenbrook-cinema": {
+   "tonight": "2027-01-06",
+   "before": "2027-01-06"
+  },
+  "roseville": {
+   "tonight": "2027-01-09",
+   "before": "2027-01-08"
+  },
+  "orpheum": {
+   "tonight": "2027-01-08",
+   "before": "2027-01-08"
+  },
+  "palace-norton-street": {
+   "tonight": "2027-01-08",
+   "before": "2027-01-08"
+  },
+  "palace-central": {
+   "tonight": "2027-01-08",
+   "before": "2027-01-08"
+  },
+  "palace-moore-park": {
+   "tonight": "2026-12-31",
+   "before": "2026-12-31"
+  },
+  "event-imax-sydney": {
+   "tonight": "2027-01-06",
+   "before": "2027-01-06"
+  },
+  "mount-vic-flicks": {
+   "tonight": "2027-01-09",
+   "before": "2027-01-06"
+  },
+  "event-drive-in-blacktown": {
+   "tonight": "2027-01-06",
+   "before": "2027-01-06"
+  },
+  "govindas": {
+   "tonight": "2027-01-09",
+   "before": "2027-01-08"
+  },
+  "hoyts-wetherill-park": {
+   "before": "2027-01-06"
+  },
+  "hoyts-blacktown": {
+   "before": "2027-01-06"
+  },
+  "hoyts-bankstown": {
+   "before": "2027-01-06"
+  },
+  "hoyts-entertainment-quarter": {
+   "before": "2027-01-06"
+  },
+  "hoyts-mt-druitt": {
+   "before": "2027-01-06"
+  },
+  "hoyts-penrith": {
+   "before": "2027-01-06"
+  },
+  "hoyts-warringah-mall": {
+   "before": "2027-01-06"
+  },
+  "hoyts-broadway": {
+   "before": "2027-01-06"
+  },
+  "hoyts-eastgardens": {
+   "before": "2027-01-06"
+  },
+  "hoyts-cronulla": {
+   "before": "2027-01-06"
+  },
+  "hoyts-chatswood-westfield": {
+   "before": "2027-01-06"
+  },
+  "hoyts-chatswood-mandarin": {
+   "before": "2027-01-06"
+  },
+  "golden-age": {
+   "before": "2027-01-08"
+  }
+ }
+}
