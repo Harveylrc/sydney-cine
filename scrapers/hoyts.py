@@ -141,7 +141,11 @@ class HoytsScraper(BaseScraper):
         movies = movie_index(self.get(f"{API}/movies/").json())
         showings, unknown = [], set()
         for cinema in CINEMAS:
-            sessions = self.get(f"{API}/sessions/{cinema}").json()
+            try:
+                sessions = self.get(f"{API}/sessions/{cinema}").json()
+            except ValueError as e:  # malformed or truncated JSON body
+                log.warning("Hoyts %s: unreadable sessions response, skipped: %s", cinema, e)
+                continue
             showings.extend(parse_sessions(sessions, movies, unknown))
         if unknown:
             log.info("Hoyts tag codes not shown: %s", ", ".join(sorted(unknown)))

@@ -145,3 +145,27 @@ def test_attributes_readable_dropped_and_unknown():
 def test_film_type(name, genres, tags, expected):
     movie = {"vistaId": "HO1", "name": name, "genres": genres}
     assert film_type(movie, session(originalTags=tags)) == expected
+
+
+def test_unreadable_sessions_response_skips_that_cinema(monkeypatch):
+    from scrapers.hoyts import HoytsScraper
+
+    bodies = {
+        "movies/": json.dumps([MOVIE]),
+        "sessions/BROADW": json.dumps([session()]),
+        "sessions/PENRTH": '[{"id": 339557, "cinemaId": "PENRTH" "movieId": "HO1"}]',
+    }
+
+    class Response:
+        def __init__(self, text):
+            self.text = text
+
+        def json(self):
+            return json.loads(self.text)
+
+    def get(self, url):
+        return Response(next((b for k, b in bodies.items() if url.endswith(k)), "[]"))
+
+    monkeypatch.setattr(HoytsScraper, "get", get)
+    showings = HoytsScraper().fetch()
+    assert [s.session_id for s in showings] == ["1"]
