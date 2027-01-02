@@ -1,0 +1,313 @@
+{
+ "scrapers": {
+  "ritz": {
+   "count": 170,
+   "venues": {
+    "ritz-randwick": 170
+   }
+  },
+  "hoyts": {
+   "count": 2363,
+   "venues": {
+    "hoyts-bankstown": 160,
+    "hoyts-blacktown": 197,
+    "hoyts-broadway": 243,
+    "hoyts-chatswood-mandarin": 172,
+    "hoyts-chatswood-westfield": 158,
+    "hoyts-cronulla": 147,
+    "hoyts-eastgardens": 166,
+    "hoyts-entertainment-quarter": 248,
+    "hoyts-mt-druitt": 179,
+    "hoyts-penrith": 214,
+    "hoyts-warringah-mall": 187,
+    "hoyts-wetherill-park": 292
+   }
+  },
+  "palace": {
+   "count": 612,
+   "venues": {
+    "palace-central": 252,
+    "palace-norton-street": 217,
+    "palace-moore-park": 143
+   }
+  },
+  "orpheum": {
+   "count": 202,
+   "venues": {
+    "orpheum": 202
+   }
+  },
+  "golden_age": {
+   "count": 0,
+   "venues": {}
+  },
+  "roseville": {
+   "count": 155,
+   "venues": {
+    "roseville": 155
+   }
+  },
+  "event": {
+   "count": 2610,
+   "venues": {
+    "event-bondi": 217,
+    "event-burwood": 225,
+    "event-campbelltown": 211,
+    "event-castle-hill": 175,
+    "event-drive-in-blacktown": 15,
+    "event-ed-square": 120,
+    "event-george-street": 279,
+    "event-hornsby": 184,
+    "event-hurstville": 141,
+    "event-imax-sydney": 46,
+    "event-liverpool": 153,
+    "event-macquarie": 304,
+    "event-miranda": 200,
+    "event-parramatta": 199,
+    "event-top-ryde-city": 141
+   }
+  },
+  "glenbrook": {
+   "count": 55,
+   "venues": {
+    "glenbrook-cinema": 55
+   }
+  },
+  "mount_vic_flicks": {
+   "count": 21,
+   "venues": {
+    "mount-vic-flicks": 21
+   }
+  },
+  "govindas": {
+   "count": 0,
+   "error": "HTTPError: 522 Server Error: <none> for url: https://www.govindas.com.au/movies",
+   "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/sydney-cine/sydney-cine/export.py\", line 430, in scrape_all\n    found = scraper.fetch()\n            ^^^^^^^^^^^^^^^\n  File \"/home/runner/work/sydney-cine/sydney-cine/scrapers/govindas.py\", line 116, in fetch\n    return GovindasScraper().fetch()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/sydney-cine/sydney-cine/scrapers/govindas.py\", line 112, in fetch\n    return parse_page(self.get(PAGE).text, datetime.now(SYDNEY).date())\n                      ^^^^^^^^^^^^^^\n  File \"/home/runner/work/sydney-cine/sydney-cine/scrapers/__init__.py\", line 109, in get\n    response.raise_for_status()\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py\", line 1167, in raise_for_status\n    raise HTTPError(http_error_msg, response=self)\nrequests.exceptions.HTTPError: 522 Server Error: <none> for url: https://www.govindas.com.au/movies\n",
+   "where": "scrapers/__init__.py:109 (get)",
+   "line": "response.raise_for_status()",
+   "reading": {},
+   "cause": "HTTPError 522 Server Error: <none> for url: https://www.govindas.com.au/movies at scrapers/__init__.py:109 (get): `response.raise_for_status()`"
+  },
+  "reading": {
+   "count": 0,
+   "venues": {}
+  },
+  "manual": {
+   "count": 0,
+   "venues": {}
+  }
+ },
+ "reading": {
+  "source": "none",
+  "live_error": "HTTPError: 403 Client Error: Forbidden for url: https://prod-api.readingcinemas.com.au/settings/1",
+  "copy_fetched": "2026-10-19T11:09:29+11:00"
+ },
+ "health": [
+  {
+   "venue": "govindas",
+   "name": "Govinda's Movie Room",
+   "before": 36,
+   "now": 0,
+   "kept": 31,
+   "second_night": false
+  }
+ ],
+ "unknown_tags": [
+  {
+   "tag": "Classic",
+   "venue": "Roseville Cinemas",
+   "sessions": 1
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Blacktown",
+   "sessions": 16
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Broadway",
+   "sessions": 24
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Chatswood Westfield",
+   "sessions": 8
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Eastgardens",
+   "sessions": 20
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Entertainment Quarter",
+   "sessions": 31
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Mt Druitt",
+   "sessions": 4
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Penrith",
+   "sessions": 4
+  },
+  {
+   "tag": "Infinity Vision",
+   "venue": "Hoyts Wetherill Park",
+   "sessions": 23
+  },
+  {
+   "tag": "Sneak Peek",
+   "venue": "Roseville Cinemas",
+   "sessions": 4
+  }
+ ],
+ "generated_at": "2027-01-03T03:04:20+11:00",
+ "last_day": {
+  "event-imax-sydney": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "hoyts-wetherill-park": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "event-bondi": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-george-street": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-hurstville": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-macquarie": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-miranda": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-campbelltown": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-castle-hill": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-liverpool": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-parramatta": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-ed-square": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "event-hornsby": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "hoyts-chatswood-westfield": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "event-burwood": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "hoyts-entertainment-quarter": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-mt-druitt": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "event-top-ryde-city": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "hoyts-broadway": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-chatswood-mandarin": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-eastgardens": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-blacktown": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-warringah-mall": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-bankstown": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-penrith": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "hoyts-cronulla": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "glenbrook-cinema": {
+   "tonight": "2027-01-13",
+   "before": "2027-01-13"
+  },
+  "orpheum": {
+   "tonight": "2027-01-14",
+   "before": "2027-01-14"
+  },
+  "roseville": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-15"
+  },
+  "palace-norton-street": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-13"
+  },
+  "palace-central": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-13"
+  },
+  "ritz-randwick": {
+   "tonight": "2027-01-14",
+   "before": "2027-01-14"
+  },
+  "palace-moore-park": {
+   "tonight": "2027-01-16",
+   "before": "2027-01-06"
+  },
+  "mount-vic-flicks": {
+   "tonight": "2027-01-09",
+   "before": "2027-01-09"
+  },
+  "event-drive-in-blacktown": {
+   "tonight": "2027-01-06",
+   "before": "2027-01-06"
+  },
+  "govindas": {
+   "before": "2027-01-15"
+  }
+ }
+}
